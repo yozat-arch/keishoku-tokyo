@@ -271,9 +271,7 @@ function renderAlerts() {
 }
 // Apps Script の公開URL（外部に置いた画面からはここへ送信する）
 const API_URL = 'https://script.google.com/macros/s/AKfycbwbuCymSV0WbzKCi6hzz4CR_AdddWjIoewO0BmC3D5Dhqa3M5ERJGxFZFKe7BLuw55GQg/exec';
-const SNACK_TRIAL=new URLSearchParams(location.search).get('sheetTrial')==='1';
 async function call(fn, ...args) {
-  if(SNACK_TRIAL&&!['adminSnackTarget','adminSnackRead','adminSnackSearch','adminSnackAnswer','adminSnackImage'].includes(fn))throw Error('テスト画面からは保存できません');
   if (window.google && google.script && google.script.run) {
     return new Promise((res, rej) => { google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args); });
   }
@@ -321,7 +319,6 @@ function pendingRecv() {
   return m;
 }
 async function flush() {
-  if(SNACK_TRIAL)return;
   if (flush.running || !queue().length) return;
   flush.running = true;
   let changed = false;
@@ -1106,26 +1103,18 @@ async function submitCloseBar(idxStr) {
 /* ===== 管理者メニュー ===== */
 function openAdmin() { S.view = 'adminLogin'; render(); }
 async function backToLogin() {
-  if(SNACK_TRIAL){location.replace('./?openExternalBrowser=1');return}
   S.admin = null; S.form = null; S.view = 'loading'; render();
   try { const r = await call('getTournaments'); S.tournaments = r.list; S.today = r.today; } catch (e) { toast(netMsg(e)); }
   S.view = 'login'; render();
 }
 function renderAdminLogin() {
   hideBar();
-  app.innerHTML = `<div class="header"><h1>${SNACK_TRIAL?'東京・軽食シートのテスト':'管理者メニュー'}</h1><button class="link" onclick="backToLogin()">戻る</button></div>
-    ${SNACK_TRIAL?'<div class="notice warn">テスト用です。在庫・イベント・写真は保存しません。</div>':''}<div class="card"><label>管理者PIN <button type="button" class="link" style="font-size:13px" onclick="togglePin('adPin',this)">表示</button></label><input id="adPin" type="password" inputmode="numeric" autocomplete="off">
+  app.innerHTML = `<div class="header"><h1>管理者メニュー</h1><button class="link" onclick="backToLogin()">戻る</button></div>
+    <div class="card"><label>管理者PIN <button type="button" class="link" style="font-size:13px" onclick="togglePin('adPin',this)">表示</button></label><input id="adPin" type="password" inputmode="numeric" autocomplete="off">
     <button class="btn" style="margin-top:16px" onclick="adminLogin()">ログイン</button></div>`;
 }
 async function adminLogin() {
   const pin = normPin(val('adPin')); if (!pin) return toast('管理者PINを入力してください');
-  if(SNACK_TRIAL){
-    try{
-      const target=await call('adminSnackTarget',pin);
-      S.admin={pin,list:[]};snackOpen(target.url);
-    }catch(e){toast(/不明な操作/.test(errMsg(e))?'東京GASの更新待ちです。':netMsg(e))}
-    return;
-  }
   try { S.admin = { pin, list: await call('adminList', pin) }; S.view = 'adminList'; render(); } catch (e) { toast(netMsg(e)); }
 }
 /* 回答は一時的な下書きにだけ適用する。元シートの数値は書き換えない。 */
@@ -1233,17 +1222,22 @@ function snackLocalAnswers_(plan,statement){
   return result;
 }
 
-/* 管理メニュー → 読込 → 回答 → 非表示で作成。値は端末に永続保存しない。 */
+/* 管理者が内容を確認して新規登録する。元シートのURLと回答は端末に永続保存しない。 */
 const snackGroups={sweet:'甘味',pan:'パン',rice:'おにぎり',jelly:'ゼリー'};
-function snackOpen(url=''){
-  S.snack={url,title:'',stage:'start',options:{groups:['sweet','pan','rice','jelly'],answers:{},edits:{}},picks:{},photos:{},checked:{},message:'',busy:false};
+async function snackOpen(){
+  if(!S.admin||S.view!=='adminList')return;
+  const d=S.snack={url:'',stage:'start',options:{groups:[],answers:{},edits:{}},picks:{},checked:{},reply:'',message:'登録済みの軽食タブを確認しています…',busy:true};
   S.view='snack';render();window.scrollTo(0,0);
+  try{
+    const target=await call('adminSnackTarget',S.admin.pin);
+    d.url=target.url||'';d.message='';
+  }catch(e){d.message='登録先を取得できませんでした。'+netMsg(e)}
+  finally{d.busy=false;if(S.snack===d)render()}
 }
 function snackBack(){
   if(S.snack.busy)return;
   if(S.snack.stage==='preview'){S.snack.stage='review';render();return}
   if(S.snack.stage==='review'&&!confirm('この下書きを閉じますか？ 元のシートに変更はありません。'))return;
-  if(SNACK_TRIAL){S.snack=null;S.admin=null;openAdmin();return}
   S.snack=null;S.view='adminList';render();window.scrollTo(0,0);
 }
 async function snackLoad(){
@@ -1257,14 +1251,15 @@ async function snackLoad(){
     if(S.snack!==d)return;
     d.plan=r.plan;d.version=r.version;d.options.title=r.plan.title.replace(/\s*軽食$/,'');
     d.options.groups=Object.keys(snackGroups).filter(k=>r.plan.lines.some(l=>l.group===k));
-    d.stage='review';d.message='公式サイトの写真を探しています…';render();
+    d.message='明細を読み込みました。公式サイトの写真を探しています…';render();
     try{
       const result=await call('adminSnackSearch',S.admin.pin,d.url,d.version);
       d.picks=result.picks;d.ai=result.ai;
       d.message=result.missing.length?'写真を取得できないページがあります。写真なしでも進められます。':'';
       if(result.ai.failed)d.message+=' AI照合を利用できないため、品名で照合しました。';
     }catch(e){d.message='写真検索を完了できませんでした。'+netMsg(e)}
-  }catch(e){d.message=/不明な操作/.test(errMsg(e))?'東京GASの更新待ちです。':netMsg(e)}
+    d.stage='review';
+  }catch(e){d.message=netMsg(e)}
   finally{d.busy=false;if(S.snack===d){render();window.scrollTo(0,0)}}
 }
 function snackOpt(k,v,edit){
@@ -1356,9 +1351,10 @@ function snackPreview(){
   try{d.resolved=snackResolve_(d.plan,d.options);d.stage='preview';d.message='';render();window.scrollTo(0,0)}
   catch(e){toast(netMsg(e))}
 }
-async function snackSave(){
+async function snackSave(showToStaff){
   const d=S.snack;
   if(d.busy||d.stage!=='preview')return;
+  const publish=showToStaff===true;
   d.busy=true;
   try{
     const photos={};
@@ -1369,15 +1365,25 @@ async function snackSave(){
       const bytes=Uint8Array.from(atob(src.split(',')[1]),c=>c.charCodeAt(0));
       photos[c.id]=await shrinkImage(new Blob([bytes],{type:src.slice(5,src.indexOf(';'))}));
     }
-    if(SNACK_TRIAL){
-      d.testPics=photos;d.stage='tested';
-      d.message='テスト完了。写真 '+Object.keys(photos).length+' 枚を縮小しました。データは保存していません。';
-      return;
-    }
     d.message='保存前に元シートの変更を確認しています…';render();
     const done=await call('adminSnackSave',S.admin.pin,d.url,d.version,d.options,photos);
-    d.stage='done';d.message=done.rows+' 明細、写真 '+done.photoCount+' 枚を登録しました。'+(done.warning||'');
-    try{S.admin.list=await call('adminList',S.admin.pin)}catch(e){d.message+=' 一覧は再ログイン後に更新されます。'}
+    // 登録が成功したら再送しない。表示切り替えだけが失敗した場合も登録済みとして扱う。
+    d.stage='done';d.active=false;
+    const summary=done.rows+' 明細、写真 '+done.photoCount+' 枚を登録しました。'+(done.warning||'');
+    d.message=summary;
+    if(publish&&done.id&&!done.warning){
+      d.message=summary+'スタッフのログイン画面に反映しています…';render();
+      try{
+        S.admin.list=await call('adminSetActive',S.admin.pin,done.id,true);
+        d.active=S.admin.list.some(t=>t.id===done.id&&t.active);
+        d.message=summary;
+        return;
+      }catch(e){d.message=summary+'表示の切り替えを確認できませんでした。'}
+    }
+    try{
+      S.admin.list=await call('adminList',S.admin.pin);
+      d.active=S.admin.list.some(t=>t.id===done.id&&t.active);
+    }catch(e){d.unknown=true;d.message+=' 一覧は再ログイン後に確認してください。'}
   }catch(e){d.message=netMsg(e)}
   finally{d.busy=false;render();window.scrollTo(0,0)}
 }
@@ -1387,14 +1393,14 @@ function renderSnack(){
   const d=S.snack, o=d.options, disabled=d.busy?'disabled':'';
   const head=`<div class="header"><h1>軽食シートの読み込み</h1><button class="link" onclick="snackBack()" ${disabled}>${d.stage==='preview'?'回答に戻る':'閉じる'}</button></div>`;
   let body='';
-  if(d.stage==='start')body=`<div class="card"><h2>Google スプレッドシートから作成</h2><p>対象の「軽食」タブを開き、URLを貼り付けてください。元のシートは変更しません。</p>
-    <label for="snUrl">軽食タブのURL</label><input id="snUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://docs.google.com/spreadsheets/…" value="${esc(d.url)}" ${disabled}>
+  if(d.stage==='start')body=`<div class="card"><h2>Google スプレッドシートから作成</h2><p>登録済みの「軽食」タブから日程・品目・数量を読み込み、公式サイトで写真を探します。元のシートは変更しません。</p>
+    <label for="snUrl">軽食タブのURL</label><input id="snUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://docs.google.com/spreadsheets/…" value="${esc(d.url)}" oninput="S.snack.url=this.value" ${disabled}>
     <button class="btn" onclick="snackLoad()" ${disabled}>シートを読み込む</button></div>`;
   if(d.stage==='review')body=`<div class="card"><small>${esc(d.plan.start)} 〜 ${esc(d.plan.end)}　／　${d.plan.lines.length} 明細</small>
     <label for="snName">イベント名</label><input id="snName" value="${esc(o.title)}" oninput="S.snack.options.title=this.value">
     <p class="small">取り込む分類を選択してください。HR用と金額欄は除外しています。前回値は回答するまで確定しません。</p>
     ${d.plan.warnings.map(w=>`<p class="snNote">${esc(w)}</p>`).join('')}</div>
-    <div class="card"><h2>まとめて回答</h2><p class="small">${d.ai&&d.ai.enabled?'回答文と質問をOpenAIに送って整理します。秘密情報や連絡先は入力しないでください。':'品目の分類ごとに句点で区切って入力すると、時刻や数量の選択肢を整理します。外部AIには送信しません。'}</p><textarea id="snReply" rows="3" placeholder="例　パンは全日朝9時に受取。おにぎりは内訳を採用"></textarea><button id="snAnswer" class="btn-sub" onclick="snackText()" ${disabled}>回答を整理</button></div>
+    <div class="card"><h2>まとめて回答</h2><p class="small">${d.ai&&d.ai.enabled?'回答文と質問をOpenAIに送って整理します。秘密情報や連絡先は入力しないでください。':'品目の分類ごとに句点で区切って入力すると、時刻や数量の選択肢を整理します。外部AIには送信しません。'}</p><textarea id="snReply" oninput="S.snack.reply=this.value" rows="3" placeholder="例　パンは全日朝9時に受取。おにぎりは内訳を採用">${esc(d.reply)}</textarea><button id="snAnswer" class="btn-sub" onclick="snackText()" ${disabled}>回答を整理</button></div>
     <div class="snHeader"><h2>数量・受取・期限の確認</h2><span id="snPending"></span></div>
     ${Object.keys(snackGroups).map(snackBlock).join('')}
     ${snackPhotos()}
@@ -1403,14 +1409,16 @@ function renderSnack(){
     const items=d.resolved.days.flatMap(x=>x.groups.flatMap(g=>g.items));
     const chosen=d.resolved.catalog.filter(p=>p.id&&d.checked[p.id]);
     body=`<div class="card"><h2>${esc(o.title)}</h2><p>${d.resolved.days.length} 日分　合計 ${items.reduce((n,l)=>n+l.stock,0).toLocaleString('ja-JP')} 個</p>
-    <p class="small">${SNACK_TRIAL?'テスト用です。登録・更新はしません。':'非表示の新規イベントとして保存します。表示開始は管理画面から行えます。'}受取が販売開始より前の日の分は、開始日に時刻なしで登録します。翌日への残数繰越は行いません。</p>
+    <p class="small">東京の在庫に新しいイベントとして登録します。受取が販売開始より前の日の分は、開始日に時刻なしで登録します。翌日への残数繰越は行いません。</p>
     <p>取り込む写真　${chosen.map(c=>esc(c.name)).join('、')||'なし'}</p>
     ${d.resolved.days.map(day=>`<details class="snDetails"><summary>${esc(day.date)}　${day.groups.flatMap(g=>g.items).reduce((n,l)=>n+l.stock,0)} 個</summary>${day.groups.map(g=>`<p><strong>${esc(g.store)}　${esc(g.recv)}</strong><br>期限 ${esc(g.exp.replace('T',' '))}<br>${g.items.map(l=>esc(l.name)+' × '+l.stock).join('<br>')}</p>`).join('')}</details>`).join('')}</div>
-    <button class="btn" onclick="snackSave()" ${disabled}>${SNACK_TRIAL?'保存せずにテストする':'非表示で新規登録'}</button>`;
+    <button class="btn" onclick="snackSave(true)" ${disabled}>登録してスタッフに表示</button>
+    <button class="btn-sub" style="width:100%;margin-top:10px" onclick="snackSave(false)" ${disabled}>非表示で登録</button>`;
   }
-  if(d.stage==='tested')body=`<div class="card"><h2>読み込みテスト完了</h2><p>${d.resolved.days.length} 日分の明細を確認しました。東京の在庫と写真は変更していません。</p>${d.resolved.catalog.filter(c=>c.id&&d.testPics[c.id]).map(c=>`<div class="snPhoto"><img src="${d.testPics[c.id]}" alt=""><strong>${esc(c.name)}</strong></div>`).join('')}<button class="btn" onclick="S.snack.stage='review';S.snack.message='';render()">回答に戻る</button><button class="link" onclick="snackBack()">テストを終了</button></div>`;
-  if(d.stage==='done')body=`<div class="card"><h2>非表示で登録しました</h2><p>イベント設定で写真とスタッフのログイン情報を確認してから表示を切り替えてください。</p><button class="btn" onclick="snackBack()">イベント設定に戻る</button></div>`;
-  app.innerHTML=`<section id="snackUI">${head}${SNACK_TRIAL?'<div class="snNote">東京・テスト用　元シート、在庫、写真は変更しません。</div>':''}${d.message?`<div class="snNote" role="status">${esc(d.message)}</div>`:''}${body}</section>`;
+  if(d.stage==='done'&&!d.busy)body=`<div class="card"><h2>${d.active?'スタッフに表示しました':d.unknown?'登録しました':'非表示で登録しました'}</h2><p>${esc(o.title)}</p>
+    <p>${d.active?'イベント設定でスタッフのログイン情報を確認できます。':'スタッフへの表示はイベント設定で切り替えられます。'}</p>
+    <button class="btn" onclick="snackBack()">イベント設定に戻る</button></div>`;
+  app.innerHTML=`<section id="snackUI">${head}${d.message?`<div class="snNote" role="status">${esc(d.message)}</div>`:''}${body}</section>`;
   if(d.stage==='review')snackProgress();
 }
 
@@ -2178,7 +2186,8 @@ let alResizeT = null;
 window.addEventListener('resize', () => { clearTimeout(alResizeT); alResizeT = setTimeout(renderAlerts, 200); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.view === 'main') { flush(); loadDay(true); } });
 
-if(SNACK_TRIAL){openAdmin()}else{init();pushInit()}
+init();
+pushInit();
 </script>
 </body>
 </html>
