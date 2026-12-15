@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="イベント中にアルバイトが触る操作だけをまとめた手引き。やりたいことから引く。実際の画面の写し付き。">
+<style>
+/* GitHub Pages で単体で開くときの土台。Artifact 側の既定と同じにしてある */
+:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0}
+img{max-width:100%}
+[hidden]{display:none!important}
+</style>
+<title>アルバイト用 かんたん手引き</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+/* 現場で立ったまま読む前提。字を大きく、1画面に1つのことだけ置く。
+   色は画面と同じ意味に揃える（黄＝予告・赤＝期限切れ・緑＝済んだ） */
+:root{
+  --bg:#f7f6f3; --surface:#ffffff; --fg:#1c1b19; --muted:#6b6862; --line:#e2dfd8;
+  --accent:#1558c0; --accent-weak:#e8f0fd;
+  --warn:#9a6700; --warn-bg:#fff8e1; --warn-line:#f0d890;
+  --danger:#a52019; --danger-bg:#fdecea; --danger-line:#f3c3bf;
+  --ok:#1e6b31; --ok-bg:#f1f9f3; --ok-line:#bfe0c7;
+  --display:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+  --body:"Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#17160f; --surface:#211f19; --fg:#efece4; --muted:#a39e92; --line:#38352c;
+  --accent:#8ab4f8; --accent-weak:#1e2a3d;
+  --warn:#f0c04a; --warn-bg:#2d2512; --warn-line:#5a4a1d;
+  --danger:#f2938c; --danger-bg:#331c1a; --danger-line:#5e302c;
+  --ok:#8cd6a0; --ok-bg:#15271a; --ok-line:#2c4a33;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#17160f; --surface:#211f19; --fg:#efece4; --muted:#a39e92; --line:#38352c;
+  --accent:#8ab4f8; --accent-weak:#1e2a3d;
+  --warn:#f0c04a; --warn-bg:#2d2512; --warn-line:#5a4a1d;
+  --danger:#f2938c; --danger-bg:#331c1a; --danger-line:#5e302c;
+  --ok:#8cd6a0; --ok-bg:#15271a; --ok-line:#2c4a33;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);line-height:1.8;margin:0;font-size:17px;-webkit-text-size-adjust:100%}
+.wrap{max-width:720px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 72px}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--surface);border-bottom:1px solid var(--line);margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px))) 22px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px}
+nav ol{display:flex;flex-wrap:wrap;gap:6px 14px;list-style:none;margin:0;padding:0;font-size:13.5px}
+nav a{color:var(--muted);text-decoration:none;font-weight:500;white-space:nowrap}
+nav a:hover,nav a:focus-visible{color:var(--accent)}
+header{padding-block:32px 10px}
+h1{font-family:var(--display);font-weight:900;font-size:clamp(28px,7vw,40px);line-height:1.25;margin:0 0 10px;text-wrap:balance}
+.lede{color:var(--muted);font-size:17px;margin:0}
+h2{font-family:var(--display);font-weight:800;font-size:clamp(21px,5vw,27px);line-height:1.35;margin:48px 0 10px;text-wrap:balance;scroll-margin-top:62px}
+h2 .no{display:inline-flex;align-items:center;justify-content:center;width:1.5em;height:1.5em;border-radius:50%;background:var(--accent);color:#fff;font-size:.7em;margin-right:.5em;vertical-align:.1em}
+h3{font-family:var(--display);font-weight:700;font-size:18px;margin:26px 0 8px}
+p{margin:0 0 14px}
+a{color:var(--accent)}
+strong{font-weight:700}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-weak);padding:1px 6px;border-radius:4px}
+
+/* 3つだけ */
+.three{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:0 0 8px;padding:0;list-style:none}
+.three li{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;text-align:center}
+.three svg{display:block;margin:0 auto 10px}
+.three b{font-family:var(--display);font-size:19px;display:block;margin-bottom:4px}
+.three span{color:var(--muted);font-size:15px}
+
+/* 手順 */
+.steps{list-style:none;counter-reset:s;margin:0 0 16px;padding:0;display:grid;gap:12px}
+.steps li{counter-increment:s;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px 16px 58px;position:relative;min-width:0}
+.steps li::before{content:counter(s);position:absolute;left:16px;top:14px;width:28px;height:28px;border-radius:50%;background:var(--fg);color:var(--bg);font-family:var(--display);font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center}
+.steps b{font-family:var(--display);font-size:18px}
+
+/* 1日の流れ */
+.flow{list-style:none;margin:0 0 16px;padding:0;border-left:2px solid var(--line);margin-left:8px}
+.flow li{position:relative;padding:0 0 22px 22px;min-width:0}
+.flow li::before{content:"";position:absolute;left:-7px;top:10px;width:12px;height:12px;border-radius:50%;background:var(--accent);border:2px solid var(--bg)}
+.flow .when{font-family:var(--display);font-weight:700;font-size:16px;display:block}
+.flow .what{color:var(--muted);font-size:15.5px}
+.flow li:last-child{padding-bottom:0}
+
+/* 守ること */
+.rules{counter-reset:r;list-style:none;margin:0 0 16px;padding:0;display:grid;gap:12px}
+.rules li{counter-increment:r;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-width:0}
+.rules .head{font-family:var(--display);font-weight:800;font-size:17.5px;display:block;margin-bottom:4px}
+.rules .head::before{content:counter(r);display:inline-flex;align-items:center;justify-content:center;width:1.5em;height:1.5em;background:var(--fg);color:var(--bg);font-size:12px;border-radius:50%;margin-right:9px;vertical-align:2px}
+.rules .why{color:var(--muted);font-size:15.5px}
+
+/* 表 */
+.tw{overflow-x:auto;margin-bottom:16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:15px;min-width:420px}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.65}
+th{font-family:var(--display);font-weight:700;background:var(--accent-weak);color:var(--fg);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+
+/* 注意 */
+.note{border-radius:12px;padding:16px 18px;margin:0 0 16px;font-size:16px;border:1px solid}
+.note b{font-family:var(--display)}
+.note.warn{background:var(--warn-bg);border-color:var(--warn-line)}
+.note.warn b{color:var(--warn)}
+.note.danger{background:var(--danger-bg);border-color:var(--danger-line)}
+.note.danger b{color:var(--danger)}
+.note.ok{background:var(--ok-bg);border-color:var(--ok-line)}
+.note.ok b{color:var(--ok)}
+
+/* 図 */
+figure{margin:0 0 18px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 16px 12px}
+figure svg{display:block;width:100%;max-width:100%;height:auto;color:var(--fg)}
+figcaption{color:var(--muted);font-size:14.5px;margin-top:10px;text-align:center}
+/* 実際の画面の写し。スマホ幅で撮ったものをそのまま出すので、大きくしすぎない */
+figure.shot img{display:block;margin:0 auto;width:100%;max-width:330px;height:auto;border:1px solid var(--line);border-radius:12px}
+
+/* 画面の見本 */
+.demo{font-family:var(--display);font-weight:700;border-radius:8px;padding:11px 14px;margin:0 0 8px;font-size:15.5px}
+.demo.y{background:#f9ab00;color:#202124}
+.demo.r{background:#b3261e;color:#fff}
+
+/* 困ったら */
+.faqgroup{font-family:var(--display);font-weight:700;font-size:15px;color:var(--muted);letter-spacing:.06em;margin:26px 0 10px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:9px;overflow:hidden}
+details[open]{border-color:var(--accent)}
+summary{cursor:pointer;padding:15px 44px 15px 18px;font-family:var(--display);font-weight:700;font-size:16.5px;list-style:none;line-height:1.6;position:relative}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"＋";position:absolute;right:18px;top:15px;color:var(--accent)}
+details[open] summary::after{content:"－"}
+details>div{padding:0 18px 16px;border-top:1px solid var(--line);padding-top:14px;font-size:16px}
+details p:last-child,details ul:last-child{margin-bottom:0}
+details ul{margin:0 0 12px;padding-left:1.2em}
+details li{margin-bottom:4px}
+
+footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:15px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* 管理者用で足すぶん */
+.where{background:var(--accent-weak);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:0 0 16px}
+.where b{font-family:var(--display);display:block;margin-bottom:4px}
+.where p:last-child{margin-bottom:0}
+.lead{font-size:17.5px;margin:0 0 16px}
+h2 .no{background:var(--fg)}
+</style>
+
+<div class="wrap">
+
+<nav>
+  <ol>
+    <li><a href="#login">ログイン</a></li>
+    <li><a href="#screen">画面の見かた</a></li>
+    <li><a href="#recv">受け取った</a></li>
+    <li><a href="#soldout">売り切れた</a></li>
+    <li><a href="#expiry">期限が近い</a></li>
+    <li><a href="#order">注文が入った</a></li>
+    <li><a href="#area">担当の卓だけ</a></li>
+    <li><a href="#push">画面を閉じていても気づく</a></li>
+    <li><a href="#drink">ドリンクが切れた</a></li>
+    <li><a href="#offline">電波が悪い</a></li>
+    <li><a href="#end">1日が終わった</a></li>
+    <li><a href="#faq">困ったら</a></li>
+  </ol>
+</nav>
+
+<header>
+  <h1>アルバイト用<br>かんたん手引き</h1>
+  <p class="lede">やりたいことから引く。上の並びから選んでも、順に読んでもいい。画像はすべて実際の画面（中身はテスト用の作り物）。</p>
+</header>
+
+<div class="note ok">
+  <b>やることは3つだけ</b>
+  <p style="margin:6px 0 0"><strong>①品物を受け取ったら押す　②売り切れたら押す　③賞味期限の赤い帯に数を入れる</strong>。これだけ。あとは注文が来たら届ける。迷ったら社員に聞いていい。</p>
+</div>
+
+<h2 id="login"><span class="no">1</span>ログインしたいときは</h2>
+<ol class="steps">
+  <li><b>配られたURLを開く</b><br>LINEから開くなら、リンクをそのまま押す。</li>
+  <li><b>イベントを選ぶ</b><br>今日のイベントが出ていなければ社員に言う。</li>
+  <li><b>スタッフPINを入れる</b><br>配られた数字。右の「表示」を押すと入れた中身が見える。</li>
+  <li><b>名前を入れて「開始」</b><br><strong>必ず自分の名前</strong>。誰が押したかの記録になる。</li>
+</ol>
+
+<figure class="shot">
+  <img src="assets/manual/login.jpg" alt="ログイン画面。イベントを選ぶ欄、スタッフPINの欄、名前の欄、開始ボタンが並んでいる" loading="lazy">
+  <figcaption>この3つを入れて「開始」。</figcaption>
+</figure>
+
+<div class="note warn">
+  <b>PINは他の人に教えない</b>
+  <p style="margin:6px 0 0">お客様に画面を見せない。もしPINを人に見られたら社員に言う。</p>
+</div>
+
+<h2 id="screen"><span class="no">2</span>画面の見かたを知りたいときは</h2>
+<p>上に<strong>4つのタブ</strong>が並んでいる。やることで押し分ける。</p>
+
+<figure class="shot">
+  <img src="assets/manual/tabs.jpg" alt="ログイン後の画面の上部。イベント名、日付のボタン、在庫切れ記録・期限切れ・受取・注文の4つのタブが並んでいる" loading="lazy">
+  <figcaption>タブの右に数が出ていたら、その件数ぶん手つかずが残っている。</figcaption>
+</figure>
+
+<div class="tw"><table>
+<tr><th>タブ</th><th>いつ押すか</th></tr>
+<tr><td>受取</td><td>お店から品物を受け取ったとき</td></tr>
+<tr><td>在庫切れ記録</td><td>品物が売り切れたとき</td></tr>
+<tr><td>期限切れ</td><td>賞味期限が来て、余った数を入れるとき</td></tr>
+<tr><td>注文</td><td>卓から注文が入ったとき</td></tr>
+</table></div>
+
+<p>画面のいちばん上に<strong>黄色や赤の帯</strong>が出ることがある。これは賞味期限のお知らせで、消すことはできない。<a href="#expiry">「賞味期限が近づいたときは」</a>を見る。</p>
+
+<h2 id="recv"><span class="no">3</span>品物を受け取ったときは</h2>
+<ol class="steps">
+  <li><b>「受取」タブを開く</b></li>
+  <li><b>受け取ったお店のカードを探す</b><br>受取時間の早い順に並んでいる。</li>
+  <li><b>中身と数を確かめる</b><br>足りなければ社員に言う。</li>
+  <li><b>「受取済みにする」を押す</b><br>カードが<strong>緑</strong>になって、時刻と自分の名前が入る。</li>
+</ol>
+
+<figure class="shot">
+  <img src="assets/manual/recv.jpg" alt="受取タブの画面。上のカードは受取済みで緑になっており、下のカードには支払方法と支払金額の黄色い枠が出ている" loading="lazy">
+  <figcaption>上は受け取り済み（緑）。下はまだ。黄色い枠が支払い。</figcaption>
+</figure>
+
+<div class="note warn">
+  <b>黄色い枠は支払いのこと</b>
+  <p style="margin:6px 0 0">「請求書払い」なら受け取るだけ。<strong>金額が書いてあったらその場で払う</strong>。「支払い無し」と薄く出ていれば払わなくていい。分からなければ払う前に社員に聞く。</p>
+</div>
+
+<p>押し間違えたら「取消」で戻せる。<strong>受取を押しても在庫は変わらない</strong>。受け取ったかどうかの記録だけ。</p>
+
+<h2 id="soldout"><span class="no">4</span>売り切れたときは</h2>
+<ol class="steps">
+  <li><b>「在庫切れ記録」タブを開く</b></li>
+  <li><b>売り切れた品目を押す</b><br>押すと<strong>赤枠</strong>になる。まとめて何個でも選べる。</li>
+  <li><b>下のボタンを押す</b><br>ボタンに選んだ件数が出ている。</li>
+</ol>
+
+<figure class="shot">
+  <img src="assets/manual/record.jpg" alt="在庫切れ記録タブ。受取時間ごとに品目が並び、選んだ品目だけ赤枠で選択中と出ている。下に時刻と備考の欄と、在庫切れを記録するボタンがある" loading="lazy">
+  <figcaption>品目を押すと赤くなる。下のボタンに選んだ件数が出る。</figcaption>
+</figure>
+
+<div class="note danger">
+  <b>すぐ押す</b>
+  <p style="margin:6px 0 0">押した時刻がそのまま記録になる。<strong>あとでまとめて押すと時刻がずれて、次回の発注数がくるう。</strong></p>
+</div>
+
+<p>忙しくてすぐ押せなかったときは、下の<strong>時刻の欄に実際に売り切れた時刻</strong>を入れてから押す。理由があれば備考に書く。</p>
+
+<h2 id="expiry"><span class="no">5</span>賞味期限が近づいたときは</h2>
+<p>画面のいちばん上に帯が出る。<strong>帯は閉じられない</strong>。やることをやると自然に消える。</p>
+
+<div class="demo y">あと25分で からあげ弁当 が期限切れです</div>
+<p>→ <strong>黄色</strong>。まだ何もしなくていい。売れそうなら声をかける。</p>
+
+<div class="demo r">からあげ弁当 が期限切れになりました。</div>
+<p>→ <strong>赤</strong>。<strong>残った数を入れる。</strong></p>
+
+<ol class="steps">
+  <li><b>赤い帯の中の欄に、余った数を入れる</b><br>タブを移らなくていい。帯の中でそのまま入る。</li>
+  <li><b>売り切れていて1つも残っていなければ 0</b></li>
+  <li><b>「登録」を押す</b><br>押すと帯が消える。</li>
+</ol>
+
+<figure class="shot">
+  <img src="assets/manual/expiry.jpg" alt="画面の上に赤い帯が出て、そのなかに品目ごとの個数の欄と登録ボタンが並び、その下に黄色い予告の帯が続いている" loading="lazy">
+  <figcaption>赤い帯の中に数を入れて「登録」。それで消える。</figcaption>
+</figure>
+
+<div class="note danger">
+  <b>赤い帯を放置しない</b>
+  <p style="margin:6px 0 0">鈴の音が鳴る。<strong>数を入れるまで鳴り続けるわけではない</strong>ので、音が止まっても帯が残っていたら必ず入れる。期限が切れた品物は<strong>出さない</strong>。</p>
+</div>
+
+<h2 id="order"><span class="no">6</span>注文が入ったときは</h2>
+<p>卓から注文が入ると<strong>鈴の音</strong>が鳴り、「注文」タブに数が出る。</p>
+<ol class="steps">
+  <li><b>「注文」タブを開く</b><br>赤い線のカードが<strong>まだ誰も動いていない注文</strong>。</li>
+  <li><b>「届けに行く」を押してから取りに行く</b><br>押すと自分の名前が入り、ほかの人とかぶらない。</li>
+  <li><b>渡したら「完了」</b></li>
+  <li><b>品切れなどで渡せないときは「取消」</b><br>理由を聞かれるので短く書く。</li>
+</ol>
+
+<figure class="shot">
+  <img src="assets/manual/order.jpg" alt="注文タブ。601番テーブル3番シートの注文カードに品目とドリチケ枚数が並び、届けに行く・完了・取消のボタンがある。下のカードは配達中で担当者の名前が入っている" loading="lazy">
+  <figcaption>上は手つかず（赤い線）。下は誰かが向かっている（配達中）。</figcaption>
+</figure>
+
+<div class="note warn">
+  <b>注文は在庫を減らさない</b>
+  <p style="margin:6px 0 0">注文が入っても在庫の数は変わらない。<strong>売り切れたら別に「在庫切れ記録」で押す。</strong>この2つは別の作業。</p>
+</div>
+
+<h2 id="area"><span class="no">7</span>担当の卓だけ見たいときは</h2>
+<p>フロアが分かれている会場では、<strong>自分の担当ぶんだけ</strong>に絞れる。音も担当ぶんだけ鳴る。</p>
+
+<figure class="shot">
+  <img src="assets/manual/area.jpg" alt="担当する卓の選択。全部・B2（2卓）・6F（2卓）のボタンが並び、全部が選ばれている" loading="lazy">
+  <figcaption>自分がいるフロアを押すだけ。この端末だけの設定。</figcaption>
+</figure>
+
+<ul>
+  <li>押しても<strong>ほかの人の画面は変わらない</strong>。自分のスマホだけ。</li>
+  <li>隠れている注文があると「ほかの担当ぶんの注文を◯件隠しています」と出る。<strong>「全部見る」で全部出る。</strong></li>
+  <li><strong>10分ほったらかしの注文は、担当外でも鳴る。</strong>その階の人が気づいていないかもしれないので、見に行くか社員に言う。</li>
+</ul>
+
+<h2 id="push"><span class="no">8</span>画面を閉じていても気づきたいときは</h2>
+<p>いつもの画面を開いていれば音は鳴る。でも<strong>ほかのアプリを見ていたり、画面を消していると鳴らない。</strong>一度だけ設定しておくと、<strong>画面を閉じていてもスマホが鳴る</strong>ようになる。</p>
+
+<ol class="steps">
+  <li><b>iPhoneは先に「ホーム画面に追加」</b><br>Safariの下にある<strong>共有ボタン（四角から矢印）</strong>を押して「ホーム画面に追加」。出てきたアイコンから開き直す。<strong>これをしないと次に進めない。</strong>Androidはそのままでいい。</li>
+  <li><b>「注文」タブを開く</b><br>いちばん上に「この端末への通知」がある。</li>
+  <li><b>「通知を受け取る」を押す</b><br>スマホが「通知を送信してもよろしいですか？」と聞いてくるので<strong>「許可」</strong>。</li>
+  <li><b>「受け取ります」に変われば終わり</b></li>
+</ol>
+
+<figure class="shot">
+  <img src="assets/manual/push.jpg" alt="「この端末への通知」の欄。画面を閉じていても、新しい注文でこの端末が鳴るようになります、と書かれ、青い「通知を受け取る」ボタンがある" loading="lazy">
+  <figcaption>「注文」タブのいちばん上。押すのは一度だけ。</figcaption>
+</figure>
+
+<figure class="shot">
+  <img src="assets/manual/push-on.jpg" alt="設定が終わった状態。受け取りますと書かれ、灰色の「通知を止める」ボタンに変わっている" loading="lazy">
+  <figcaption>こうなれば終わり。やめたいときは「通知を止める」。</figcaption>
+</figure>
+
+<div class="note ok">
+  <b>Apple Watchにも出る</b>
+  <p style="margin:6px 0 0">iPhoneに通知が出れば、<strong>Apple Watchにも自動で出る</strong>。Watch側の設定は要らない。</p>
+</div>
+
+<div class="note ok">
+  <b>通知に卓と中身が出る</b>
+  <p style="margin:6px 0 0">「103番テーブル 4番シート／コーラ、からあげ×2」のように出る。<strong>タップすると「注文」タブが開く。</strong>ほかの人が「届けに行く」を押したときは「佐藤が届けに行きます」、届け終えたときは「配膳完了」と全員に出るので、二重に走らずに済む。</p>
+</div>
+
+<ul>
+  <li><strong>自分のスマホだけの設定。</strong>ほかの人の端末には影響しないので、担当する人がそれぞれ押す。</li>
+  <li>一度押せば<strong>次のイベントでも残る。</strong></li>
+  <li>やめたいときは「通知を止める」。いつでも戻せる。</li>
+</ul>
+
+<h2 id="drink"><span class="no">9</span>ドリンクが切れたときは</h2>
+<p>「注文」タブの上のほうにドリンクのボタンが並んでいる。</p>
+<ol class="steps">
+  <li><b>切れたドリンクのボタンを押す</b><br>確認が出るので「OK」。</li>
+  <li><b>赤くなって「品切れ」と出れば終わり</b><br>その日だけ、卓の注文画面から消える。</li>
+  <li><b>入ったら、もう一度押して戻す</b></li>
+</ol>
+
+<figure class="shot">
+  <img src="assets/manual/drinkout.jpg" alt="ドリンクの品切れの欄。コーラ・ウーロン茶・ハイボールのボタンが並び、ウーロン茶だけ赤く品切れと出ている" loading="lazy">
+  <figcaption>赤くなっているものが品切れ。押せば戻せる。</figcaption>
+</figure>
+
+<div class="note ok">
+  <b>押しても怒られない</b>
+  <p style="margin:6px 0 0">間違えて押しても、もう一度押せばすぐ戻る。<strong>その日のそのイベントだけ</strong>で、翌日には戻っている。</p>
+</div>
+
+<h2 id="offline"><span class="no">10</span>電波が悪いときは</h2>
+<p><strong>そのまま押していい。</strong>押した内容は端末に残り、電波が戻ったときに自動で送られる。</p>
+<ul>
+  <li>「通信できないため端末に保存しました」と出たら、それで<strong>ちゃんと記録されている</strong>。</li>
+  <li>送られると「未送信データを送信しました」と出る。</li>
+  <li><strong>アプリを閉じても消えない。</strong>ただし、送り終わるまでは念のため閉じない。</li>
+</ul>
+
+<div class="note warn">
+  <b>何度も押さない</b>
+  <p style="margin:6px 0 0">反応が無くても<strong>連打しない</strong>。二重に記録されないようになっているが、待つのがいちばん早い。</p>
+</div>
+
+<h2 id="end"><span class="no">11</span>1日が終わったときは</h2>
+<ol class="steps">
+  <li><b>赤い帯が残っていないか見る</b><br>残っていたら数を入れる。</li>
+  <li><b>「注文」タブに残っていないか見る</b><br>残っていたら「完了」か「取消」にする。</li>
+  <li><b>「期限切れ」タブを開いて、空いている欄を埋める</b><br>余った数が入っていない品目があれば入れる。</li>
+  <li><b>送信待ちが無いか見る</b><br>「送信待ち」と出ていたら、電波のあるところで少し待つ。</li>
+</ol>
+
+<div class="note ok">
+  <b>ログアウトしなくていい</b>
+  <p style="margin:6px 0 0">そのまま閉じていい。次に開いたときも同じイベントのまま使える。</p>
+</div>
+
+<h2 id="faq"><span class="no">12</span>困ったときは</h2>
+
+<div class="faqgroup">画面のこと</div>
+
+<details><summary>赤い帯が消えない</summary><div>
+<p>数を入れて「登録」を押していない。または、入れた品目がまだ残っている。帯に出ている品目を全部入れると消える。</p>
+</div></details>
+
+<details><summary>音が鳴らない</summary><div>
+<p>スマホがマナーモードか、画面を一度も触っていない。<strong>画面をどこか一度タップする</strong>と鳴るようになる。音量も上げる。</p>
+</div></details>
+
+<details><summary>注文が消えた</summary><div>
+<p>担当する卓で絞られている。<strong>「全部見る」</strong>を押すか、「全部」のボタンを押す。</p>
+</div></details>
+
+<details><summary>品目が出てこない</summary><div>
+<p>もう在庫切れにしてあるか、まだ受取時間になっていない。「期限切れ」タブには在庫切れの品目は出ない。</p>
+</div></details>
+
+<div class="faqgroup">押し間違えた</div>
+
+<details><summary>受取済みを間違えて押した</summary><div>
+<p>同じカードの「取消」を押す。何度でも押し直せる。</p>
+</div></details>
+
+<details><summary>在庫切れを間違えて押した</summary><div>
+<p>同じ品目をもう一度開くと「取り消す」が出る。取り消すと記録した時刻も消える。</p>
+</div></details>
+
+<details><summary>ドリンクの品切れを間違えて押した</summary><div>
+<p>もう一度押せば戻る。確認は出ない。</p>
+</div></details>
+
+<details><summary>期限切れの数を間違えて入れた</summary><div>
+<p>同じ欄に正しい数を入れて、もう一度「登録」。あとから入れ直した数で上書きされる。</p>
+</div></details>
+
+<div class="faqgroup">つながらない</div>
+
+<details><summary>ログインできない</summary><div>
+<p>PINが違うか、イベントが選べていない。それでも入れなければ社員に言う。<strong>自分で何度も試さない。</strong></p>
+</div></details>
+
+<details><summary>「通信できません」と出る</summary><div>
+<p>電波が弱い。<strong>押した内容は端末に残っている</strong>ので、電波のあるところに移動すれば自動で送られる。押し直さなくていい。</p>
+</div></details>
+
+<details><summary>画面が真っ白／古いまま</summary><div>
+<p>いちど閉じて開き直す。それでも直らなければ社員に言う。</p>
+</div></details>
+
+<div class="faqgroup">お客様に聞かれた</div>
+
+<details><summary>「これいつまで買える？」</summary><div>
+<p>賞味期限までは出せる。はっきり分からなければ<strong>「確認します」と言って社員に聞く</strong>。推測で答えない。</p>
+</div></details>
+
+<details><summary>「注文したのにまだ来ない」</summary><div>
+<p>「注文」タブでその卓を探す。<strong>「全部見る」で担当外も出る</strong>。見つからなければ社員に言う。</p>
+</div></details>
+
+<details><summary>「現金で買える？」</summary><div>
+<p>ドリンクチケットでのやり取り。金額の話が出たら社員に回す。</p>
+</div></details>
+
+<footer>
+  <p>分からなくなったら、この手引きを開き直すか社員に聞く。<strong>勝手に判断しない。</strong></p>
+  <p>画面の写しはすべてテスト用の作り物。実在の店舗名・金額・PINは写していない。</p>
+</footer>
+
+</div>
+</body></html>
