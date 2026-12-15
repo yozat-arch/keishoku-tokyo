@@ -171,6 +171,13 @@ textarea{margin-top:10px;font-size:14px;resize:vertical}
 #snackUI summary{font-weight:600;cursor:pointer;color:#155a97;font-size:15px;padding:3px 0}
 #snackUI .snDetails b{background:#e5f0fa;font-size:13px;padding:3px 9px;border-radius:8px}
 #snackUI .snQ{margin:12px 0 20px}
+#snackUI [aria-invalid="true"]{border:2px solid #bd202b;background:#fff4f4;outline:2px solid #bd202b;outline-offset:1px;box-shadow:0 0 0 4px #bd202b18;scroll-margin:76px 0}
+#snackUI .snQ.snInvalid>label,#snackUI details.snInvalid>summary,#snackUI .snQ.snInvalid>label span{color:#a01320}
+#snackUI .snQ.snInvalid>label span{background:#ffe5e7}
+#snackUI .snError{display:block;font-size:14px;line-height:1.5;font-weight:600;color:#a01320;margin:6px 0 8px}
+#snackUI .snRow.snInvalid{flex-wrap:wrap}
+#snackUI .snRow .snError{flex:1 0 100%;margin:0}
+#snackUI .snRow>div:first-child{min-width:0;flex:1}
 #snackUI .snQ label{color:#263f57;margin:8px 0;font-size:14px;font-weight:600}
 #snackUI .snQ label span,#snackUI .snHint{font-size:13px;border-radius:6px;padding:3px 6px;background:#f0f4f9;color:#26496d}
 #snackUI .snHint{margin:6px 5px 0 0;padding:8px 10px;text-align:left}
@@ -178,6 +185,10 @@ textarea{margin-top:10px;font-size:14px;resize:vertical}
 #snackUI .snRow,#snackUI .snPhoto{display:flex;align-items:center;gap:12px;font-size:14px;border-top:1px solid var(--line);padding:12px 0}
 #snackUI .snRow input{width:84px;margin-left:auto;padding:9px;flex:none;text-align:right}
 #snackUI .snRow input::placeholder{color:#555}
+#snackUI .snRefresh{width:100%;margin:6px 0 12px}
+#snackUI .snFile{display:block;margin:10px 0 0;font-size:13px;color:#155a97}
+#snackUI .snFile input{display:block;font-size:13px;padding:5px 0;background:transparent;max-width:100%;border:0}
+#snackUI .snPhoto>div{min-width:0;flex:1}
 #snackUI .snPhoto img{width:24%;aspect-ratio:4/3;object-fit:contain;border-radius:8px;background:#f6f8fa}
 #snackUI .snPhoto a{color:#005ba0}
 #snackUI .snPhoto label{font-size:13px;margin-top:4px}
@@ -1118,27 +1129,52 @@ async function adminLogin() {
   try { S.admin = { pin, list: await call('adminList', pin) }; S.view = 'adminList'; render(); } catch (e) { toast(netMsg(e)); }
 }
 /* 回答は一時的な下書きにだけ適用する。元シートの数値は書き換えない。 */
+// 店名・別店舗の品名は回答欄から取り、外部への検索文字列やURLとしては渡さない。
+function snackPhotoHints_(answers){
+  return Object.fromEntries(Object.entries(answers||{}).filter(([k,v])=>
+    /^(?:store-(?:pan|special|sweet|rice)|name-[A-Z]\d{1,4})$/.test(k)&&typeof v==='string'&&v.length<=140));
+}
+function snackPhotoItems_(plan,answers){
+  const hints=snackPhotoHints_(answers);
+  const list=plan.products.map(p=>({...p,store:String(p.store||hints['store-'+p.group]||'').trim()}));
+  for(const line of plan.lines){
+    if(line.product)continue;
+    const name=String(hints['name-'+line.cell]||'').trim();
+    if(name)list.push({id:'other-'+line.cell,group:line.group,where:line.cell,name,store:String(line.store||hints['store-'+line.marker]||'').trim(),href:''});
+  }
+  return list;
+}
+
 function snackResolve_(plan,options){
   const {groups,answers:a,edits}=options;
   if(!Array.isArray(groups) || !a || !edits)throw Error('下書きを読み直してください');
   const required = plan.issues.filter(q=>groups.includes(q.group));
-  const fail=m=>{throw Error(m)};
-  const clean=s=>{s=String(s||'').trim();if(!s||s.length>140||/^[=+\-@]|[\r\n\t]/.test(s))fail('入力値を確認してください');return s};
+  // 入力画面には該当する欄のIDを返す。エラー文から場所を推測しない。
+  const fail=(message,field)=>{const error=new Error(message);error.field=field;throw error};
+  const question=(key,cell)=>required.some(q=>q.id===key)?'sq-'+key:'snQty-'+cell;
+  const qtyField=l=>question('n-'+l.cell,l.cell);
+  const clean=(s,field)=>{s=String(s||'').trim();if(!s||s.length>140||/^[=+\-@]|[\r\n\t]/.test(s))fail('値を入力してください。先頭の記号や改行は使えません。',field);return s};
   for(const q of required){
-    if(!String(a[q.id]||'').trim())fail(q.where+' の回答が必要です');
-    if(q.type==='choice'&&!q.choices.includes(a[q.id]))fail('選択肢を確認してください');
+    if(!String(a[q.id]||'').trim())fail('この項目に回答してください。','sq-'+q.id);
+    if(q.type==='choice'&&!q.choices.includes(a[q.id]))fail('選択肢を確認してください。','sq-'+q.id);
   }
   const details=Object.create(null),days={},seen=new Set(),storeNames=new Map();
   const validDate=d=>/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d+'T00:00Z').toISOString().slice(0,10)===d;
-  function expiry(raw,date,recv){
+  function expiry(raw,date,recv,line){
     const v=String(raw).normalize('NFKC').replace(/\s+/g,'');
+    const jelly=line.group==='jelly'&&line.marker==='jelly';
+    // 明示的に対象外を選んだゼリーだけ、既存の在庫設定と同じ空欄で保存する。
+    if(jelly&&/^(?:なし|無し|期限なし|期限管理の対象外)$/.test(v))return '';
     let m=v.match(/^(?:受取から)?(\d+)時間$/);
     if(m&&+m[1]>0&&+m[1]<=8760&&recv)return new Date(Date.parse(date+'T'+recv+':00Z')+Number(m[1])*3600000).toISOString().slice(0,16);
     m=v.match(/^受取日を含めて(\d+)日目の23:59$/);
     if(m&&+m[1]>0&&+m[1]<=365)return new Date(Date.parse(date+'T00:00Z')+(+m[1]-1)*86400000).toISOString().slice(0,10)+'T23:59';
     if(v==='当日中')return date+'T23:59';
     if(validDate(v.slice(0,10))&&/^.{10}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(v))return v;
-    return fail('期限は提示された選択肢、当日中、受取からの時間、または日時で回答してください');
+    return fail(jelly
+      ?'ゼリーは「期限管理の対象外」「当日中」または実際の期限日時を指定してください。受取時刻がないため時間数は使えません。'
+      :'期限は選択肢、「当日中」、受取からの時間数（例 24時間）、または日時（例 2027-01-03T18:00）で入力してください。',
+      question('expiry-'+line.marker,line.cell));
   }
   const hasEdit=(key)=>Object.prototype.hasOwnProperty.call(edits,key)&&String(edits[key]).trim()!=='';
   for(const l of plan.lines){
@@ -1146,46 +1182,51 @@ function snackResolve_(plan,options){
     if(seen.has(l.cell))fail('重複セル '+l.cell);
     seen.add(l.cell);
     const raw=hasEdit(l.cell)?edits[l.cell]:l.qty??a['n-'+l.cell];
-    if(!/^\d{1,6}$/.test(String(raw)))fail(l.cell+' は整数を指定してください');
+    if(!/^\d{1,6}$/.test(String(raw)))fail(l.cell+' の数量は0〜999999の整数で入力してください。',hasEdit(l.cell)?'snQty-'+l.cell:qtyField(l));
     const qty=+raw;
     if(!qty)continue;
-    const store=clean(l.store||(l.group==='jelly'?'ゼリー':a['store-'+l.marker]));
+    const store=clean(l.store||(l.group==='jelly'?'ゼリー':a['store-'+l.marker]),question('store-'+l.marker,l.cell));
     const recv=l.recv||a[l.recvKey]||'';
     const date=(l.group==='jelly'?a['jelly-date']:l.saleKey?a[l.saleKey]:l.date);
-    if(!validDate(date)||date<l.date&&l.group!=='jelly')fail(l.cell+' の販売日を確認してください');
-    if(l.group!=='jelly'&&!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(recv))fail(l.cell+' の受取時間が正しくありません');
-    const exp=expiry(a['expiry-'+l.marker]||l.exp,l.group==='jelly'?date:l.date,recv);
-    if(exp<=date+'T'+(date===l.date&&recv?recv:'00:00'))fail(l.cell+' の期限が販売・受取前です');
+    if(!validDate(date)||date<l.date&&l.group!=='jelly')fail(l.cell+' の販売日は受取日以降の日付にしてください。',question(l.group==='jelly'?'jelly-date':l.saleKey,l.cell));
+    if(l.group!=='jelly'&&!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(recv))fail('受取時刻を確認してください。',question(l.recvKey,l.cell));
+    const exp=expiry(a['expiry-'+l.marker]||l.exp,l.group==='jelly'?date:l.date,recv,l);
+    if(exp&&exp<=date+'T'+(date===l.date&&recv?recv:'00:00'))fail(l.cell+' の期限は販売開始・受取より後にしてください。',question('expiry-'+l.marker,l.cell));
     const actualRecv=date===l.date?recv:'';
-    const name=clean(l.name||a['name-'+l.cell]);
-    if(l.marker==='special'&&[...storeNames.values()].includes(name))fail('別店舗の品名に重複があります');
+    const nameField=question('name-'+l.cell,l.cell);
+    const name=clean(l.name||a['name-'+l.cell],nameField);
+    if(l.marker==='special'&&[...storeNames.values()].includes(name))fail('別店舗の品名に重複があります',nameField);
     if(l.marker==='special')storeNames.set(l.cell,name);
     const day=days[date]||(days[date]={date,groups:[]});
     let g=day.groups.find(x=>x.store===store&&x.recv===actualRecv&&x.exp===exp);
     if(!g)day.groups.push(g={store,recv:actualRecv,exp,method:'',addr:'',tel:'',pay:'',amt:'',items:[]});
     const p=plan.products.find(p=>p.id===l.product);
     function push(n,stock,photoId){
-      if(g.items.some(i=>i.name===n))fail('同じ受取枠に品目が重複しています。'+n);
+      if(g.items.some(i=>i.name===n))fail('同じ受取枠に品目が重複しています。'+n,nameField);
       g.items.push({name:n,stock});
-      if(details[n]&&(details[n].store!==store||details[n].id!==photoId))fail('同名商品の写真が混在します。店舗名を付けてください。');
+      if(details[n]&&(details[n].store!==store||details[n].id!==photoId))fail('同名商品の写真が混在します。店舗名を付けてください。',nameField);
       details[n]={id:photoId,name:n,price:p?p.price:'',store};
     }
     if(l.group==='sweet'&&a.flavor==='味ごとに等分'&&name.includes('、')){
       const m=name.match(/^(.+?)\s+([^\s、]+)、([^\s、]+)$/);
-      if(!m||qty%2)fail(l.cell+' の味ごとの内訳が必要です');
+      if(!m||qty%2)fail(l.cell+' は味ごとに等分できません。数量か分け方を確認してください。','sq-flavor');
       push(m[1]+' '+m[2],qty/2,'');push(m[1]+' '+m[3],qty/2,'');
-    }else push(name,qty,l.product);
+    }else push(name,qty,l.product||'other-'+l.cell);
   }
   for(const q of required)if(a[q.id]==='個別に修正'){
     const specific=q.id.startsWith('sum-')?q.id.slice(4):'';
-    if(!plan.lines.some(l=>l.group===q.group&&(!specific||l.block===specific)&&hasEdit(l.cell)&&+edits[l.cell]!==l.qty))fail(q.where+' の変更後の数量を明細で指定してください');
+    if(!plan.lines.some(l=>l.group===q.group&&(!specific||l.block===specific)&&hasEdit(l.cell)&&+edits[l.cell]!==l.qty))fail('「個別に修正」を選んだため、下の「元の明細と数量を確認」で数量を変更してください。変更しない場合は選択肢を切り替えてください。','sq-'+q.id);
   }
-  if(!Object.keys(days).length)fail('対象がありません');
+  if(!Object.keys(days).length)fail('数量が1以上の品目を含む分類を選択してください。','snGroups');
   const editedTotal=plan.checks.filter(c=>groups.includes(c.group)&&c.observed!==c.total&&c.total!==null);
   for(const c of editedTotal){
     if(a['sum-'+c.block]==='個別に修正'){
       const sum=plan.lines.filter(l=>l.block===c.block).reduce((n,l)=>n+Number(hasEdit(l.cell)?edits[l.cell]:(l.qty??a['n-'+l.cell])),0);
-      if(sum!==c.total)fail(c.label+' の修正後の内訳 '+sum+' 個が合計 '+c.total+' 個と不一致です');
+      if(sum!==c.total){
+        const lines=plan.lines.filter(l=>l.block===c.block);
+        const row=lines.find(l=>hasEdit(l.cell))||lines[0];
+        fail(c.label+' の修正後の内訳 '+sum+' 個が合計 '+c.total+' 個と不一致です',row?'snQty-'+row.cell:'sq-sum-'+c.block);
+      };
     }
   }
   return {days:Object.values(days).sort((a,b)=>a.date.localeCompare(b.date)),catalog:Object.values(details)};
@@ -1216,6 +1257,7 @@ function snackLocalAnswers_(plan,statement){
     if(g==='sweet'&&/ひとまとめ|まとめて1品/.test(part))push('flavor','ひとまとめ');
     if(g==='sweet'&&/味(?:別|ごと)に等分/.test(part))push('flavor','味ごとに等分');
     if(g==='jelly'&&/不要(?:の行)?を除/.test(part))push('boxes','不要の行を除く');
+    if(g==='jelly'&&/期限(?:管理)?(?:は|を)?(?:なし|無し|対象外)/.test(part))push('expiry-jelly','なし');
     const exp=part.match(/期限(?:は|を)?(?:受取から)?(\d+時間|当日中)/);
     if(exp&&g!=='rice')push('expiry-'+g,exp[1]);
   }
@@ -1235,7 +1277,7 @@ async function snackOpen(){
   finally{d.busy=false;if(S.snack===d)render()}
 }
 function snackBack(){
-  if(S.snack.busy)return;
+  if(S.snack.busy||S.snack.photoBusy)return;
   if(S.snack.stage==='preview'){S.snack.stage='review';render();return}
   if(S.snack.stage==='review'&&!confirm('この下書きを閉じますか？ 元のシートに変更はありません。'))return;
   S.snack=null;S.view='adminList';render();window.scrollTo(0,0);
@@ -1254,17 +1296,24 @@ async function snackLoad(){
     d.message='明細を読み込みました。公式サイトの写真を探しています…';render();
     try{
       const result=await call('adminSnackSearch',S.admin.pin,d.url,d.version);
-      d.picks=result.picks;d.ai=result.ai;
-      d.message=result.missing.length?'写真を取得できないページがあります。写真なしでも進められます。':'';
-      if(result.ai.failed)d.message+=' AI照合を利用できないため、品名で照合しました。';
+      snackMergePhotos(d,result,false);
+      d.photoMessage=result.missing.length?'一部のページに取得できる写真がありません。':'';
+      if(result.ai.failed)d.photoMessage+=' AI照合を利用できないため、品名で照合しました。';
     }catch(e){d.message='写真検索を完了できませんでした。'+netMsg(e)}
-    d.stage='review';
+    snackReconcilePhotos(d);d.stage='review';d.message='';
   }catch(e){d.message=netMsg(e)}
   finally{d.busy=false;if(S.snack===d){render();window.scrollTo(0,0)}}
 }
 function snackOpt(k,v,edit){
   const d=S.snack.options;
+  snackClearError((edit?'snQty-':'sq-')+k);
+  if(edit&&document.querySelector('.snQ select[aria-invalid="true"]'))snackClearError();
   if(edit){if(String(v)==='')delete d.edits[k];else d.edits[k]=v}else d.answers[k]=v;
+  if(/^(?:store-|name-)/.test(k)){
+    snackReconcilePhotos(S.snack);
+    S.snack.photoMessage='店名・品名を変更しました。「写真だけ再検索」で候補を更新できます。';
+    snackUpdatePhotos();
+  }
   snackProgress();
 }
 function snackProgress(){
@@ -1287,9 +1336,15 @@ function snackQuestion(q){
   const el=`id="sq-${k}" oninput="snackOpt('${k}',this.value)"`;
   const select=`<select ${el}><option value="">選んでください</option>${q.choices.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
   const type=['time','date','number'].includes(q.type)?q.type:'text';
-  const input=`<input ${el} type="${type}" value="${esc(v)}" placeholder="${q.type==='expiry'?'例　当日中、24時間、日時':''}">`;
+  const jelly=k==='expiry-jelly';
+  const input=`<input ${el} type="${type}" value="${esc(v)}" placeholder="${jelly?'なし、当日中、または期限日時':q.type==='expiry'?'当日中、24時間、または期限日時':''}">`;
   return `<div class="snQ"><label for="sq-${k}"><span>${esc(q.where)}</span> ${esc(q.label)}</label>${q.type==='choice'?select:input}
+    ${jelly?'<button type="button" class="snHint" onclick="snackJellyNone()">期限管理の対象外（なし）</button><div class="small">「なし」は在庫のみ登録し、期限通知を出しません。日時の入力例　2027-01-03T18:00</div>':''}
     ${q.type==='choice'?'':q.choices.map((x,i)=>`<button type="button" class="snHint" onclick="snackSuggest('${k}',${i})">${esc(x)}</button>`).join('')}</div>`;
+}
+function snackJellyNone(){
+  const el=document.getElementById('sq-expiry-jelly');
+  el.value='なし';snackOpt('expiry-jelly',el.value);
 }
 function snackSuggest(k,i){
   const q=S.snack.plan.issues.find(q=>q.id===k),el=document.getElementById('sq-'+k);
@@ -1308,22 +1363,102 @@ function snackBlock(k){
     <details class="snDetails"><summary>元の明細と数量を確認　${rows.length} 行</summary>
     <p class="small">数量はこの下書き内でのみ変更できます。除外する品目は 0 と入力してください。</p>
     ${rows.map(l=>`<div class="snRow"><div><small>${esc(l.cell)}　${esc(l.date)} ${esc(l.slot)}　${esc(l.recv)} ${l.status?'／ '+esc(l.status)+'（参考）':''}</small><div>${esc(l.name||'品名を確認')}</div></div>
-    <input type="number" min="0" step="1" aria-label="${esc(l.cell)} の数量" placeholder="${l.qty??'不明'}" value="${esc(o.edits[l.cell]??'')}" oninput="snackOpt('${l.cell}',this.value,true)"></div>`).join('')}
+    <input id="snQty-${esc(l.cell)}" type="number" min="0" step="1" aria-label="${esc(l.cell)} の数量" placeholder="${l.qty??'不明'}" value="${esc(o.edits[l.cell]??'')}" oninput="snackOpt('${l.cell}',this.value,true)"></div>`).join('')}
     </details>`:'<p class="small">今回は取り込みません。</p>'}</div>`;
 }
+function snackPhotoList(d){
+  return snackPhotoItems_(d.plan,d.options.answers).filter(p=>d.options.groups.includes(p.group));
+}
+function snackUpdatePhotos(open=false){
+  const box=document.getElementById('snPhotos');
+  if(!box)return;
+  const keep=open||!!box.querySelector('details[open]');
+  box.innerHTML=snackPhotos();
+  box.querySelector('details').open=keep;
+  document.getElementById('snPreview').disabled=!!(S.snack.busy||S.snack.photoBusy);
+}
+// 店名・品名が変わった行の旧写真だけを外し、別商品への誤適用を防ぐ。
+function snackReconcilePhotos(d){
+  const products=snackPhotoItems_(d.plan,d.options.answers),keys={};
+  for(const p of products)keys[p.id]=JSON.stringify([p.name,p.store]);
+  if(d.photoKeys)for(const [id,old] of Object.entries(d.photoKeys)){
+    if(keys[id]!==old){
+      delete d.picks[id];delete d.checked[id];
+      if(d.existing)delete d.existing[id];
+    }
+  }
+  d.photoKeys=keys;
+}
+function snackMergePhotos(d,result,refresh){
+  const previous=d.picks||{};
+  if(!refresh)d.picks={};
+  d.existing=result.existing||{};
+  for(const p of snackPhotoItems_(d.plan,d.options.answers)){
+    const id=p.id;
+    if(d.existing[id]||p.hasPhoto){delete d.picks[id];delete d.checked[id];continue}
+    if(refresh&&previous[id]&&(d.checked[id]||previous[id].local))continue;
+    const next=result.picks[id];
+    if(next)d.picks[id]=next;
+  }
+  d.sources=result.sources||{};
+  d.ai=result.ai;
+  snackReconcilePhotos(d);
+}
+function snackPhotoToken(d){
+  return JSON.stringify([d.options.groups,snackPhotoHints_(d.options.answers)]);
+}
+async function snackReloadPhotos(){
+  const d=S.snack;
+  if(d.busy||d.photoBusy||d.stage!=='review')return;
+  const token=snackPhotoToken(d);
+  d.photoBusy=true;d.photoMessage='公式サイトと商品メニューを確認しています…';
+  snackUpdatePhotos();
+  try{
+    const result=await call('adminSnackSearch',S.admin.pin,d.url,d.version,snackPhotoHints_(d.options.answers),d.options.groups);
+    if(S.snack!==d)return;
+    if(token!==snackPhotoToken(d)){d.photoMessage='店名や品名が変わりました。もう一度写真を検索してください。';return}
+    snackMergePhotos(d,result,true);
+    const count=snackPhotoList(d).filter(p=>result.picks[p.id]).length;
+    d.photoMessage='検索結果 '+count+' 件。選択済みの写真は保持しました。'+(result.missing.length?'一部の掲載ページから写真を取得できませんでした。':'');
+  }catch(e){d.photoMessage='写真は変更していません。'+netMsg(e)}
+  finally{d.photoBusy=false;if(S.snack===d&&d.stage==='review')snackUpdatePhotos(true)}
+}
+async function snackOwnPhoto(id,input){
+  const d=S.snack,file=input.files[0];
+  if(!file||d.busy||d.photoBusy)return;
+  const key=d.photoKeys[id];
+  d.photoBusy=true;d.photoMessage='写真を調整しています…';snackUpdatePhotos(true);
+  try{
+    if(!/^image\/(jpeg|png|webp)$/i.test(file.type)||file.size>15000000)throw Error('15MB以内のJPEG・PNG・WebPを選んでください。');
+    const img=await shrinkImage(file);
+    if(S.snack!==d||key!==d.photoKeys[id])throw Error('品名が変わりました。写真を選び直してください。');
+    d.picks[id]={img,local:true,reason:'端末から選択した写真',title:'端末の写真'};
+    d.checked[id]=false;d.photoMessage='取り込む場合は「この写真を適用する」にチェックしてください。';
+  }catch(e){d.photoMessage=netMsg(e)}
+  finally{d.photoBusy=false;if(S.snack===d&&d.stage==='review')snackUpdatePhotos(true)}
+}
 function snackPhotos(){
-  const d=S.snack,pp=d.plan.products.filter(p=>d.options.groups.includes(p.group)),n=pp.filter(p=>d.picks[p.id]).length;
-  return `<div class="card"><h2>商品の写真　${n} 件の候補</h2><p class="small">公式サイトの写真は商品と利用条件を確認して選んでください。登録済みの写真は維持します。同じ品目の写真は他のイベントにも表示されます。</p>
+  const d=S.snack,pp=snackPhotoList(d),n=pp.filter(p=>d.picks[p.id]).length;
+  const busy=d.photoBusy||d.busy?'disabled':'';
+  const shops=[...new Set(pp.map(p=>p.store).filter(Boolean))];
+  return `<h2>商品の写真　${n} 件の候補</h2>
+    <p>店名と別店舗の品名を入力したら、写真だけ再検索できます。回答・数量・選択済みの写真は保持します。</p>
+    ${shops.length?`<p class="small">店舗　${shops.map(esc).join(' ／ ')}</p>`:''}
+    <button class="btn-sub snRefresh" type="button" onclick="snackReloadPhotos()" ${busy}>写真だけ再検索</button>
+    <div role="status" class="small">${esc(d.photoMessage||'')}</div>
+    <p class="small">品名と利用条件を確認した写真を選択してください。登録済みの写真は維持します。同じ品目の写真は他のイベントにも表示されます。</p>
     <details class="snDetails"><summary>写真と出典を確認</summary>${pp.map(p=>{
-      const match=d.picks[p.id],k=p.id;
+      const k=p.id,match=d.picks[k],existing=p.hasPhoto||d.existing&&d.existing[k],source=d.sources&&d.sources[k];
       return `<div class="snPhoto">${match?`<img src="${esc(match.img)}" loading="lazy" referrerpolicy="no-referrer" alt="${esc(match.title)}">`:''}<div><strong>${esc(p.name)}</strong>
-      ${match?`<div><a href="${esc(match.page)}" target="_blank" rel="noreferrer noopener">${esc(match.title)} ↗</a></div><small>${esc(match.reason)}</small>
-      <label class="check"><input type="checkbox" ${d.checked[k]?'checked':''} onchange="S.snack.checked['${k}']=this.checked">利用確認済み・取り込む</label>`:`<div class="small">${p.hasPhoto?'登録済み':'候補なし・後から登録可'}</div>`}</div></div>`
-    }).join('')}</details></div>`;
+      <div class="small">${esc(p.store||p.where)}</div>
+      ${match?`${match.page?`<div><a href="${esc(match.page)}" target="_blank" rel="noreferrer noopener">${esc(match.title)} ↗</a></div>`:''}<small>${esc(match.reason)}</small>
+      <label class="check"><input type="checkbox" ${busy} ${d.checked[k]?'checked':''} onchange="S.snack.checked['${k}']=this.checked">この写真を適用する（利用確認済み）</label>`:`<div class="small">${existing?'登録済み':'写真候補なし'}${!existing&&source?`　<a href="${esc(source)}" target="_blank" rel="noreferrer noopener">掲載ページ ↗</a>`:''}</div>`}
+      ${existing?'':`<label class="snFile">手元の写真を選択<input type="file" accept="image/jpeg,image/png,image/webp" ${busy} onchange="snackOwnPhoto('${k}',this)"></label>`}</div></div>`
+    }).join('')}</details>`;
 }
 async function snackText(){
   const d=S.snack,reply=val('snReply');
-  if(!reply.trim()||d.busy)return;
+  if(!reply.trim()||d.busy||d.photoBusy)return;
   d.busy=true;
   const button=document.getElementById('snAnswer');
   button.disabled=true;button.textContent='整理中…';
@@ -1334,6 +1469,7 @@ async function snackText(){
     const a={...remote,...local};
     let n=0;
     for(const [id,v] of Object.entries(a))if(!d.options.answers[id]&&document.getElementById('sq-'+id)){d.options.answers[id]=v;n++}
+    snackReconcilePhotos(d);
     d.message=n?n+' 件に回答案を入れました。各分類を開いて内容を確認してください。':'明確に判断できる回答がありませんでした。各欄に直接入力してください。';
     d.busy=false;
     render();
@@ -1341,19 +1477,54 @@ async function snackText(){
   }catch(e){toast(netMsg(e))}
   finally{d.busy=false;button.disabled=false;button.textContent='回答を整理'}
 }
+function snackClearError(id){
+  const el=document.querySelector('#snackUI [aria-invalid="true"]');
+  if(!el||id&&el.id!==id)return;
+  el.removeAttribute('aria-invalid');el.removeAttribute('aria-describedby');
+  const root=el.closest('.snInvalid');
+  if(root)root.classList.remove('snInvalid');
+  const panel=el.closest('details');
+  if(panel)panel.classList.remove('snInvalid');
+  const help=document.getElementById('snFieldError');
+  if(help)help.remove();
+}
+function snackShowError(id,message){
+  snackClearError();
+  const field=document.getElementById(id);
+  if(!field)return toast(message);
+  const panel=field.closest('details');
+  if(panel){panel.open=true;panel.classList.add('snInvalid')}
+  const root=field.closest('.snQ,.snRow')||field;
+  root.classList.add('snInvalid');
+  const help=document.createElement('div');
+  help.className='snError';help.id='snFieldError';help.setAttribute('role','alert');
+  help.textContent=message;
+  field.insertAdjacentElement('afterend',help);
+  field.setAttribute('aria-invalid','true');
+  field.setAttribute('aria-describedby',help.id);
+  field.focus({preventScroll:true});
+  // 折りたたみを開いた後に、入力と説明を画面内に配置する。
+  requestAnimationFrame(()=>{
+    if(field.isConnected&&field.hasAttribute('aria-invalid'))
+      field.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+  });
+}
 function snackPreview(){
   const d=S.snack;
-  if(d.busy)return;
-  const missing=d.plan.issues.find(q=>d.options.groups.includes(q.group)&&!String(d.options.answers[q.id]||'').trim());
-  if(missing){
-    const f=document.getElementById('sq-'+missing.id);f.closest('details').open=true;f.focus();toast('未回答の項目を確認してください');return;
-  }
-  try{d.resolved=snackResolve_(d.plan,d.options);d.stage='preview';d.message='';render();window.scrollTo(0,0)}
-  catch(e){toast(netMsg(e))}
+  if(d.busy||d.photoBusy)return;
+  snackClearError();
+  const name=String(d.options.title||'').trim();
+  if(!name||name.length>96||/^[=+\-@]|[\r\n]/.test(name))
+    return snackShowError('snName','イベント名を96文字以内で入力してください。先頭の記号は使えません。');
+  const invalid=document.querySelector('#snackUI .snRow input:invalid');
+  if(invalid)return snackShowError(invalid.id,'数量を0以上の整数で入力してください。');
+  try{d.resolved=snackResolve_(d.plan,d.options)}
+  catch(e){return snackShowError(e.field,errMsg(e))}
+  d.stage='preview';d.message='';render();window.scrollTo(0,0);
 }
 async function snackSave(showToStaff){
   const d=S.snack;
-  if(d.busy||d.stage!=='preview')return;
+  if(d.busy||d.photoBusy||d.stage!=='preview')return;
   const publish=showToStaff===true;
   d.busy=true;
   try{
@@ -1361,6 +1532,7 @@ async function snackSave(showToStaff){
     for(const c of d.resolved.catalog){
       if(!c.id||!d.checked[c.id]||!d.picks[c.id]||photos[c.id])continue;
       d.message='写真を縮小中… '+c.name;render();
+      if(d.picks[c.id].local){photos[c.id]=d.picks[c.id].img;continue}
       const src=await call('adminSnackImage',S.admin.pin,d.picks[c.id].img);
       const bytes=Uint8Array.from(atob(src.split(',')[1]),c=>c.charCodeAt(0));
       photos[c.id]=await shrinkImage(new Blob([bytes],{type:src.slice(5,src.indexOf(';'))}));
@@ -1397,13 +1569,13 @@ function renderSnack(){
     <label for="snUrl">軽食タブのURL</label><input id="snUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://docs.google.com/spreadsheets/…" value="${esc(d.url)}" oninput="S.snack.url=this.value" ${disabled}>
     <button class="btn" onclick="snackLoad()" ${disabled}>シートを読み込む</button></div>`;
   if(d.stage==='review')body=`<div class="card"><small>${esc(d.plan.start)} 〜 ${esc(d.plan.end)}　／　${d.plan.lines.length} 明細</small>
-    <label for="snName">イベント名</label><input id="snName" value="${esc(o.title)}" oninput="S.snack.options.title=this.value">
+    <label for="snName">イベント名</label><input id="snName" value="${esc(o.title)}" oninput="S.snack.options.title=this.value;snackClearError(this.id)">
     <p class="small">取り込む分類を選択してください。HR用と金額欄は除外しています。前回値は回答するまで確定しません。</p>
     ${d.plan.warnings.map(w=>`<p class="snNote">${esc(w)}</p>`).join('')}</div>
     <div class="card"><h2>まとめて回答</h2><p class="small">${d.ai&&d.ai.enabled?'回答文と質問をOpenAIに送って整理します。秘密情報や連絡先は入力しないでください。':'品目の分類ごとに句点で区切って入力すると、時刻や数量の選択肢を整理します。外部AIには送信しません。'}</p><textarea id="snReply" oninput="S.snack.reply=this.value" rows="3" placeholder="例　パンは全日朝9時に受取。おにぎりは内訳を採用">${esc(d.reply)}</textarea><button id="snAnswer" class="btn-sub" onclick="snackText()" ${disabled}>回答を整理</button></div>
-    <div class="snHeader"><h2>数量・受取・期限の確認</h2><span id="snPending"></span></div>
+    <div class="snHeader" tabindex="-1" id="snGroups"><h2>数量・受取・期限の確認</h2><span id="snPending"></span></div>
     ${Object.keys(snackGroups).map(snackBlock).join('')}
-    ${snackPhotos()}
+    <div class="card" id="snPhotos">${snackPhotos()}</div>
     <button class="btn" id="snPreview" onclick="snackPreview()" ${disabled}>登録内容を確認</button>`;
   if(d.stage==='preview'){
     const items=d.resolved.days.flatMap(x=>x.groups.flatMap(g=>g.items));
@@ -1411,7 +1583,7 @@ function renderSnack(){
     body=`<div class="card"><h2>${esc(o.title)}</h2><p>${d.resolved.days.length} 日分　合計 ${items.reduce((n,l)=>n+l.stock,0).toLocaleString('ja-JP')} 個</p>
     <p class="small">東京の在庫に新しいイベントとして登録します。受取が販売開始より前の日の分は、開始日に時刻なしで登録します。翌日への残数繰越は行いません。</p>
     <p>取り込む写真　${chosen.map(c=>esc(c.name)).join('、')||'なし'}</p>
-    ${d.resolved.days.map(day=>`<details class="snDetails"><summary>${esc(day.date)}　${day.groups.flatMap(g=>g.items).reduce((n,l)=>n+l.stock,0)} 個</summary>${day.groups.map(g=>`<p><strong>${esc(g.store)}　${esc(g.recv)}</strong><br>期限 ${esc(g.exp.replace('T',' '))}<br>${g.items.map(l=>esc(l.name)+' × '+l.stock).join('<br>')}</p>`).join('')}</details>`).join('')}</div>
+    ${d.resolved.days.map(day=>`<details class="snDetails"><summary>${esc(day.date)}　${day.groups.flatMap(g=>g.items).reduce((n,l)=>n+l.stock,0)} 個</summary>${day.groups.map(g=>`<p><strong>${esc(g.store)}　${esc(g.recv)}</strong><br>期限 ${g.exp?esc(g.exp.replace('T',' ')):'管理対象外'}<br>${g.items.map(l=>esc(l.name)+' × '+l.stock).join('<br>')}</p>`).join('')}</details>`).join('')}</div>
     <button class="btn" onclick="snackSave(true)" ${disabled}>登録してスタッフに表示</button>
     <button class="btn-sub" style="width:100%;margin-top:10px" onclick="snackSave(false)" ${disabled}>非表示で登録</button>`;
   }
@@ -1419,7 +1591,7 @@ function renderSnack(){
     <p>${d.active?'イベント設定でスタッフのログイン情報を確認できます。':'スタッフへの表示はイベント設定で切り替えられます。'}</p>
     <button class="btn" onclick="snackBack()">イベント設定に戻る</button></div>`;
   app.innerHTML=`<section id="snackUI">${head}${d.message?`<div class="snNote" role="status">${esc(d.message)}</div>`:''}${body}</section>`;
-  if(d.stage==='review')snackProgress();
+  if(d.stage==='review'){snackProgress();if(d.photoBusy)document.getElementById('snPreview').disabled=true}
 }
 
 function renderAdminList() {
