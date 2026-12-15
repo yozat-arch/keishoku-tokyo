@@ -2000,27 +2000,52 @@ function snackPlan_(source) {
 }
 
 /* 回答は一時的な下書きにだけ適用する。元シートの数値は書き換えない。 */
+// 店名・別店舗の品名は回答欄から取り、外部への検索文字列やURLとしては渡さない。
+function snackPhotoHints_(answers){
+  return Object.fromEntries(Object.entries(answers||{}).filter(([k,v])=>
+    /^(?:store-(?:pan|special|sweet|rice)|name-[A-Z]\d{1,4})$/.test(k)&&typeof v==='string'&&v.length<=140));
+}
+function snackPhotoItems_(plan,answers){
+  const hints=snackPhotoHints_(answers);
+  const list=plan.products.map(p=>({...p,store:String(p.store||hints['store-'+p.group]||'').trim()}));
+  for(const line of plan.lines){
+    if(line.product)continue;
+    const name=String(hints['name-'+line.cell]||'').trim();
+    if(name)list.push({id:'other-'+line.cell,group:line.group,where:line.cell,name,store:String(line.store||hints['store-'+line.marker]||'').trim(),href:''});
+  }
+  return list;
+}
+
 function snackResolve_(plan,options){
   const {groups,answers:a,edits}=options;
   if(!Array.isArray(groups) || !a || !edits)throw Error('下書きを読み直してください');
   const required = plan.issues.filter(q=>groups.includes(q.group));
-  const fail=m=>{throw Error(m)};
-  const clean=s=>{s=String(s||'').trim();if(!s||s.length>140||/^[=+\-@]|[\r\n\t]/.test(s))fail('入力値を確認してください');return s};
+  // 入力画面には該当する欄のIDを返す。エラー文から場所を推測しない。
+  const fail=(message,field)=>{const error=new Error(message);error.field=field;throw error};
+  const question=(key,cell)=>required.some(q=>q.id===key)?'sq-'+key:'snQty-'+cell;
+  const qtyField=l=>question('n-'+l.cell,l.cell);
+  const clean=(s,field)=>{s=String(s||'').trim();if(!s||s.length>140||/^[=+\-@]|[\r\n\t]/.test(s))fail('値を入力してください。先頭の記号や改行は使えません。',field);return s};
   for(const q of required){
-    if(!String(a[q.id]||'').trim())fail(q.where+' の回答が必要です');
-    if(q.type==='choice'&&!q.choices.includes(a[q.id]))fail('選択肢を確認してください');
+    if(!String(a[q.id]||'').trim())fail('この項目に回答してください。','sq-'+q.id);
+    if(q.type==='choice'&&!q.choices.includes(a[q.id]))fail('選択肢を確認してください。','sq-'+q.id);
   }
   const details=Object.create(null),days={},seen=new Set(),storeNames=new Map();
   const validDate=d=>/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d+'T00:00Z').toISOString().slice(0,10)===d;
-  function expiry(raw,date,recv){
+  function expiry(raw,date,recv,line){
     const v=String(raw).normalize('NFKC').replace(/\s+/g,'');
+    const jelly=line.group==='jelly'&&line.marker==='jelly';
+    // 明示的に対象外を選んだゼリーだけ、既存の在庫設定と同じ空欄で保存する。
+    if(jelly&&/^(?:なし|無し|期限なし|期限管理の対象外)$/.test(v))return '';
     let m=v.match(/^(?:受取から)?(\d+)時間$/);
     if(m&&+m[1]>0&&+m[1]<=8760&&recv)return new Date(Date.parse(date+'T'+recv+':00Z')+Number(m[1])*3600000).toISOString().slice(0,16);
     m=v.match(/^受取日を含めて(\d+)日目の23:59$/);
     if(m&&+m[1]>0&&+m[1]<=365)return new Date(Date.parse(date+'T00:00Z')+(+m[1]-1)*86400000).toISOString().slice(0,10)+'T23:59';
     if(v==='当日中')return date+'T23:59';
     if(validDate(v.slice(0,10))&&/^.{10}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(v))return v;
-    return fail('期限は提示された選択肢、当日中、受取からの時間、または日時で回答してください');
+    return fail(jelly
+      ?'ゼリーは「期限管理の対象外」「当日中」または実際の期限日時を指定してください。受取時刻がないため時間数は使えません。'
+      :'期限は選択肢、「当日中」、受取からの時間数（例 24時間）、または日時（例 2027-01-03T18:00）で入力してください。',
+      question('expiry-'+line.marker,line.cell));
   }
   const hasEdit=(key)=>Object.prototype.hasOwnProperty.call(edits,key)&&String(edits[key]).trim()!=='';
   for(const l of plan.lines){
@@ -2028,46 +2053,51 @@ function snackResolve_(plan,options){
     if(seen.has(l.cell))fail('重複セル '+l.cell);
     seen.add(l.cell);
     const raw=hasEdit(l.cell)?edits[l.cell]:l.qty??a['n-'+l.cell];
-    if(!/^\d{1,6}$/.test(String(raw)))fail(l.cell+' は整数を指定してください');
+    if(!/^\d{1,6}$/.test(String(raw)))fail(l.cell+' の数量は0〜999999の整数で入力してください。',hasEdit(l.cell)?'snQty-'+l.cell:qtyField(l));
     const qty=+raw;
     if(!qty)continue;
-    const store=clean(l.store||(l.group==='jelly'?'ゼリー':a['store-'+l.marker]));
+    const store=clean(l.store||(l.group==='jelly'?'ゼリー':a['store-'+l.marker]),question('store-'+l.marker,l.cell));
     const recv=l.recv||a[l.recvKey]||'';
     const date=(l.group==='jelly'?a['jelly-date']:l.saleKey?a[l.saleKey]:l.date);
-    if(!validDate(date)||date<l.date&&l.group!=='jelly')fail(l.cell+' の販売日を確認してください');
-    if(l.group!=='jelly'&&!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(recv))fail(l.cell+' の受取時間が正しくありません');
-    const exp=expiry(a['expiry-'+l.marker]||l.exp,l.group==='jelly'?date:l.date,recv);
-    if(exp<=date+'T'+(date===l.date&&recv?recv:'00:00'))fail(l.cell+' の期限が販売・受取前です');
+    if(!validDate(date)||date<l.date&&l.group!=='jelly')fail(l.cell+' の販売日は受取日以降の日付にしてください。',question(l.group==='jelly'?'jelly-date':l.saleKey,l.cell));
+    if(l.group!=='jelly'&&!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(recv))fail('受取時刻を確認してください。',question(l.recvKey,l.cell));
+    const exp=expiry(a['expiry-'+l.marker]||l.exp,l.group==='jelly'?date:l.date,recv,l);
+    if(exp&&exp<=date+'T'+(date===l.date&&recv?recv:'00:00'))fail(l.cell+' の期限は販売開始・受取より後にしてください。',question('expiry-'+l.marker,l.cell));
     const actualRecv=date===l.date?recv:'';
-    const name=clean(l.name||a['name-'+l.cell]);
-    if(l.marker==='special'&&[...storeNames.values()].includes(name))fail('別店舗の品名に重複があります');
+    const nameField=question('name-'+l.cell,l.cell);
+    const name=clean(l.name||a['name-'+l.cell],nameField);
+    if(l.marker==='special'&&[...storeNames.values()].includes(name))fail('別店舗の品名に重複があります',nameField);
     if(l.marker==='special')storeNames.set(l.cell,name);
     const day=days[date]||(days[date]={date,groups:[]});
     let g=day.groups.find(x=>x.store===store&&x.recv===actualRecv&&x.exp===exp);
     if(!g)day.groups.push(g={store,recv:actualRecv,exp,method:'',addr:'',tel:'',pay:'',amt:'',items:[]});
     const p=plan.products.find(p=>p.id===l.product);
     function push(n,stock,photoId){
-      if(g.items.some(i=>i.name===n))fail('同じ受取枠に品目が重複しています。'+n);
+      if(g.items.some(i=>i.name===n))fail('同じ受取枠に品目が重複しています。'+n,nameField);
       g.items.push({name:n,stock});
-      if(details[n]&&(details[n].store!==store||details[n].id!==photoId))fail('同名商品の写真が混在します。店舗名を付けてください。');
+      if(details[n]&&(details[n].store!==store||details[n].id!==photoId))fail('同名商品の写真が混在します。店舗名を付けてください。',nameField);
       details[n]={id:photoId,name:n,price:p?p.price:'',store};
     }
     if(l.group==='sweet'&&a.flavor==='味ごとに等分'&&name.includes('、')){
       const m=name.match(/^(.+?)\s+([^\s、]+)、([^\s、]+)$/);
-      if(!m||qty%2)fail(l.cell+' の味ごとの内訳が必要です');
+      if(!m||qty%2)fail(l.cell+' は味ごとに等分できません。数量か分け方を確認してください。','sq-flavor');
       push(m[1]+' '+m[2],qty/2,'');push(m[1]+' '+m[3],qty/2,'');
-    }else push(name,qty,l.product);
+    }else push(name,qty,l.product||'other-'+l.cell);
   }
   for(const q of required)if(a[q.id]==='個別に修正'){
     const specific=q.id.startsWith('sum-')?q.id.slice(4):'';
-    if(!plan.lines.some(l=>l.group===q.group&&(!specific||l.block===specific)&&hasEdit(l.cell)&&+edits[l.cell]!==l.qty))fail(q.where+' の変更後の数量を明細で指定してください');
+    if(!plan.lines.some(l=>l.group===q.group&&(!specific||l.block===specific)&&hasEdit(l.cell)&&+edits[l.cell]!==l.qty))fail('「個別に修正」を選んだため、下の「元の明細と数量を確認」で数量を変更してください。変更しない場合は選択肢を切り替えてください。','sq-'+q.id);
   }
-  if(!Object.keys(days).length)fail('対象がありません');
+  if(!Object.keys(days).length)fail('数量が1以上の品目を含む分類を選択してください。','snGroups');
   const editedTotal=plan.checks.filter(c=>groups.includes(c.group)&&c.observed!==c.total&&c.total!==null);
   for(const c of editedTotal){
     if(a['sum-'+c.block]==='個別に修正'){
       const sum=plan.lines.filter(l=>l.block===c.block).reduce((n,l)=>n+Number(hasEdit(l.cell)?edits[l.cell]:(l.qty??a['n-'+l.cell])),0);
-      if(sum!==c.total)fail(c.label+' の修正後の内訳 '+sum+' 個が合計 '+c.total+' 個と不一致です');
+      if(sum!==c.total){
+        const lines=plan.lines.filter(l=>l.block===c.block);
+        const row=lines.find(l=>hasEdit(l.cell))||lines[0];
+        fail(c.label+' の修正後の内訳 '+sum+' 個が合計 '+c.total+' 個と不一致です',row?'snQty-'+row.cell:'sq-sum-'+c.block);
+      };
     }
   }
   return {days:Object.values(days).sort((a,b)=>a.date.localeCompare(b.date)),catalog:Object.values(details)};
@@ -2098,6 +2128,7 @@ function snackLocalAnswers_(plan,statement){
     if(g==='sweet'&&/ひとまとめ|まとめて1品/.test(part))push('flavor','ひとまとめ');
     if(g==='sweet'&&/味(?:別|ごと)に等分/.test(part))push('flavor','味ごとに等分');
     if(g==='jelly'&&/不要(?:の行)?を除/.test(part))push('boxes','不要の行を除く');
+    if(g==='jelly'&&/期限(?:管理)?(?:は|を)?(?:なし|無し|対象外)/.test(part))push('expiry-jelly','なし');
     const exp=part.match(/期限(?:は|を)?(?:受取から)?(\d+時間|当日中)/);
     if(exp&&g!=='rice')push('expiry-'+g,exp[1]);
   }
@@ -2177,10 +2208,20 @@ function adminSnackRead(pin,url){
   result.plan.products.forEach(p=>{const old=m[popBase_(p.name)];p.hasPhoto=!!(old&&old.img);p.hasPrice=!!(old&&old.price!=='')});
   return result;
 }
+const SNACK_BREAD_MENU='https://sekiguchipan.co.jp/osusume_kashipan.html';
+const SNACK_RICE_MENU='https://markt-mall.jp/peacock-ikebukuro/products/list_category_id-24';
+function snackStoreMenu_(product){
+  const store=String(product.store||'').normalize('NFKC').replace(/[\s・]/g,'');
+  if(product.group==='pan'&&/^(?:関口フランスパン|関口パン)/.test(store))return SNACK_BREAD_MENU;
+  if(product.group==='rice'&&/^(?:ピーコック|Peacock)/i.test(store))return SNACK_RICE_MENU;
+  return '';
+}
 function snackPageOK_(url){
+  if(url===SNACK_BREAD_MENU||url===SNACK_RICE_MENU)return true;
   return /^https:\/\/www\.(?:yatsudoki\.jp\/item\/\d+\/|onimaru-net\.com\/|morinaga\.co\.jp\/in\/products\/|pokkasapporo-fb\.jp\/kire-to\/kuensan\/)$/.test(url);
 }
 function snackImgOK_(url){
+  if(/^https:\/\/(?:sekiguchipan\.co\.jp\/assets\/images\/pan-kashi\/|markt-mall\.jp\/html\/upload\/(?:thumb_image|save_image)\/)[a-z0-9_@-]+\.(?:jpe?g|png|webp)$/i.test(url))return true;
   return /^https:\/\/www\.(?:yatsudoki\.jp\/wp\/wp-content\/uploads\/\d{4}\/\d\d\/|onimaru-net\.com\/build\/images\/index\/teaser\/menu_|morinaga\.co\.jp\/in\/shared\/images\/jelly\/product_|pokkasapporo-fb\.jp\/kire-to\/kuensan\/images\/info_img)[a-zA-Z0-9_.-]+\.(?:jpe?g|png|webp)$/i.test(url);
 }
 function snackCandidates_(page,html){
@@ -2191,6 +2232,19 @@ function snackCandidates_(page,html){
     const title=name.replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
     if(snackImgOK_(img)&&img.startsWith(host+'/')&&title&&title.length<90&&!out.some(v=>v.img===img))out.push({page,img,title});
   };
+  if(page===SNACK_BREAD_MENU||page===SNACK_RICE_MENU){
+    for(const [tag] of html.matchAll(/<img\b[^>]{1,1200}>/gi)){
+      const alt=tag.match(/\salt=["']([^"']+)["']/i);
+      if(!alt)continue;
+      if(page===SNACK_BREAD_MENU){
+        const src=tag.match(/\ssrc=["']\/?(assets\/images\/pan-kashi\/[a-z0-9_@.-]+)["']/i);
+        if(src)push('/'+src[1],alt[1]);
+      }else{
+        const src=tag.match(/\sdata-src=["'](?:\.\.\/\.\.\/|\/|https:\/\/markt-mall\.jp\/)(html\/upload\/(?:thumb_image|save_image)\/[a-z0-9_.-]+)["']/i);
+        if(src&&/おにぎり|おむすび/.test(alt[1]))push('/'+src[1],alt[1]);
+      }
+    }
+  }
   if(host.includes('yatsudoki'))for(const m of html.matchAll(/<img\b[^>]+id="largeImg"[^>]*>/gi)){
     const src=m[0].match(/\bsrc="([^"]+)"/),alt=m[0].match(/\balt="([^"]+)"/);
     if(src&&alt)push(src[1],alt[1]);
@@ -2208,6 +2262,17 @@ function snackPick_(products,menus){
     let list=menus.filter(m=>p.href?m.page===p.href:p.group==='jelly'&&m.page.includes(/レモン/.test(p.name)?'pokkasapporo':'morinaga'));
     const same=list.filter(m=>norm(m.title)===norm(p.name));
     if(same.length===1){picks[p.id]={...same[0],reason:'品名一致'};continue}
+    if(p.href===SNACK_BREAD_MENU){
+      const shared=list.filter(m=>m.title.split(/[／/]/).some(title=>norm(title)===norm(p.name)));
+      if(shared.length===1)picks[p.id]={...shared[0],reason:'複数の味が写る共通写真・要確認'};
+      continue;
+    }
+    if(p.href===SNACK_RICE_MENU){
+      const flavor=x=>norm(x).replace(/^(?:手巻き?|直巻き?)?(?:おにぎり|おむすび)/,'').replace(/しゃけ|シャケ|さけ|サケ/g,'鮭');
+      const sameFlavor=list.filter(m=>flavor(m.title)===flavor(p.name));
+      if(sameFlavor.length===1)picks[p.id]={...sameFlavor[0],reason:'ピーコックストア上池袋店の掲載例・要確認'};
+      continue;
+    }
     if(p.href&&/yatsudoki/.test(p.href)&&list.length===1){picks[p.id]={...list[0],reason:'リンク先の品名を確認'};continue}
     const label=norm(p.name);
     list=list.filter(m=>{const t=norm(m.title);return t.length>=4&&(t.includes(label)||label.includes(t)||(/レモン/.test(label)&&/レモン.*ゼリー/.test(t)))});
@@ -2215,11 +2280,18 @@ function snackPick_(products,menus){
   }
   return picks;
 }
-function adminSnackSearch(pin,url,version){
+function adminSnackSearch(pin,url,version,hints,groups){
   const data=snackSource_(pin,url);
   if(data.version!==version)throw Error('元シートが変わりました。読み直してください');
-  const products=data.plan.products,master=popMaster_(true);
-  products.forEach(p=>p.hasPhoto=!!(master[popBase_(p.name)]||{}).img);
+  const master=popMaster_(true),sources={},existing={};
+  const products=snackPhotoItems_(data.plan,hints).filter(p=>!Array.isArray(groups)||groups.includes(p.group));
+  for(const p of products){
+    p.hasPhoto=!!(master[popBase_(p.name)]||{}).img;
+    if(p.hasPhoto)existing[p.id]=true;
+    const official=snackStoreMenu_(p);
+    if(official)p.href=official;
+    if(p.href&&snackPageOK_(p.href))sources[p.id]=p.href;
+  }
   const pages=new Set(products.filter(p=>!p.hasPhoto&&p.href&&snackPageOK_(p.href)).map(p=>p.href));
   if(products.some(p=>p.group==='jelly'&&!p.hasPhoto)){
     pages.add('https://www.morinaga.co.jp/in/products/');
@@ -2236,7 +2308,7 @@ function adminSnackSearch(pin,url,version){
   }
   const picks=snackPick_(products,menus);
   const ai=snackAssist_(products,menus,picks,data.plan.issues);
-  return {picks,missing,ai};
+  return {picks,missing,ai,sources,existing};
 }
 function adminSnackImage(pin,url){
   admin_(pin);
