@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#ffffff">
+<title>日別メニュー｜軽食</title>
+<style>
+:root{color-scheme:light;--ink:#122944;--blue:#005ba6;--mute:#576a80;--rule:#d9e1ea;--paper:#f5f7fa}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;-webkit-text-size-adjust:100%}
+button,select,input{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button{font-weight:650;background:none;border:0;padding:0;touch-action:manipulation}
+button:disabled{cursor:default;opacity:.4}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #338ae8;outline-offset:2px}
+a{color:var(--blue)}
+[hidden]{display:none!important}
+svg{vertical-align:middle;flex-shrink:0}
+.shell{width:min(1160px,100%);margin:auto;padding:0 clamp(14px,3.6vw,36px)}
+header{background:white;border-bottom:1px solid var(--rule)}
+.top,.date-title,.row,.title,.date-strip,.tags,.list-heading,.numbers,.category,.tag,.status,.refresh,.step,.event-choose{display:flex;align-items:center}
+.top,.date-title,.list-heading{justify-content:space-between;gap:12px}
+.top{padding:20px 0 16px}
+.title{gap:14px;min-width:0}
+.badge-logo{width:58px;height:58px;object-fit:contain}
+.brand{font-size:13px;color:var(--blue);font-weight:750;letter-spacing:.035em;overflow-wrap:anywhere}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(21px,2vw,27px);line-height:1.3;letter-spacing:.04em}
+.update{text-align:right;flex-shrink:0}
+.refresh{gap:6px;justify-content:center;margin-left:auto;min-height:36px;padding:5px 13px;border:1px solid #c1d3e6;border-radius:9px;background:white;color:var(--blue);font-size:14px}
+#sync{font-size:12px;color:var(--mute);display:block;margin-top:3px;font-variant-numeric:tabular-nums}
+.refresh[aria-busy=true] svg{animation:spin 1.5s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.date-title{border-top:1px solid #edf1f6;padding:14px 0 11px}
+.date-title strong{letter-spacing:.02em;font-size:18px}
+.row{gap:10px}
+#today{font-size:13px;border-radius:7px;padding:6px 11px;background:#eaf3fe;color:var(--blue)}
+#chooseDate{max-width:140px;min-width:110px;height:34px;padding:3px 5px;border:1px solid #c6d5e5;background:white;border-radius:7px;font-size:13px}
+.date-strip{gap:8px;padding-bottom:15px}
+.step{flex:none;justify-content:center;color:var(--blue);width:32px;min-height:48px;border-radius:9px}
+.step:enabled:hover,.refresh:enabled:hover{background:#ebf4fc}
+#days{flex:1;display:flex;gap:7px;overflow:auto;scrollbar-width:none;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding:4px}
+#days::-webkit-scrollbar,.tags::-webkit-scrollbar{display:none}
+.date{flex:1 0 64px;white-space:nowrap;min-height:58px;border-radius:10px;border:1px solid var(--rule);background:#fff;scroll-snap-align:center;transition:background .12s}
+.date span{font-size:12px;display:block;line-height:1.4;color:var(--mute)}
+.date b{font-size:16px;font-variant-numeric:tabular-nums}
+.date.sat span{color:#1667c9}.date.sun span{color:#b83b4e}
+.date[aria-pressed=true]{border-color:var(--blue);color:white;background:var(--blue);box-shadow:0 2px 4px #0a427524}
+.date[aria-pressed=true] span{color:white}
+.filters{position:sticky;top:0;z-index:3;background:rgba(255,255,255,.98);box-shadow:0 1px 0 #dfe6ee}
+.tags{overflow-x:auto;gap:clamp(16px,2.6vw,30px);scrollbar-width:none}
+.tag{justify-content:center;gap:6px;color:#506179;white-space:nowrap;min-height:52px;border-bottom:3px solid transparent;font-size:14px;padding:3px 1px 0}
+.tag[aria-pressed=true]{color:var(--blue);border-color:currentColor}
+.tag:focus-visible{outline-offset:-3px}
+.list-heading{margin:24px 0 10px;flex-wrap:wrap}
+.numbers{gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.numbers b{font-weight:750;font-size:18px;color:var(--ink);margin-left:5px}
+.numbers span{display:flex;align-items:baseline;gap:2px}
+.numbers .live,.numbers .live b{color:#036545}
+.toggle{display:flex;gap:6px;font-size:14px;align-items:center;font-weight:600;cursor:pointer;min-height:35px}
+.toggle input{width:17px;height:17px;margin:0;accent-color:var(--blue)}
+.category{font-size:19px;gap:8px;margin:22px 0 12px;letter-spacing:.025em}
+.category svg{color:var(--blue)}
+.category small{font-size:13px;font-weight:500;color:var(--mute);margin-left:2px}
+.category:after{content:"";flex:1;height:1px;background:#dce3ec;margin-left:6px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+section+section{margin-top:34px}
+.product{background:white;border:1px solid #dfe6ef;border-radius:15px;overflow:hidden;box-shadow:0 2px 5px #1a395408;display:flex;flex-direction:column;position:relative;min-width:0}
+.photo{position:relative;isolation:isolate;aspect-ratio:4/3;display:grid;place-items:center;overflow:hidden;background:linear-gradient(135deg,#f4f8fc,#e9eef6)}
+.photo img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0;background:white}
+.placeholder{display:grid;justify-items:center;gap:6px;color:#5f7692;font-size:12px;line-height:1.3}
+.placeholder svg{width:52px;height:52px;stroke-width:1.2}
+.info{padding:12px 14px 14px;display:flex;flex-direction:column;align-items:start;gap:9px;flex:1}
+.status{gap:5px;line-height:1.5;font-size:12px;font-weight:700;padding:3px 9px;border-radius:6px;white-space:normal}
+.active .status{background:#def6eb;color:#046244}
+.active .status:before{content:"";width:7px;height:7px;border-radius:50%;background:#068258}
+.upcoming .status{background:#e8f2fd;color:#15528a}
+h3{font-size:17px;letter-spacing:.005em;line-height:1.45;overflow-wrap:anywhere;line-break:strict;text-wrap:pretty}
+.detail{color:var(--mute);font-size:13px;line-height:1.55;margin-top:auto}
+.ended{border-color:#dadde0;background:#e8eaed;color:#4c545e;box-shadow:none}
+.ended .photo{filter:grayscale(1)}
+.ended .placeholder{visibility:hidden}
+.ended .photo:after{content:"販売終了";display:grid;place-items:center;position:absolute;inset:0;color:white;font-size:clamp(16px,2vw,21px);font-weight:750;letter-spacing:.12em;background:#15181f91;text-shadow:0 1px 4px #0005}
+.ended .status{background:#d7dbdf;color:#38424c}
+.ended .detail{color:#525961}
+#notice,.empty{margin:18px 0 0;padding:14px 16px;border:1px solid #ead69a;background:#fffaec;color:#714d08;font-size:14px;border-radius:12px}
+.empty{text-align:center;padding:42px 16px;background:white;border-color:var(--rule);color:var(--mute)}
+.empty strong{font-size:18px;display:block;color:var(--ink);margin-bottom:6px}
+.empty button,.linkbtn{color:var(--blue);padding:10px 14px;border:1px solid #b6cee5;border-radius:9px;margin-top:14px}
+.event-choose{flex-direction:column;align-items:stretch;max-width:540px;margin:40px auto;gap:14px}
+.event-choose a{font-weight:bold;text-align:left;background:white;display:flex;align-items:center;justify-content:space-between;border:1px solid var(--rule);border-radius:12px;padding:18px;text-decoration:none}
+footer{margin:32px auto;padding-bottom:calc(15px + env(safe-area-inset-bottom));text-align:center;color:var(--mute);font-size:12px}
+footer a{font-weight:bold;text-decoration:none}
+.spin{display:inline-block;width:26px;height:26px;border:3px solid var(--rule);border-right-color:var(--blue);border-radius:50%;animation:spin 1s linear infinite;margin-bottom:10px}
+@media(max-width:950px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}}
+@media(max-width:680px){
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px}
+ .top{padding:13px 0;gap:7px}.title{gap:8px}.badge-logo{width:46px;height:46px}.brand{font-size:12px}
+ .refresh{min-height:33px;padding:3px 10px;font-size:13px}
+ .date-title{padding:10px 0 4px}.date-title strong{font-size:16px}
+ .date-strip{gap:1px;padding:3px 0 8px}.step{width:26px}#days{gap:5px}.date{min-height:53px;flex-basis:56px}
+ .tags{gap:11px;justify-content:space-between}
+ .tag{font-size:13px;min-height:46px;gap:4px}.tag svg{width:17px}
+ .list-heading{margin:12px 0;gap:4px}.numbers{gap:11px;font-size:12px}
+ .numbers b{font-size:16px;margin-left:1px}.toggle{font-size:12px}
+ .category{margin:13px 0 10px;font-size:17px}.category small{font-size:12px}
+ .product{border-radius:12px}.info{padding:9px 10px 12px;gap:7px}
+ h3{font-size:15px;line-height:1.45}.status{font-size:11px;padding:3px 6px}
+ .detail{font-size:12px}.placeholder svg{width:38px;height:38px}
+ section+section{margin-top:24px}
+}
+@media(max-width:369px){.tag svg{display:none}.shell{padding:0 10px}.numbers{gap:7px}.grid{gap:10px 8px}.info{padding:8px}.row{gap:4px}.title{gap:5px}.date-title strong{font-size:15px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.monitor-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:var(--blue);border:1px solid #c1d3e6;border-radius:8px;padding:6px 11px;font-size:13px;font-weight:bold;white-space:nowrap}
+.monitor-link:hover{background:#ebf4fc}
+@media(max-width:600px){.monitor-link{padding:6px 8px} .monitor-link svg{display:none} .date-title strong{font-size:15px}}
+@media(max-width:440px){.date-title{flex-wrap:wrap;gap:6px}.date-title .row{gap:6px}}
+body.tv{background:#f1f5fa;overflow:hidden;--pad:clamp(14px,3vw,70px);height:100vh;height:100dvh;display:flex;flex-direction:column}
+.tv .shell{width:100%;padding:0 var(--pad)}
+.tv .top{padding:1.6vh 0;gap:2vw}
+.tv .title{gap:1.2vw}
+.tv .badge-logo{width:clamp(42px,8vh,128px);height:clamp(42px,8vh,128px)}
+.tv .brand{font-size:clamp(14px,2.1vh,38px);line-height:1.25}
+.tv h1{font-size:clamp(18px,3.4vh,66px)}
+.tv .update,.tv #calendar,.tv .filters,.tv #summary,.tv #foot{display:none!important}
+.tv #tvDate{color:var(--ink);font-size:clamp(16px,2.9vh,52px);font-weight:bold;text-align:right}
+.tv #tvDate small{display:block;color:#4c6481;font-size:clamp(12px,1.7vh,34px)}
+.tv main{flex:1;min-height:0;display:flex;flex-direction:column}
+.tv #notice{flex-shrink:0;font-size:clamp(13px,1.9vh,28px);padding:6px 14px;margin:8px 0 0}
+.tv #catalog{flex:1;min-height:0;display:flex;flex-direction:column}
+.tv #catalog>.empty{margin:auto 0;font-size:clamp(18px,2.8vh,55px)}
+.tv #catalog>.empty strong{font-size:1.23em}
+.tv .category{display:flex;align-items:center;font-size:clamp(20px,3.6vh,64px);margin:1.2vh 0 1.6vh;gap:.5em}
+.tv .category svg{width:1.15em;height:1.15em}
+.tv .category small{font-size:.65em}
+.tv .grid{display:grid;flex:1;min-height:0;gap:clamp(9px,1.8vh,36px);grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));align-content:center}
+.tv .product{border-radius:clamp(10px,1.5vh,32px);border:0;box-shadow:0 3px 10px #203f6510}
+.tv .photo{flex:1;min-height:0;aspect-ratio:auto;background:white}
+.tv .photo img{object-fit:contain}
+.tv .photo .placeholder{position:absolute}
+.tv .photo .placeholder svg{width:6vh;height:6vh}
+.tv .photo .placeholder span{font-size:clamp(12px,2vh,34px)}
+.tv .ended .photo:after{font-size:clamp(21px,3.5vh,72px)}
+.tv .info{flex:none;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:.6vh .8vw;padding:1vh 1.2vw 1.3vh;border-top:1px solid #e9eef3}
+.tv .status{font-size:clamp(12px,1.9vh,44px);padding:.2em .55em;border-radius:.42em;justify-self:start}
+.tv .status svg{width:1em;height:1em}
+.tv .detail{justify-self:end;font-size:clamp(12px,1.8vh,39px);margin:0;font-weight:bold}
+.tv .detail svg{width:1.15em;height:1.15em}
+.tv h3{grid-column:1/-1;font-size:clamp(15px,min(1.85vw,2.8vh),58px);line-height:1.28;min-height:2.56em;display:flex;align-items:center}
+.tv h3.long{font-size:clamp(14px,min(1.55vw,2.45vh),48px)}
+.tv .grid.one h3{font-size:clamp(18px,min(2.05vw,4.25vh),84px)}
+.tv .grid.one .info{padding:2vh 1.5vw;gap:1.3vh}
+.tv .grid.one .status,.tv .grid.one .detail{font-size:clamp(14px,2.4vh,48px)}
+.tv .grid.one .photo img{object-fit:contain}
+.tv .grid.one .photo{background:#fff}
+.tv .grid.one .product{max-height:100%}
+@media (min-aspect-ratio: 6/5){.tv .grid:not(.one) .detail{grid-column:2;grid-row:1;white-space:nowrap}}
+.tv #tvBar{display:flex;align-items:center;justify-content:space-between;flex:none;gap:12px;height:clamp(48px,8vh,145px)}
+.tv #tvPages,.tv .controls{display:flex;gap:clamp(5px,1vw,14px);align-items:center}
+.tv #tvPages{overflow-x:auto;scrollbar-width:none}
+.tv #tvPages button{font-size:clamp(13px,2vh,36px);font-weight:600;white-space:nowrap;color:#516680;padding:.34em .85em;border-radius:50px}
+.tv #tvPages button[aria-current=true]{background:var(--blue);color:white}
+.tv .controls button,.tv .controls a{display:grid;place-items:center;color:#4a617d;min-width:34px;min-height:34px;padding:3px;border-radius:7px;background:transparent}
+.tv .controls :is(button,a):hover{background:#dfe8f5}
+.tv #count{min-width:3em;text-align:center;font-weight:600;color:#4a617d;font-size:clamp(13px,1.7vh,29px)}
+.tv .controls svg{width:clamp(18px,2.4vh,44px);height:clamp(18px,2.4vh,44px)}
+@media (max-aspect-ratio:1/1){
+ .tv .grid.one h3,.tv .grid h3{font-size:clamp(14px,2.95vw,38px)}
+ .tv .grid .status,.tv .grid .detail,.tv .grid.one .status,.tv .grid.one .detail{font-size:clamp(11px,2.15vw,30px)}
+ .tv .info,.tv .grid.one .info{display:flex;flex-direction:column;align-items:flex-start;padding:1vh 2vw;gap:.5vh}
+ .tv .category{font-size:clamp(18px,4vw,52px)}
+ .tv .badge-logo{height:9vw;width:9vw}
+ .tv h1{font-size:clamp(17px,4vw,52px)}
+ .tv .brand,.tv #tvDate{font-size:clamp(12px,2.8vw,34px)}
+ .tv #tvDate small{font-size:clamp(11px,2.2vw,29px)}
+ .tv .grid .ended .photo:after{font-size:clamp(17px,4.2vw,45px)}
+ .tv .controls{gap:1px}
+ .tv .controls button,.tv .controls a{min-width:29px}
+ .tv #tvPages button:not([aria-current=true]){display:none}
+}
+@media(max-height:500px){.tv .category{margin:5px 0;font-size:17px}.tv .top{padding:6px 0}.tv .info,.tv .grid.one .info{padding:7px}.tv .grid.one h3{font-size:15px}.tv #tvBar{height:40px}}
+</style>
+</head>
+<body>
+<header><div class="shell">
+  <div class="top">
+    <div class="title"><img class="badge-logo" src="assets/icon-192.png" alt="JOPT">
+      <div><div class="brand" id="eventName">東京</div><h1>日別メニュー</h1></div>
+    </div>
+    <div id="tvDate" hidden></div>
+    <div class="update"><button class="refresh" id="refresh" type="button">更新</button><span id="sync" role="status"></span></div>
+  </div>
+  <div id="calendar" hidden>
+    <div class="date-title"><strong id="dateLabel"></strong><div class="row"><a id="monitor" class="monitor-link">モニター表示</a><button id="today" type="button">今日</button><input id="chooseDate" aria-label="表示する日付" type="date"></div></div>
+    <div class="date-strip"><button class="step" id="prev" aria-label="前の日" type="button"></button><div id="days" role="group" aria-label="販売日"></div><button class="step" id="next" aria-label="次の日" type="button"></button></div>
+  </div>
+</div></header>
+<div class="filters" hidden id="filters"><div class="shell"><nav id="tags" class="tags" aria-label="カテゴリ"></nav></div></div>
+<main class="shell">
+  <div id="notice" role="alert" hidden></div>
+  <div class="list-heading" id="summary" hidden><div class="numbers" id="numbers" aria-live="polite"></div>
+    <label class="toggle" id="toggle"><input type="checkbox" id="only">販売中のみ</label></div>
+  <div id="catalog" aria-busy="true"><div class="empty"><i class="spin"></i><p>メニューを読み込んでいます</p></div></div>
+  <div id="tvBar" hidden><nav id="tvPages" aria-label="表示カテゴリ"></nav>
+    <div class="controls">
+      <button id="backPage" aria-label="前のページ" title="前のページ"></button>
+      <span id="count"></span>
+      <button id="forwardPage" aria-label="次のページ" title="次のページ"></button>
+      <button id="pause" aria-label="自動切替を一時停止" title="自動切替を一時停止"></button>
+      <button id="full" aria-label="全画面表示" title="全画面表示"></button>
+      <a id="normalView" aria-label="日別メニュー" title="日別メニュー"></a>
+    </div>
+  </div>
+  <footer id="foot" hidden>日本時間・午前5時に日付切替　／　30秒ごとに自動更新<br><a href="menu.html">イベントを選ぶ</a></footer>
+</main>
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbwbuCymSV0WbzKCi6hzz4CR_AdddWjIoewO0BmC3D5Dhqa3M5ERJGxFZFKe7BLuw55GQg/exec';
+'use strict';
+// 日付と時刻はすべて日本時間。午前5時より前の受取は翌暦日。
+const isoDay = s => typeof s==='string' && /^20\d\d-\d\d-\d\d$/.test(s) && Number.isFinite(Date.parse(s)) && new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s;
+function shiftDate(date,offset){return new Date(Date.parse(date+'T00:00Z')+offset*86400000).toISOString().slice(0,10)}
+const weekday=d=>new Date(d+'T00:00Z').getUTCDay();
+const shortDate=d=>Number(d.slice(5,7))+'/'+Number(d.slice(8));
+const weekChar=d=>'日月火水木金土'[weekday(d)];
+const fullDate=d=>d.slice(0,4)+'年'+Number(d.slice(5,7))+'月'+Number(d.slice(8))+'日（'+weekChar(d)+'）';
+function businessDay(now){const date=now.slice(0,10);return now.slice(11,16)<'05:00'?shiftDate(date,-1):date}
+function receipt(date,hm){
+  const m=/^(\d{1,2}):([0-5]\d)$/.exec(hm||'');
+  if(!m)return '';
+  const hour=Number(m[1]);
+  return ((hour<5||hour>=24)?shiftDate(date,1):date)+' '+String(hour%24).padStart(2,'0')+':'+m[2];
+}
+function rangeOf(start,end){
+  if(!isoDay(start)||!isoDay(end)||end<start||Date.parse(end)-Date.parse(start)>92*86400000)return [];
+  const list=[];for(let d=start;d<=end;d=shiftDate(d,1))list.push(d);
+  return list;
+}
+function dateChoice(days,today){return days.find(d=>d>=today)||days[days.length-1]||today}
+const groups=[
+  ['rice','おにぎり'],['bread','パン'],['sweet','甘味'],['jelly','ゼリー'],['other','その他']
+];
+function category(item){
+  const store=String(item.store||'').normalize('NFKC').replace(/\s/g,'');
+  const name=String(item.base||'').normalize('NFKC').replace(/\s/g,'');
+  if(/ゼリー|inゼリー|ウ[ィイ]ダーイン/i.test(name+store))return 'jelly';
+  if(/おにまる|おにぎり|おむすび|ピーコック|peacock/i.test(store)||/おにぎり|おむすび|ツナマヨ|ちりめん柚子|とびことたくあん/.test(name))return 'rice';
+  if(/フランスパン|ベーカリー|関口パン|パン屋|^パン$/.test(store)||/パン$|クロワッサン|ワッフル|チョココアラ|サンドイッチ/.test(name))return 'bread';
+  if(/yatsudoki|ヤツドキ|シャトレーゼ|甘味/i.test(store)||/バウム|どら焼|どらやき|ケーキ|フィナンシェ|マドレーヌ|クッキー|大福|プリン|スイーツ|チョコ/.test(name))return 'sweet';
+  return 'other';
+}
+// 同一商品の複数回の入荷を一つにまとめ、販売中の枠、次の枠、終了の順に判定する。
+function catalogOf(data,now){
+  const today=businessDay(now),date=data.date,byName=new Map();
+  for(const item of data.items){
+    if(!item.base)continue;
+    if(!byName.has(item.base))byName.set(item.base,[]);
+    byName.get(item.base).push(item);
+  }
+  const result=[];
+  for(const [base,items] of byName){
+    const possible=items.filter(x=>!x.sold && (!x.exp||x.exp.replace('T',' ')>now) && date>=today);
+    const available=possible.some(x=>date===today&&receipt(date,x.recv)<=now);
+    const upcoming=possible.filter(x=>date>today||receipt(date,x.recv)>now).map(x=>receipt(date,x.recv)).sort();
+    const from=upcoming[0]||'';
+    const state=available?'active':upcoming.length?'upcoming':'ended';
+    let label='販売中',detail='';
+    if(state==='ended'){label='販売終了';detail=items.every(x=>x.sold)?'売り切れ':''}
+    if(state==='upcoming'){
+      label='販売予定';
+      if(from)detail=(from.slice(0,10)===date?'':'翌 ')+from.slice(11,16)+' から';
+      if(date===today&&items.some(x=>x.sold)&&from)detail='次回 '+detail;
+    }
+    const info=Object.prototype.hasOwnProperty.call(data.info||{},base)?data.info[base]:{};
+    result.push({base,state,label,detail,group:category(items[0]),info:info||{}});
+  }
+  const order={active:0,upcoming:1,ended:2};
+  return result.sort((a,b)=>order[a.state]-order[b.state]);
+}
+// 描画と更新
+const byId=id=>document.getElementById(id);
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const drawings={
+  tv:'M3 4H21V17H3ZM8 21H16M12 17V21',
+  full:'M9 4H4V9M15 4H20V9M20 15V20H15M9 20H4V15',
+  pause:'M7 5V19H9V5ZM15 5V19H17V5Z',play:'M6 4L20 12L6 20Z',
+  refresh:'M20 10a8 8 0 1 0-.6 6M20 4v6h-6',
+  prev:'m15 5-7 7 7 7',next:'m9 5 7 7-7 7',
+  all:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  rice:'M4 20c-2.5-1-2.1-4.2-.6-7.4L8.2 5C10 2.2 14 2.2 15.8 5l4.8 7.6c1.5 3.2 2 6.4-.6 7.4-3.2 1.2-12.8 1.2-16 0zM9 20.5V13h6v7.5M8 9h.2M13 7h.2',
+  bread:'M5 12C.5 10.5 1.8 3 12 3s11.5 7.5 7 9v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM8 10c0-2 1.2-3 4-3',
+  sweet:'M3 11h18v9H3zM3 11l11-6 7 6M3 15c3-3 6 3 9 0s6 3 9 0M9 7c-3-3 1-6 3-3l.5 1',
+  jelly:'M7 6h10l3 12c.4 2-15.9 2-16 0zM2 19c4 3 16 3 20 0M10 10l-1 5M12 6c-3-4 3-6 3 0',
+  other:'M3 16a9 9 0 0 1 18 0H3ZM2 20h20M12 7V4M10 4h4',
+  clock:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 6v6l4 2',
+  ticket:'M3 6h18v4a2 2 0 1 0 0 4v4H3v-4a2 2 0 1 0 0-4zM15 6v2m0 3v2m0 3v2'
+};
+function icon(key,size=20){return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${drawings[key]}"/></svg>`}
+const params=new URLSearchParams(location.search);
+const tid=params.get('t')||'';
+const listed=Array.from(new Set((params.get('days')||'').split(',').filter(isoDay))).sort().slice(0,93);
+const schedule=listed.length?listed:rangeOf(params.get('from'),params.get('to'));
+let selected=isoDay(params.get('date'))?params.get('date'):'',follow=!selected;
+let data=null,stamp=0,serverMs=0,activeGroup='all',revision=0,controller=null,lastRender='',fresh=false;
+const images=new Map();
+const nowTokyo=()=>new Date((serverMs?serverMs+Date.now()-stamp:Date.now())+9*3600000).toISOString().slice(0,16).replace('T',' ');
+const monitor=params.get('monitor')==='1'&&!!tid;
+const screenLink=byId('monitor');
+const tvDate=byId('tvDate');
+const tvBar=byId('tvBar');
+const pageLinks=byId('tvPages');
+const screenState={page:0,total:0,paused:false,last:0};
+function urlForScreen(show){
+  const url=new URL(location.href);
+  if(show)url.searchParams.set('monitor','1');else url.searchParams.delete('monitor');
+  if(follow)url.searchParams.delete('date');else url.searchParams.set('date',selected);
+  return url.href;
+}
+function screenPages(items,width,height){
+  const portrait=width<=height;
+  const cols=portrait?2:(width>=1150?4:3);
+  const rows=height<505?1:portrait&&height>950?3:2;
+  const limit=cols*rows;
+  const pages=[];
+  for(const [group,label] of groups){
+    const matches=items.filter(i=>i.group===group);
+    const count=Math.ceil(matches.length/limit);
+    for(let i=0;i<count;i++){
+      const entries=matches.slice(i*limit,(i+1)*limit);
+      const across=entries.length<=cols?entries.length:Math.ceil(entries.length/Math.ceil(entries.length/cols));
+      pages.push({group,label,entries,across,rows:Math.ceil(entries.length/across),part:count>1?' '+(i+1)+'/'+count:''});
+    }
+  }
+  return pages;
+}
+function screenRender(items,now){
+  const today=businessDay(now),pages=screenPages(items,innerWidth,innerHeight);
+  const view=screenState;
+  view.total=pages.length;
+  if(view.page>=pages.length)view.page=0;
+  if(!view.last)view.last=Date.now();
+  const page=pages[view.page];
+  const mode=selected<today?'販売終了':selected>today?'販売予定':'本日のメニュー';
+  tvDate.innerHTML=fullDate(selected)+'<small>'+mode+'　'+data.now.slice(11,16)+' 更新</small>';
+  byId('normalView').href=urlForScreen(false);
+  tvBar.hidden=false;
+  byId('count').textContent=pages.length?(view.page+1)+' / '+pages.length:'';
+  for(const k of ['backPage','forwardPage','pause'])byId(k).disabled=pages.length<2;
+  const key=JSON.stringify([view.page,items,pages.map(p=>p.across)]);
+  if(lastRender===key){displayImages();return}
+  lastRender=key;
+  pageLinks.innerHTML=pages.map((p,i)=>`<button type="button" data-page="${i}" aria-current="${i===view.page}">${p.label}${p.part}</button>`).join('');
+  if(!page){byId('catalog').innerHTML='<div class="empty"><strong>この日のメニューはありません</strong></div>';return}
+  const selectedTab=pageLinks.querySelector('[aria-current=true]');
+  if(selectedTab)pageLinks.scrollLeft+=selectedTab.getBoundingClientRect().left-pageLinks.getBoundingClientRect().left+(selectedTab.offsetWidth-pageLinks.clientWidth)/2;
+  byId('catalog').innerHTML=`<h2 class="category">${icon(page.group,26)}${page.label}<small>${page.entries.length}品</small></h2>
+    <div class="grid ${page.rows===1?'one':''}" style="--cols:${page.across};--rows:${page.rows}">${page.entries.map(card).join('')}</div>`;
+  displayImages();
+}
+function goPage(page){
+  if(!data||!screenState.total)return;
+  screenState.page=(page+screenState.total)%screenState.total;
+  screenState.last=Date.now();
+  draw();
+}
+function tvControls(){
+  byId('normalView').href=urlForScreen(false);
+  document.body.classList.add('tv');
+  byId('backPage').innerHTML=icon('prev');byId('forwardPage').innerHTML=icon('next');
+  byId('pause').innerHTML=icon('pause');byId('full').innerHTML=icon('full');
+  byId('normalView').innerHTML=icon('all');
+  byId('backPage').onclick=()=>goPage(screenState.page-1);
+  byId('forwardPage').onclick=()=>goPage(screenState.page+1);
+  pageLinks.onclick=e=>{const b=e.target.closest('button');if(b)goPage(Number(b.dataset.page))};
+  byId('pause').onclick=()=>{
+    screenState.paused=!screenState.paused;screenState.last=Date.now();
+    const label=screenState.paused?'自動切替を再開':'自動切替を一時停止';
+    byId('pause').setAttribute('aria-label',label);byId('pause').title=label;
+    byId('pause').innerHTML=icon(screenState.paused?'play':'pause');
+  };
+  byId('full').hidden=!document.fullscreenEnabled;
+  byId('full').onclick=async()=>{
+    try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+    catch(e){warn('ブラウザの全画面表示をご利用ください。')}
+  };
+  document.addEventListener('fullscreenchange',()=>{
+    const txt=document.fullscreenElement?'全画面を終了':'全画面表示';
+    byId('full').setAttribute('aria-label',txt);byId('full').title=txt;
+  });
+  window.addEventListener('resize',()=>{lastRender='';draw()});
+  setInterval(()=>{if(!document.hidden&&data&&!screenState.paused&&screenState.total>1&&Date.now()-screenState.last>=10000)goPage(screenState.page+1)},500);
+}
+
+function calendar(){
+  if(monitor){screenState.page=0;screenState.last=0;tvDate.hidden=false;tvDate.textContent=fullDate(selected);tvBar.hidden=true;return}
+  screenLink.href=urlForScreen(true);
+  screenLink.innerHTML=icon('tv',16)+'モニター表示';
+  const today=businessDay(nowTokyo());
+  const dates=schedule.length?schedule:rangeOf(shiftDate(selected,-4),shiftDate(selected,4));
+  const idx=dates.indexOf(selected);
+  byId('calendar').hidden=false;
+  byId('dateLabel').textContent=fullDate(selected);
+  byId('chooseDate').hidden=!!schedule.length;
+  byId('chooseDate').value=selected;
+  byId('today').hidden=!!(schedule.length&&!schedule.includes(today));
+  byId('today').disabled=selected===today;
+  byId('prev').disabled=idx===0;
+  byId('next').disabled=idx===dates.length-1;
+  byId('prev').onclick=()=>changeDay(dates[idx-1]);
+  byId('next').onclick=()=>changeDay(dates[idx+1]);
+  byId('days').innerHTML=dates.map(d=>`<button class="date ${['sun','','','','','','sat'][weekday(d)]}" type="button" data-day="${d}" aria-label="${fullDate(d)}" aria-pressed="${selected===d}"><b>${shortDate(d)}</b><span>${d===today?'今日':weekChar(d)}</span></button>`).join('');
+  const day=byId('days').querySelector('[aria-pressed=true]');
+  if(day){const box=byId('days');box.scrollLeft+=day.getBoundingClientRect().left-box.getBoundingClientRect().left+(day.offsetWidth-box.clientWidth)/2}
+}
+function changeDay(day,auto=false){
+  if(!isoDay(day)||day===selected)return;
+  selected=day;follow=auto||day===businessDay(nowTokyo());activeGroup='all';
+  byId('only').checked=false;
+  const url=new URL(location.href);
+  if(follow)url.searchParams.delete('date');else url.searchParams.set('date',selected);
+  history.replaceState(null,'',url);
+  data=null;lastRender='';fresh=false;calendar();load();
+  window.scrollTo(0,0);
+}
+function card(p){
+  const price=Number(p.info.price);
+  const status=p.state==='upcoming'?`${icon('clock',14)}${p.detail||p.label}`:p.state==='ended'?(p.detail||p.label):p.label;
+  return `<article class="product ${p.state}" aria-label="${esc(p.base)}　${p.label}"><div class="photo">
+    <div class="placeholder" aria-hidden="true">${icon(p.group)}<span>${p.info.img?'写真を読み込み中':'写真準備中'}</span></div></div>
+    <div class="info"><span class="status">${status}</span><h3 class="${Array.from(p.base).length>16?'long':''}">${esc(p.base)}</h3>
+    ${price>0?`<div class="detail">${icon('ticket',16)} ドリチケ ${price}枚</div>`:''}</div></article>`;
+}
+// 登録元の「NO IMAGE」画像のみを除外する。別の画像に差し替われば通常どおり表示する。
+async function photoSource(src){
+  if(src.length!==10143||!globalThis.crypto?.subtle)return src;
+  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(src));
+  const hex=Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('');
+  return hex==='5e580a1fa07ef8055668280fc1331f216390b0e5700c7417df5414660e4acc9d'?'':src;
+}
+function displayImages(){
+  for(const article of byId('catalog').querySelectorAll('article')){
+    const base=article.querySelector('h3').textContent,cache=images.get(base);
+    const box=article.querySelector('.photo');
+    if(box.querySelector('img'))continue;
+    if(!data?.info?.[base]?.img)continue;
+    if(!cache||cache.v!==data.info[base].v){
+      if(!controller)box.querySelector('span').textContent='写真準備中';
+      continue;
+    }
+    if(!cache.src){box.querySelector('span').textContent='写真準備中';continue}
+    const img=new Image();
+    img.alt='';img.decoding='async';
+    img.onload=()=>{box.querySelector('.placeholder').hidden=true};
+    img.onerror=()=>{img.remove();box.querySelector('span').textContent='写真準備中';images.delete(base)};
+    img.src=cache.src;box.appendChild(img);
+  }
+}
+function draw(){
+  if(!data)return;
+  const now=fresh?nowTokyo():data.now,items=catalogOf(data,now);
+  if(monitor){screenRender(items,now);return}
+  const chosen=items.filter(it=>activeGroup==='all'||it.group===activeGroup);
+  const active=chosen.filter(i=>i.state==='active').length;
+  const soon=chosen.filter(i=>i.state==='upcoming').length;
+  const ended=chosen.length-active-soon;
+  const today=businessDay(now);
+  byId('summary').hidden=!items.length;
+  byId('toggle').hidden=selected!==today;
+  if(selected!==today)byId('only').checked=false;
+  const on=byId('only').checked;
+  const key=JSON.stringify([today,activeGroup,on,items.map(x=>[x.base,x.state,x.detail,x.group,x.info.price,x.info.v,x.info.img])]);
+  if(key===lastRender){displayImages();return}
+  lastRender=key;
+  byId('numbers').innerHTML=(selected===today?`<span class="live">販売中<b>${active}</b></span>`:'')+
+      (soon?`<span>販売予定<b>${soon}</b></span>`:'')+(ended?`<span>販売終了<b>${ended}</b></span>`:'');
+  const visible=groups.filter(([k])=>items.some(i=>i.group===k));
+  byId('filters').hidden=visible.length<2;
+  byId('tags').innerHTML=[['all','すべて'],...visible].map(([id,label])=>`<button type="button" class="tag" data-group="${id}" aria-pressed="${activeGroup===id}">${icon(id,18)}${label}</button>`).join('');
+  // 販売中の商品があるカテゴリを上に置く。カテゴリのボタンは位置を固定する。
+  const available=new Set(chosen.filter(i=>i.state==='active').map(i=>i.group));
+  const content=visible.sort(([a],[b])=>Number(available.has(b))-Number(available.has(a))).map(([k,label])=>{
+    const rows=chosen.filter(it=>it.group===k&&(!on||it.state==='active'));
+    if(!rows.length)return '';
+    return `<section><h2 class="category">${icon(k,23)}${label}<small>${rows.length}品</small></h2><div class="grid">${rows.map(card).join('')}</div></section>`;
+  }).join('');
+  byId('catalog').innerHTML=content||`<div class="empty"><strong>${on?'現在販売中の商品はありません':'この日のメニューはありません'}</strong>
+    ${on?'<button type="button" id="resetOnly">すべての商品を表示</button>':'別の日付を選んでください。'}</div>`;
+  if(byId('resetOnly'))byId('resetOnly').onclick=()=>{byId('only').checked=false;draw()};
+  displayImages();
+}
+function warn(message){byId('notice').hidden=!message;byId('notice').textContent=message}
+async function call(signal,fn,...args){
+  const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args}),signal});
+  if(!response.ok)throw Error('接続できません');
+  const obj=await response.json();
+  if(!obj.ok){const e=Error(obj.error||'読み込めません');e.server=true;throw e}
+  return obj.result;
+}
+function busy(flag){
+  byId('refresh').disabled=flag;
+  byId('refresh').setAttribute('aria-busy',flag);
+  byId('catalog').setAttribute('aria-busy',flag);
+}
+async function load(){
+  const generation=++revision;
+  let received=false;
+  if(controller)controller.abort();
+  const ac=controller=new AbortController();
+  const timer=setTimeout(()=>ac.abort(),25000);
+  busy(true);
+  if(!data){
+    byId('catalog').innerHTML='<div class="empty"><i class="spin"></i><p>メニューを読み込んでいます</p></div>';
+    byId('filters').hidden=byId('summary').hidden=true;
+    byId('sync').textContent='';
+    warn('');
+  }
+  try{
+    if(!tid){
+      const {tournaments}=await call(ac.signal,'getPopState');
+      if(generation!==revision)return;
+      byId('catalog').innerHTML='<div class="event-choose"><h2>イベントを選択</h2>'+
+        (tournaments.map(t=>`<a href="menu.html?t=${encodeURIComponent(t.id)}">${esc(t.name)}${icon('next')}</a>`).join('')||'<p>現在表示中のイベントはありません。</p>')+'</div>';
+      return;
+    }
+    const result=await call(ac.signal,'getPopState',tid,selected);
+    if(generation!==revision)return;
+    if(result.date!==selected||!Array.isArray(result.items)||!Number.isFinite(Date.parse(result.now.replace(' ','T')+':00+09:00')))throw Error('データを確認できません');
+    received=true;data=result;stamp=Date.now();fresh=true;
+    serverMs=Date.parse(data.now.replace(' ','T')+':00+09:00');
+    const today=businessDay(nowTokyo()),autoDate=dateChoice(schedule,today);
+    if(follow&&autoDate!==selected){changeDay(autoDate,true);return}
+    if(activeGroup!=='all'&&!data.items.some(x=>category(x)===activeGroup))activeGroup='all';
+    byId('eventName').textContent=data.name;
+    document.title=data.name+'｜日別メニュー';
+    byId('sync').textContent=data.now.slice(11,16)+' 更新';
+    byId('foot').hidden=false;
+    warn('');draw();
+    const missing=Object.keys(data.info||{}).filter(name=>data.info[name].img&&images.get(name)?.v!==data.info[name].v);
+    for(let i=0;i<missing.length;i+=100){
+      const names=missing.slice(i,i+100);
+      const photos=await call(ac.signal,'getPopImages',names);
+      if(generation!==revision)return;
+      for(const name of names){
+        const src=photos[name];
+        if(typeof src==='string'&&/^data:image\/(?:jpeg|png|webp);base64,/i.test(src)){
+          const image=await photoSource(src);
+          if(generation!==revision)return;
+          images.set(name,{src:image,v:data.info[name].v});
+        }
+      }
+      displayImages();
+    }
+  }catch(e){
+    if(generation!==revision)return;
+    if(data&&received){
+      warn('一部の写真を取得できませんでした。販売状況は表示しています。');
+    }else if(data&&!e.server){
+      fresh=false;warn('更新できませんでした。前回取得した内容です。最新の販売状況はスタッフにご確認ください。');
+    }else{
+      data=null;lastRender='';fresh=false;tvBar.hidden=true;
+      byId('filters').hidden=byId('summary').hidden=true;byId('sync').textContent='';
+      byId('catalog').innerHTML='<div class="empty"><strong>メニューを表示できません</strong><p>'+(e.server?'イベントの公開状況を確認してください。':'通信環境を確認して、もう一度お試しください。')+'</p><button id="retry" type="button">再読み込み</button></div>';
+      byId('retry').onclick=load;
+    }
+  }finally{
+    clearTimeout(timer);
+    if(generation===revision){controller=null;busy(false);if(data)displayImages()}
+  }
+}
+function tick(){
+  const today=businessDay(nowTokyo());
+  if(today!==previousDay){
+    previousDay=today;
+    const day=dateChoice(schedule,today);
+    if(follow&&selected!==day){changeDay(day,true);return}
+    calendar();
+  }
+  if(fresh)draw();
+}
+let previousDay=businessDay(nowTokyo());
+byId('prev').innerHTML=icon('prev');byId('next').innerHTML=icon('next');
+byId('refresh').innerHTML=icon('refresh',16)+'更新';
+byId('refresh').onclick=load;
+byId('only').onchange=draw;
+byId('today').onclick=()=>changeDay(businessDay(nowTokyo()),true);
+byId('chooseDate').onchange=e=>{if(isoDay(e.target.value))changeDay(e.target.value);else e.target.value=selected};
+byId('days').onclick=e=>{const btn=e.target.closest('[data-day]');if(btn)changeDay(btn.dataset.day)};
+byId('tags').onclick=e=>{
+  const btn=e.target.closest('[data-group]');
+  if(!btn)return;
+  activeGroup=btn.dataset.group;
+  draw();
+  const next=byId('tags').querySelector('[aria-pressed=true]');
+  if(next)next.focus({preventScroll:true});
+  const tabs=byId('tags');
+  if(next)tabs.scrollLeft+=next.getBoundingClientRect().left-tabs.getBoundingClientRect().left+(next.offsetWidth-tabs.clientWidth)/2;
+  if(byId('filters').getBoundingClientRect().top<=1)window.scrollTo(0,document.querySelector('header').offsetHeight);
+};
+if(tid){
+  if(monitor)tvControls();
+  if(schedule.length&&!schedule.includes(selected))follow=true;
+  if(follow)selected=dateChoice(schedule,previousDay);
+  calendar();
+  setInterval(()=>{if(!document.hidden&&!controller)load()},30000);
+  setInterval(()=>{if(!document.hidden)tick()},10000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();if(!controller)load()}});
+  window.addEventListener('online',()=>{if(!controller)load()});
+}
+load();
+</script>
+</body>
+</html>
