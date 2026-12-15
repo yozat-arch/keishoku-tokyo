@@ -127,20 +127,59 @@ check('数量修正の再集計と内訳の照合',()=>{
  assert.throws(()=>g.snackResolve_(plan,o),/不一致/)
  o.edits.I14=40;assert.ok(g.snackResolve_(plan,o).days.length>0)
 })
-check('認証後のみ許可済みのタブをテスト画面に表示',()=>{
+check('管理者の認証後に登録済みの軽食タブを取得',()=>{
  assert.throws(()=>g.adminSnackTarget(''))
  assert.equal(g.adminSnackTarget(secret).url,url.split('#')[0])
 })
-check('テスト用URLは書込みAPIを送信せず、テスト結果を表示',()=>{
- const html=fs.readFileSync(path.join(root,'index.html'),'utf8')
- const code=html.slice(html.indexOf('const SNACK_TRIAL='),html.indexOf('function errMsg'))
- const ui=html.slice(html.indexOf('async function snackSave()'),html.indexOf('function renderSnack()'))
- const t={location:{search:'?sheetTrial=1'},URLSearchParams,S:{snack:{busy:false,stage:'preview',resolved:{catalog:[]},checked:{}},admin:{}},render(){},window:{scrollTo(){}},netMsg(e){return e.message}}
- vm.createContext(t)
- vm.runInContext(code+';'+ui+';snackSave()',t)
- assert.equal(t.S.snack.stage,'tested')
- assert.equal(t.S.snack.busy,false)
- assert.ok(t.S.snack.message.includes('保存していません'))
-})
-console.log('新規確認',cases,'件合格')
+const html=fs.readFileSync(path.join(root,'index.html'),'utf8')
+const ui=html.slice(html.indexOf('async function snackOpen('),html.indexOf('function snackBack('))+
+ html.slice(html.indexOf('async function snackSave('),html.indexOf('function renderSnack()'))
+function sandbox(handler){
+ const t={S:{admin:{pin:secret},view:'adminList'},render(){},window:{scrollTo(){}},netMsg:e=>e.message,call:handler}
+ vm.createContext(t);vm.runInContext(ui,t)
+ return t
+}
+async function exercise(){
+ const calls=[]
+ const t=sandbox(async(fn,...args)=>{calls.push(fn);return g[fn](...args)})
+ await t.snackOpen()
+ const d=t.S.snack
+ check('通常の管理画面からURLを自動入力し、確認するまで書き込まない',()=>{
+   assert.equal(d.url,url.split('#')[0]);assert.deepEqual(calls,['adminSnackTarget'])
+   assert.ok(html.includes('onclick="snackSave(true)"')&&html.includes('onclick="snackSave(false)"'))
+   assert.ok(!html.includes('SNACK_TRIAL')&&!html.includes('sheetTrial'))
+ })
+ DB[X.SH.TOURN].length=0;DB[X.SH.STOCK].length=0
+ Object.assign(d,{stage:'preview',version:input.version,options:opts,resolved:g.snackResolve_(plan,opts)})
+ await Promise.all([t.snackSave(true),t.snackSave(true)])
+ check('二重送信を防ぎ、登録したイベントをスタッフ画面に表示',()=>{
+   assert.deepEqual(calls,['adminSnackTarget','adminSnackSave','adminSetActive'])
+   assert.equal(d.stage,'done');assert.equal(d.active,true);assert.equal(g.getTournaments().list.length,1)
+   assert.equal(DB[X.SH.TOURN].length,1)
+ })
+ check('登録した日程でスタッフがログインし在庫切れを記録',()=>{
+   const x=t.S.admin.list[0],r=g.staffLogin(x.id,x.staffPin),day=x.days[0]
+   assert.ok(r.days.includes(day.date))
+   const before=DB[X.SH.LOG].length
+   g.markSoldOut(x.id,x.staffPin,day.date,[day.items[0].name],'係員',crypto.randomUUID(),Date.now(),'','')
+   assert.equal(DB[X.SH.LOG].length,before+1);assert.equal(DB[X.SH.LOG].at(-1)[1],x.id)
+ })
+ for(const mode of ['hidden','activationError','warning']){
+   const flow=[]
+   const v=sandbox(async fn=>{
+     flow.push(fn)
+     if(fn==='adminSnackSave')return {id:'newEvent',rows:10,photoCount:0,warning:mode==='warning'?'集計を確認':''}
+     if(fn==='adminSetActive')throw Error('通信失敗')
+     if(fn==='adminList')return [{id:'newEvent',active:false}]
+     throw Error('予期しない処理')
+   })
+   v.S.snack={stage:'preview',resolved:{catalog:[]}}
+   await v.snackSave(mode!=='hidden');await v.snackSave(true)
+   check(({hidden:'非表示で登録',activationError:'表示変更失敗時に登録済みデータを再取得',warning:'登録後に警告がある場合は非表示を維持'})[mode],()=>{
+     assert.equal(v.S.snack.stage,'done');assert.equal(v.S.snack.active,false)
+     assert.deepEqual(flow,mode==='activationError'?['adminSnackSave','adminSetActive','adminList']:['adminSnackSave','adminList'])
+   })
+ }
+}
+if(require.main===module)exercise().then(()=>console.log('新規確認',cases,'件合格')).catch(e=>{console.error(e);process.exitCode=1})
 module.exports={sample,values}
