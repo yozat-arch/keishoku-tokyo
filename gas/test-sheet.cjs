@@ -127,6 +127,52 @@ check('数量修正の再集計と内訳の照合',()=>{
  assert.throws(()=>g.snackResolve_(plan,o),/不一致/)
  o.edits.I14=40;assert.ok(g.snackResolve_(plan,o).days.length>0)
 })
+check('期限管理なしはゼリーの明示回答だけ。未回答・期限逆転・他の分類の「なし」は該当欄を返す',()=>{
+ const resolve=(patch,edits={})=>g.snackResolve_(plan,{...opts,answers:{...opts.answers,...patch},edits})
+ const d=resolve({'expiry-jelly':'なし'})
+ assert.ok(d.days.flatMap(x=>x.groups).some(v=>v.store==='ゼリー'&&v.exp===''))
+ assert.ok(d.days.flatMap(x=>x.groups).filter(v=>v.store!=='ゼリー').every(v=>v.exp))
+ for(const [key,v] of [['expiry-pan','なし'],['expiry-sweet','昨日'],['expiry-special','なし'],['expiry-jelly',''],['expiry-jelly','24時間'],['expiry-jelly','2023-10-10T12:34'],['recv-pan','30:45'],['old-pan','個別に修正']]){
+   assert.throws(()=>resolve({[key]:v}),e=>e.field==='sq-'+key)
+ }
+ assert.throws(()=>resolve({},{I14:-1}),e=>e.field==='snQty-I14')
+ assert.equal(g.snackLocalAnswers_(plan,'ゼリーの期限はなし。')['expiry-jelly'],'なし')
+})
+check('記入した店名で公式メニューを限定し、掲載画像が空のときは代替画像を選ばない',()=>{
+ const b=g.snackStoreMenu_({store:'関口フランスパン',group:'pan'}),r=g.snackStoreMenu_({store:'ピーコック',group:'rice'})
+ assert.ok(g.snackPageOK_(b)&&g.snackPageOK_(r))
+ assert.equal(g.snackStoreMenu_({store:'https://example.invalid',group:'pan'}),'')
+ assert.equal(g.snackImgOK_('https://sekiguchipan.co.jp/elsewhere/x.png'),false)
+ const bread=g.snackCandidates_(b,'<img src="assets/images/pan-kashi/a@1x.png" alt="チョココアラ"><img src="assets/images/pan-kashi/b@1x.png" alt="チーズワッフル/カスタードワッフル">')
+ const rice=g.snackCandidates_(r,'<img src="loader.gif" data-src="" alt="手巻おにぎり　梅"><img data-src="../../html/upload/thumb_image/3.jpg" alt="手巻おにぎり　鮭">')
+ assert.equal(bread.length,2);assert.equal(rice.length,1)
+ const picks=g.snackPick_([{id:'b',name:'カスタードワッフル',href:b},{id:'r',name:'シャケ',href:r},{id:'other',name:'梅',href:r}],bread.concat(rice))
+ assert.ok(picks.b&&picks.r&&!picks.other)
+ const hints=g.snackPhotoHints_({...opts.answers,'store-pan':'関口フランスパン','store-special':'ピーコック',other:'除外'})
+ assert.ok(!hints.other&&!hints['expiry-jelly'])
+ const items=g.snackPhotoItems_(plan,hints),special=items.find(x=>x.id.startsWith('other-'))
+ assert.ok(special&&g.snackStoreMenu_(special)===r)
+ assert.ok(g.snackResolve_(plan,opts).catalog.some(x=>x.id===special.id))
+})
+check('画面とGASで期限・入力エラーの判定が一致する',()=>{
+ const page=fs.readFileSync(path.join(root,'index.html'),'utf8')
+ const server=fs.readFileSync(path.join(root,'gas/Code.gs'),'utf8')
+ const resolve=t=>t.slice(t.indexOf('function snackPhotoHints_'),t.indexOf('/* 通信なし')).trim()
+ assert.equal(resolve(page),resolve(server))
+})
+check('写真だけの検索で選択中の写真・数量・回答は維持し、変更した品目の写真だけ外す',()=>{
+ const page=fs.readFileSync(path.join(root,'index.html'),'utf8'),t={snackPhotoItems_:g.snackPhotoItems_}
+ vm.runInNewContext(page.slice(page.indexOf('function snackReconcilePhotos('),page.indexOf('function snackPhotoToken(')),t)
+ const d={plan,options:JSON.parse(JSON.stringify(opts)),picks:{},checked:{}}
+ const x=plan.products.find(p=>p.group==='pan').id,y=plan.products.find(p=>p.group==='rice').id
+ t.snackMergePhotos(d,{picks:{[x]:{img:'old'},[y]:{img:'chosen'}}},false)
+ d.checked[x]=d.checked[y]=true
+ const before=JSON.stringify(d.options)
+ t.snackMergePhotos(d,{picks:{[x]:{img:'new'}}},true)
+ assert.equal(d.picks[x].img,'old');assert.equal(JSON.stringify(d.options),before)
+ d.options.answers['store-pan']='別の店';t.snackReconcilePhotos(d)
+ assert.ok(!d.checked[x]&&!d.picks[x]);assert.equal(d.picks[y].img,'chosen');assert.ok(d.checked[y])
+})
 check('管理者の認証後に登録済みの軽食タブを取得',()=>{
  assert.throws(()=>g.adminSnackTarget(''))
  assert.equal(g.adminSnackTarget(secret).url,url.split('#')[0])
@@ -150,12 +196,18 @@ async function exercise(){
    assert.ok(!html.includes('SNACK_TRIAL')&&!html.includes('sheetTrial'))
  })
  DB[X.SH.TOURN].length=0;DB[X.SH.STOCK].length=0
- Object.assign(d,{stage:'preview',version:input.version,options:opts,resolved:g.snackResolve_(plan,opts)})
+ const entry={...opts,answers:{...opts.answers,'expiry-jelly':'なし'}}
+ Object.assign(d,{stage:'preview',version:input.version,options:entry,resolved:g.snackResolve_(plan,entry)})
  await Promise.all([t.snackSave(true),t.snackSave(true)])
  check('二重送信を防ぎ、登録したイベントをスタッフ画面に表示',()=>{
    assert.deepEqual(calls,['adminSnackTarget','adminSnackSave','adminSetActive'])
    assert.equal(d.stage,'done');assert.equal(d.active,true);assert.equal(g.getTournaments().list.length,1)
    assert.equal(DB[X.SH.TOURN].length,1)
+ })
+ check('期限管理を外したゼリーの在庫行は残り、期限通知は出ない',()=>{
+   const rows=DB[X.SH.STOCK].filter(r=>r[6]==='ゼリー')
+   assert.ok(rows.length&&rows.every(r=>r[8]===''&&r[5]>0))
+   assert.ok(!g.dayAlerts_({items:[{name:'ゼリー',store:'ゼリー',exp:'',recv:''}],received:{}},today).some(a=>a.kind==='exp'))
  })
  check('登録した日程でスタッフがログインし在庫切れを記録',()=>{
    const x=t.S.admin.list[0],r=g.staffLogin(x.id,x.staffPin),day=x.days[0]
