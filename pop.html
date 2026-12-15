@@ -199,10 +199,10 @@ const P = { tid: q.get('t') || '', mode: q.get('mode') === 'all' ? 'all' : 'now'
 P.demo = q.has('demo') ? Math.min(40, Math.max(1, parseInt(q.get('demo'), 10) || 8)) : 0;
 // ブランド別デザイン：URLの brand（jopt / spadie）を優先し、なければイベント名に SPADIE を含むかで決める
 // SPADIE：assets/LINE_ALBUM_SPADIE ロゴ_260908_2.png（支給されたロゴ画像そのもの）から、表示時にロゴ部分と背景柄の1区画を切り出して使う。画像は加工しない
-const JOPT_LOGO = { src: 'assets/' + encodeURIComponent('JOPTロゴ-02.png'), crop: { x: 187, y: 187, w: 687, h: 893 } }; // JOPTロゴ（支給画像）。加工せず切り出すだけ
+const JOPT_LOGO = { src: 'assets/' + encodeURIComponent('JOPTロゴ-02.png'), crop: { x: 187, y: 187, w: 687, h: 893 } }; // JOPTロゴ（支給画像）。加工せず切り出すだけ
 const BRAND = {
   // chars：ロゴの下に並んでいる4体のスートキャラ（スペード赤・ハート橙・ダイヤ黄・クラブ緑）。形も色も元画のまま
-  spadie: { src: 'assets/' + encodeURIComponent('LINE_ALBUM_SPADIE ロゴ_260908_2.png'), crop: { x: 40, y: 285, w: 1120, h: 620 }, tile: { x: 0, y: 0, w: 546, h: 274 },
+  spadie: { src: 'assets/' + encodeURIComponent('LINE_ALBUM_SPADIE ロゴ_260908_2.png'), crop: { x: 40, y: 285, w: 1120, h: 620 }, tile: { x: 0, y: 0, w: 546, h: 274 },
     chars: [{ x: 441, y: 806, w: 69, h: 82 }, { x: 523, y: 806, w: 81, h: 82 }, { x: 617, y: 806, w: 66, h: 82 }, { x: 695, y: 806, w: 70, h: 82 }] },
   'jopt-w': Object.assign({ cls: 'b-jopt' }, JOPT_LOGO), // JOPT：白背景
   'jopt-o': Object.assign({ cls: 'b-jopt' }, JOPT_LOGO), // JOPT：#c86b30 背景
