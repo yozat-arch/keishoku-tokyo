@@ -157,6 +157,35 @@ textarea{margin-top:10px;font-size:14px;resize:vertical}
 .rcv .gotbox .go:disabled{opacity:.5}
 .rcv .gotbox .lbl{flex:1 1 auto;font-size:15px;font-weight:700;color:#1e6b31}
 .rcv .gotbox .undo{background:#fff;color:var(--sub);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:13px}
+#snackUI{line-height:1.6;overflow-wrap:anywhere}
+#snackUI h2{margin:0 0 8px}
+#snackUI p{font-size:14px;margin:8px 0}
+#snackUI label.check{margin:0;cursor:pointer}
+#snackUI .btn{margin-top:14px}
+#snackUI button:disabled{cursor:wait;opacity:.68}
+#snackUI small,#snackUI .small{color:#526477;font-size:13px}
+#snackUI .snTag{margin-left:auto;font-size:13px;color:#344767}
+#snackUI .snHeader{display:flex;flex-flow:row wrap;align-items:baseline;justify-content:space-between;padding:10px 0}
+#snackUI .snHeader span{color:#7e480d;font-size:14px;font-weight:600}
+#snackUI .snDetails{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+#snackUI summary{font-weight:600;cursor:pointer;color:#155a97;font-size:15px;padding:3px 0}
+#snackUI .snDetails b{background:#e5f0fa;font-size:13px;padding:3px 9px;border-radius:8px}
+#snackUI .snQ{margin:12px 0 20px}
+#snackUI .snQ label{color:#263f57;margin:8px 0;font-size:14px;font-weight:600}
+#snackUI .snQ label span,#snackUI .snHint{font-size:13px;border-radius:6px;padding:3px 6px;background:#f0f4f9;color:#26496d}
+#snackUI .snHint{margin:6px 5px 0 0;padding:8px 10px;text-align:left}
+#snackUI .snNote{background:#fff5df;color:#71420f;font-size:14px;padding:10px 12px;border-radius:8px;margin-bottom:12px}
+#snackUI .snRow,#snackUI .snPhoto{display:flex;align-items:center;gap:12px;font-size:14px;border-top:1px solid var(--line);padding:12px 0}
+#snackUI .snRow input{width:84px;margin-left:auto;padding:9px;flex:none;text-align:right}
+#snackUI .snRow input::placeholder{color:#555}
+#snackUI .snPhoto img{width:24%;aspect-ratio:4/3;object-fit:contain;border-radius:8px;background:#f6f8fa}
+#snackUI .snPhoto a{color:#005ba0}
+#snackUI .snPhoto label{font-size:13px;margin-top:4px}
+#snackUI .snPhoto div{min-width:0}
+#snackUI input[type=checkbox]{flex-shrink:0}
+#snackUI select,#snackUI input{min-width:0;max-width:100%}
+#snackUI input[type=checkbox]{accent-color:#1a73e8}
+
 </style>
 </head>
 <body>
@@ -242,7 +271,9 @@ function renderAlerts() {
 }
 // Apps Script の公開URL（外部に置いた画面からはここへ送信する）
 const API_URL = 'https://script.google.com/macros/s/AKfycbwbuCymSV0WbzKCi6hzz4CR_AdddWjIoewO0BmC3D5Dhqa3M5ERJGxFZFKe7BLuw55GQg/exec';
+const SNACK_TRIAL=new URLSearchParams(location.search).get('sheetTrial')==='1';
 async function call(fn, ...args) {
+  if(SNACK_TRIAL&&!['adminSnackTarget','adminSnackRead','adminSnackSearch','adminSnackAnswer','adminSnackImage'].includes(fn))throw Error('テスト画面からは保存できません');
   if (window.google && google.script && google.script.run) {
     return new Promise((res, rej) => { google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args); });
   }
@@ -290,6 +321,7 @@ function pendingRecv() {
   return m;
 }
 async function flush() {
+  if(SNACK_TRIAL)return;
   if (flush.running || !queue().length) return;
   flush.running = true;
   let changed = false;
@@ -375,7 +407,7 @@ function render() {
 function renderView() {
   if (S.view === 'loading') { hideBar(); app.innerHTML = '<div class="empty">読み込み中…</div>'; return; }
   if (S.view === 'error') { hideBar(); app.innerHTML = `<h1>軽食 在庫管理</h1><div class="card"><div class="notice warn">${esc(S.error)}</div><button class="btn" onclick="init()">再読み込み</button></div>`; return; }
-  ({ login: renderLogin, main: renderMain, adminLogin: renderAdminLogin, adminList: renderAdminList, adminEdit: renderAdminEdit, adminPop: renderAdminPop, adminOrd: renderAdminOrd })[S.view]();
+  ({ login: renderLogin, main: renderMain, adminLogin: renderAdminLogin, adminList: renderAdminList, snack: renderSnack, adminEdit: renderAdminEdit, adminPop: renderAdminPop, adminOrd: renderAdminOrd })[S.view]();
 }
 function hideBar() { bar.classList.add('hidden'); const w = document.querySelector('.wrap'); if (w) w.style.paddingBottom = ''; }
 function showBar(html) { barIn.innerHTML = html; bar.classList.remove('hidden'); const w = document.querySelector('.wrap'); if (w) w.style.paddingBottom = (bar.offsetHeight + 24) + 'px'; }
@@ -1074,25 +1106,319 @@ async function submitCloseBar(idxStr) {
 /* ===== 管理者メニュー ===== */
 function openAdmin() { S.view = 'adminLogin'; render(); }
 async function backToLogin() {
+  if(SNACK_TRIAL){location.replace('./?openExternalBrowser=1');return}
   S.admin = null; S.form = null; S.view = 'loading'; render();
   try { const r = await call('getTournaments'); S.tournaments = r.list; S.today = r.today; } catch (e) { toast(netMsg(e)); }
   S.view = 'login'; render();
 }
 function renderAdminLogin() {
   hideBar();
-  app.innerHTML = `<div class="header"><h1>管理者メニュー</h1><button class="link" onclick="backToLogin()">戻る</button></div>
-    <div class="card"><label>管理者PIN <button type="button" class="link" style="font-size:13px" onclick="togglePin('adPin',this)">表示</button></label><input id="adPin" type="password" inputmode="numeric" autocomplete="off">
+  app.innerHTML = `<div class="header"><h1>${SNACK_TRIAL?'東京・軽食シートのテスト':'管理者メニュー'}</h1><button class="link" onclick="backToLogin()">戻る</button></div>
+    ${SNACK_TRIAL?'<div class="notice warn">テスト用です。在庫・イベント・写真は保存しません。</div>':''}<div class="card"><label>管理者PIN <button type="button" class="link" style="font-size:13px" onclick="togglePin('adPin',this)">表示</button></label><input id="adPin" type="password" inputmode="numeric" autocomplete="off">
     <button class="btn" style="margin-top:16px" onclick="adminLogin()">ログイン</button></div>`;
 }
 async function adminLogin() {
   const pin = normPin(val('adPin')); if (!pin) return toast('管理者PINを入力してください');
+  if(SNACK_TRIAL){
+    try{
+      const target=await call('adminSnackTarget',pin);
+      S.admin={pin,list:[]};snackOpen(target.url);
+    }catch(e){toast(/不明な操作/.test(errMsg(e))?'東京GASの更新待ちです。':netMsg(e))}
+    return;
+  }
   try { S.admin = { pin, list: await call('adminList', pin) }; S.view = 'adminList'; render(); } catch (e) { toast(netMsg(e)); }
 }
+/* 回答は一時的な下書きにだけ適用する。元シートの数値は書き換えない。 */
+function snackResolve_(plan,options){
+  const {groups,answers:a,edits}=options;
+  if(!Array.isArray(groups) || !a || !edits)throw Error('下書きを読み直してください');
+  const required = plan.issues.filter(q=>groups.includes(q.group));
+  const fail=m=>{throw Error(m)};
+  const clean=s=>{s=String(s||'').trim();if(!s||s.length>140||/^[=+\-@]|[\r\n\t]/.test(s))fail('入力値を確認してください');return s};
+  for(const q of required){
+    if(!String(a[q.id]||'').trim())fail(q.where+' の回答が必要です');
+    if(q.type==='choice'&&!q.choices.includes(a[q.id]))fail('選択肢を確認してください');
+  }
+  const details=Object.create(null),days={},seen=new Set(),storeNames=new Map();
+  const validDate=d=>/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d+'T00:00Z').toISOString().slice(0,10)===d;
+  function expiry(raw,date,recv){
+    const v=String(raw).normalize('NFKC').replace(/\s+/g,'');
+    let m=v.match(/^(?:受取から)?(\d+)時間$/);
+    if(m&&+m[1]>0&&+m[1]<=8760&&recv)return new Date(Date.parse(date+'T'+recv+':00Z')+Number(m[1])*3600000).toISOString().slice(0,16);
+    m=v.match(/^受取日を含めて(\d+)日目の23:59$/);
+    if(m&&+m[1]>0&&+m[1]<=365)return new Date(Date.parse(date+'T00:00Z')+(+m[1]-1)*86400000).toISOString().slice(0,10)+'T23:59';
+    if(v==='当日中')return date+'T23:59';
+    if(validDate(v.slice(0,10))&&/^.{10}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(v))return v;
+    return fail('期限は提示された選択肢、当日中、受取からの時間、または日時で回答してください');
+  }
+  const hasEdit=(key)=>Object.prototype.hasOwnProperty.call(edits,key)&&String(edits[key]).trim()!=='';
+  for(const l of plan.lines){
+    if(!groups.includes(l.group) || (l.group==='jelly'&&l.status==='不要'&&a.boxes==='不要の行を除く'))continue;
+    if(seen.has(l.cell))fail('重複セル '+l.cell);
+    seen.add(l.cell);
+    const raw=hasEdit(l.cell)?edits[l.cell]:l.qty??a['n-'+l.cell];
+    if(!/^\d{1,6}$/.test(String(raw)))fail(l.cell+' は整数を指定してください');
+    const qty=+raw;
+    if(!qty)continue;
+    const store=clean(l.store||(l.group==='jelly'?'ゼリー':a['store-'+l.marker]));
+    const recv=l.recv||a[l.recvKey]||'';
+    const date=(l.group==='jelly'?a['jelly-date']:l.saleKey?a[l.saleKey]:l.date);
+    if(!validDate(date)||date<l.date&&l.group!=='jelly')fail(l.cell+' の販売日を確認してください');
+    if(l.group!=='jelly'&&!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(recv))fail(l.cell+' の受取時間が正しくありません');
+    const exp=expiry(a['expiry-'+l.marker]||l.exp,l.group==='jelly'?date:l.date,recv);
+    if(exp<=date+'T'+(date===l.date&&recv?recv:'00:00'))fail(l.cell+' の期限が販売・受取前です');
+    const actualRecv=date===l.date?recv:'';
+    const name=clean(l.name||a['name-'+l.cell]);
+    if(l.marker==='special'&&[...storeNames.values()].includes(name))fail('別店舗の品名に重複があります');
+    if(l.marker==='special')storeNames.set(l.cell,name);
+    const day=days[date]||(days[date]={date,groups:[]});
+    let g=day.groups.find(x=>x.store===store&&x.recv===actualRecv&&x.exp===exp);
+    if(!g)day.groups.push(g={store,recv:actualRecv,exp,method:'',addr:'',tel:'',pay:'',amt:'',items:[]});
+    const p=plan.products.find(p=>p.id===l.product);
+    function push(n,stock,photoId){
+      if(g.items.some(i=>i.name===n))fail('同じ受取枠に品目が重複しています。'+n);
+      g.items.push({name:n,stock});
+      if(details[n]&&(details[n].store!==store||details[n].id!==photoId))fail('同名商品の写真が混在します。店舗名を付けてください。');
+      details[n]={id:photoId,name:n,price:p?p.price:'',store};
+    }
+    if(l.group==='sweet'&&a.flavor==='味ごとに等分'&&name.includes('、')){
+      const m=name.match(/^(.+?)\s+([^\s、]+)、([^\s、]+)$/);
+      if(!m||qty%2)fail(l.cell+' の味ごとの内訳が必要です');
+      push(m[1]+' '+m[2],qty/2,'');push(m[1]+' '+m[3],qty/2,'');
+    }else push(name,qty,l.product);
+  }
+  for(const q of required)if(a[q.id]==='個別に修正'){
+    const specific=q.id.startsWith('sum-')?q.id.slice(4):'';
+    if(!plan.lines.some(l=>l.group===q.group&&(!specific||l.block===specific)&&hasEdit(l.cell)&&+edits[l.cell]!==l.qty))fail(q.where+' の変更後の数量を明細で指定してください');
+  }
+  if(!Object.keys(days).length)fail('対象がありません');
+  const editedTotal=plan.checks.filter(c=>groups.includes(c.group)&&c.observed!==c.total&&c.total!==null);
+  for(const c of editedTotal){
+    if(a['sum-'+c.block]==='個別に修正'){
+      const sum=plan.lines.filter(l=>l.block===c.block).reduce((n,l)=>n+Number(hasEdit(l.cell)?edits[l.cell]:(l.qty??a['n-'+l.cell])),0);
+      if(sum!==c.total)fail(c.label+' の修正後の内訳 '+sum+' 個が合計 '+c.total+' 個と不一致です');
+    }
+  }
+  return {days:Object.values(days).sort((a,b)=>a.date.localeCompare(b.date)),catalog:Object.values(details)};
+}
+
+/* 通信なしでも、明記された回答はまとめて入力できる。提案は回答画面で確認できる。 */
+function snackLocalAnswers_(plan,statement){
+  const result={};
+  const push=(id,value)=>{if(plan.issues.some(q=>q.id===id))result[id]=value};
+  for(const part of String(statement).normalize('NFKC').split(/[。；;\n]/)){
+    const groups=[['甘味','sweet'],['パン','pan'],['おにぎり','rice'],['ゼリー','jelly']].filter(([name])=>part.includes(name));
+    if(groups.length!==1||/ない|せず|未定|仮|かも|ではなく|[?？]/.test(part))continue;
+    const g=groups[0][1];
+    if(/(?:前回と同(?:じ|数)|前回通り|前回どおり)/.test(part))push('old-'+g,'前回と同数で確定');
+    if(g==='pan'&&/受取|受け取/.test(part)){
+      const times=[...part.matchAll(/(午前|朝|午後|夜)?\s*(\d{1,2})(?:時(?:(\d{1,2})分|半)?|:(\d\d))/g)];
+      if(times.length===1){
+        let [,period,h,m,s]=times[0];h=Number(h);m=Number(m||s||(times[0][0].includes('半')?30:0));
+        if((period==='午後'||period==='夜')&&h<12)h+=12;
+        if(h<24&&m<60&&!/時間/.test(part))push('recv-pan',String(h).padStart(2,'0')+':'+String(m).padStart(2,'0'));
+      }
+    }
+    if(g==='rice'&&/内訳(?:を)?採用/.test(part)){
+      const sums=plan.issues.filter(q=>q.id.startsWith('sum-rice'));
+      if(sums.length===1)push(sums[0].id,'内訳を採用');
+    }
+    if(g==='sweet'&&/明細(?:を)?採用/.test(part))push('memo','明細を採用');
+    if(g==='sweet'&&/ひとまとめ|まとめて1品/.test(part))push('flavor','ひとまとめ');
+    if(g==='sweet'&&/味(?:別|ごと)に等分/.test(part))push('flavor','味ごとに等分');
+    if(g==='jelly'&&/不要(?:の行)?を除/.test(part))push('boxes','不要の行を除く');
+    const exp=part.match(/期限(?:は|を)?(?:受取から)?(\d+時間|当日中)/);
+    if(exp&&g!=='rice')push('expiry-'+g,exp[1]);
+  }
+  return result;
+}
+
+/* 管理メニュー → 読込 → 回答 → 非表示で作成。値は端末に永続保存しない。 */
+const snackGroups={sweet:'甘味',pan:'パン',rice:'おにぎり',jelly:'ゼリー'};
+function snackOpen(url=''){
+  S.snack={url,title:'',stage:'start',options:{groups:['sweet','pan','rice','jelly'],answers:{},edits:{}},picks:{},photos:{},checked:{},message:'',busy:false};
+  S.view='snack';render();window.scrollTo(0,0);
+}
+function snackBack(){
+  if(S.snack.busy)return;
+  if(S.snack.stage==='preview'){S.snack.stage='review';render();return}
+  if(S.snack.stage==='review'&&!confirm('この下書きを閉じますか？ 元のシートに変更はありません。'))return;
+  if(SNACK_TRIAL){S.snack=null;S.admin=null;openAdmin();return}
+  S.snack=null;S.view='adminList';render();window.scrollTo(0,0);
+}
+async function snackLoad(){
+  const d=S.snack;
+  if(d.busy)return;
+  d.url=val('snUrl').trim();
+  if(!d.url)return toast('軽食タブのURLを入力してください');
+  d.busy=true;d.message='日程と品目を照合しています…';render();
+  try{
+    const r=await call('adminSnackRead',S.admin.pin,d.url);
+    if(S.snack!==d)return;
+    d.plan=r.plan;d.version=r.version;d.options.title=r.plan.title.replace(/\s*軽食$/,'');
+    d.options.groups=Object.keys(snackGroups).filter(k=>r.plan.lines.some(l=>l.group===k));
+    d.stage='review';d.message='公式サイトの写真を探しています…';render();
+    try{
+      const result=await call('adminSnackSearch',S.admin.pin,d.url,d.version);
+      d.picks=result.picks;d.ai=result.ai;
+      d.message=result.missing.length?'写真を取得できないページがあります。写真なしでも進められます。':'';
+      if(result.ai.failed)d.message+=' AI照合を利用できないため、品名で照合しました。';
+    }catch(e){d.message='写真検索を完了できませんでした。'+netMsg(e)}
+  }catch(e){d.message=/不明な操作/.test(errMsg(e))?'東京GASの更新待ちです。':netMsg(e)}
+  finally{d.busy=false;if(S.snack===d){render();window.scrollTo(0,0)}}
+}
+function snackOpt(k,v,edit){
+  const d=S.snack.options;
+  if(edit){if(String(v)==='')delete d.edits[k];else d.edits[k]=v}else d.answers[k]=v;
+  snackProgress();
+}
+function snackProgress(){
+  const d=S.snack, count=document.getElementById('snPending');
+  if(!count||!d||!d.plan)return;
+  const remaining=d.plan.issues.filter(q=>d.options.groups.includes(q.group)&&!String(d.options.answers[q.id]||'').trim());
+  count.textContent=remaining.length?'未回答 '+remaining.length+' 件':'回答済み';
+  for(const k of Object.keys(snackGroups)){
+    const v=document.getElementById('snCount-'+k);
+    if(v)v.textContent=remaining.filter(q=>q.group===k).length||'済';
+  }
+}
+function snackToggle(group,on){
+  const d=S.snack,o=d.options;
+  o.groups=on?[...new Set([...o.groups,group])]:o.groups.filter(k=>k!==group);
+  d.message='';render();
+}
+function snackQuestion(q){
+  const a=S.snack.options.answers,v=a[q.id]||'',k=esc(q.id);
+  const el=`id="sq-${k}" oninput="snackOpt('${k}',this.value)"`;
+  const select=`<select ${el}><option value="">選んでください</option>${q.choices.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
+  const type=['time','date','number'].includes(q.type)?q.type:'text';
+  const input=`<input ${el} type="${type}" value="${esc(v)}" placeholder="${q.type==='expiry'?'例　当日中、24時間、日時':''}">`;
+  return `<div class="snQ"><label for="sq-${k}"><span>${esc(q.where)}</span> ${esc(q.label)}</label>${q.type==='choice'?select:input}
+    ${q.type==='choice'?'':q.choices.map((x,i)=>`<button type="button" class="snHint" onclick="snackSuggest('${k}',${i})">${esc(x)}</button>`).join('')}</div>`;
+}
+function snackSuggest(k,i){
+  const q=S.snack.plan.issues.find(q=>q.id===k),el=document.getElementById('sq-'+k);
+  el.value=q.choices[i];snackOpt(k,el.value);
+}
+function snackBlock(k){
+  const d=S.snack,o=d.options,active=o.groups.includes(k);
+  const rows=d.plan.lines.filter(x=>x.group===k);
+  if(!rows.length)return '';
+  const qty=rows.reduce((n,l)=>n+(+l.qty||0),0), previous=rows.some(l=>l.stale);
+  const questions=d.plan.issues.filter(q=>q.group===k);
+  return `<div class="card snBlock">
+    <label class="check"><input type="checkbox" onchange="snackToggle('${k}',this.checked)" ${active?'checked':''}><strong>${snackGroups[k]}</strong>
+    <span class="snTag">${previous?'参考値':'明細'} ${qty.toLocaleString('ja-JP')} 個</span></label>${active?`
+    <details class="snDetails"><summary>確認する項目 <b id="snCount-${k}"></b></summary>${questions.map(snackQuestion).join('')||'未確認の項目はありません。'}</details>
+    <details class="snDetails"><summary>元の明細と数量を確認　${rows.length} 行</summary>
+    <p class="small">数量はこの下書き内でのみ変更できます。除外する品目は 0 と入力してください。</p>
+    ${rows.map(l=>`<div class="snRow"><div><small>${esc(l.cell)}　${esc(l.date)} ${esc(l.slot)}　${esc(l.recv)} ${l.status?'／ '+esc(l.status)+'（参考）':''}</small><div>${esc(l.name||'品名を確認')}</div></div>
+    <input type="number" min="0" step="1" aria-label="${esc(l.cell)} の数量" placeholder="${l.qty??'不明'}" value="${esc(o.edits[l.cell]??'')}" oninput="snackOpt('${l.cell}',this.value,true)"></div>`).join('')}
+    </details>`:'<p class="small">今回は取り込みません。</p>'}</div>`;
+}
+function snackPhotos(){
+  const d=S.snack,pp=d.plan.products.filter(p=>d.options.groups.includes(p.group)),n=pp.filter(p=>d.picks[p.id]).length;
+  return `<div class="card"><h2>商品の写真　${n} 件の候補</h2><p class="small">公式サイトの写真は商品と利用条件を確認して選んでください。登録済みの写真は維持します。同じ品目の写真は他のイベントにも表示されます。</p>
+    <details class="snDetails"><summary>写真と出典を確認</summary>${pp.map(p=>{
+      const match=d.picks[p.id],k=p.id;
+      return `<div class="snPhoto">${match?`<img src="${esc(match.img)}" loading="lazy" referrerpolicy="no-referrer" alt="${esc(match.title)}">`:''}<div><strong>${esc(p.name)}</strong>
+      ${match?`<div><a href="${esc(match.page)}" target="_blank" rel="noreferrer noopener">${esc(match.title)} ↗</a></div><small>${esc(match.reason)}</small>
+      <label class="check"><input type="checkbox" ${d.checked[k]?'checked':''} onchange="S.snack.checked['${k}']=this.checked">利用確認済み・取り込む</label>`:`<div class="small">${p.hasPhoto?'登録済み':'候補なし・後から登録可'}</div>`}</div></div>`
+    }).join('')}</details></div>`;
+}
+async function snackText(){
+  const d=S.snack,reply=val('snReply');
+  if(!reply.trim()||d.busy)return;
+  d.busy=true;
+  const button=document.getElementById('snAnswer');
+  button.disabled=true;button.textContent='整理中…';
+  try{
+    const local=snackLocalAnswers_(d.plan,reply);
+    let remote={};
+    if(d.ai&&d.ai.enabled)remote=await call('adminSnackAnswer',S.admin.pin,d.url,d.version,reply);
+    const a={...remote,...local};
+    let n=0;
+    for(const [id,v] of Object.entries(a))if(!d.options.answers[id]&&document.getElementById('sq-'+id)){d.options.answers[id]=v;n++}
+    d.message=n?n+' 件に回答案を入れました。各分類を開いて内容を確認してください。':'明確に判断できる回答がありませんでした。各欄に直接入力してください。';
+    d.busy=false;
+    render();
+    window.scrollTo(0,0);
+  }catch(e){toast(netMsg(e))}
+  finally{d.busy=false;button.disabled=false;button.textContent='回答を整理'}
+}
+function snackPreview(){
+  const d=S.snack;
+  if(d.busy)return;
+  const missing=d.plan.issues.find(q=>d.options.groups.includes(q.group)&&!String(d.options.answers[q.id]||'').trim());
+  if(missing){
+    const f=document.getElementById('sq-'+missing.id);f.closest('details').open=true;f.focus();toast('未回答の項目を確認してください');return;
+  }
+  try{d.resolved=snackResolve_(d.plan,d.options);d.stage='preview';d.message='';render();window.scrollTo(0,0)}
+  catch(e){toast(netMsg(e))}
+}
+async function snackSave(){
+  const d=S.snack;
+  if(d.busy||d.stage!=='preview')return;
+  d.busy=true;
+  try{
+    const photos={};
+    for(const c of d.resolved.catalog){
+      if(!c.id||!d.checked[c.id]||!d.picks[c.id]||photos[c.id])continue;
+      d.message='写真を縮小中… '+c.name;render();
+      const src=await call('adminSnackImage',S.admin.pin,d.picks[c.id].img);
+      const bytes=Uint8Array.from(atob(src.split(',')[1]),c=>c.charCodeAt(0));
+      photos[c.id]=await shrinkImage(new Blob([bytes],{type:src.slice(5,src.indexOf(';'))}));
+    }
+    if(SNACK_TRIAL){
+      d.testPics=photos;d.stage='tested';
+      d.message='テスト完了。写真 '+Object.keys(photos).length+' 枚を縮小しました。データは保存していません。';
+      return;
+    }
+    d.message='保存前に元シートの変更を確認しています…';render();
+    const done=await call('adminSnackSave',S.admin.pin,d.url,d.version,d.options,photos);
+    d.stage='done';d.message=done.rows+' 明細、写真 '+done.photoCount+' 枚を登録しました。'+(done.warning||'');
+    try{S.admin.list=await call('adminList',S.admin.pin)}catch(e){d.message+=' 一覧は再ログイン後に更新されます。'}
+  }catch(e){d.message=netMsg(e)}
+  finally{d.busy=false;render();window.scrollTo(0,0)}
+}
+
+function renderSnack(){
+  hideBar();
+  const d=S.snack, o=d.options, disabled=d.busy?'disabled':'';
+  const head=`<div class="header"><h1>軽食シートの読み込み</h1><button class="link" onclick="snackBack()" ${disabled}>${d.stage==='preview'?'回答に戻る':'閉じる'}</button></div>`;
+  let body='';
+  if(d.stage==='start')body=`<div class="card"><h2>Google スプレッドシートから作成</h2><p>対象の「軽食」タブを開き、URLを貼り付けてください。元のシートは変更しません。</p>
+    <label for="snUrl">軽食タブのURL</label><input id="snUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://docs.google.com/spreadsheets/…" value="${esc(d.url)}" ${disabled}>
+    <button class="btn" onclick="snackLoad()" ${disabled}>シートを読み込む</button></div>`;
+  if(d.stage==='review')body=`<div class="card"><small>${esc(d.plan.start)} 〜 ${esc(d.plan.end)}　／　${d.plan.lines.length} 明細</small>
+    <label for="snName">イベント名</label><input id="snName" value="${esc(o.title)}" oninput="S.snack.options.title=this.value">
+    <p class="small">取り込む分類を選択してください。HR用と金額欄は除外しています。前回値は回答するまで確定しません。</p>
+    ${d.plan.warnings.map(w=>`<p class="snNote">${esc(w)}</p>`).join('')}</div>
+    <div class="card"><h2>まとめて回答</h2><p class="small">${d.ai&&d.ai.enabled?'回答文と質問をOpenAIに送って整理します。秘密情報や連絡先は入力しないでください。':'品目の分類ごとに句点で区切って入力すると、時刻や数量の選択肢を整理します。外部AIには送信しません。'}</p><textarea id="snReply" rows="3" placeholder="例　パンは全日朝9時に受取。おにぎりは内訳を採用"></textarea><button id="snAnswer" class="btn-sub" onclick="snackText()" ${disabled}>回答を整理</button></div>
+    <div class="snHeader"><h2>数量・受取・期限の確認</h2><span id="snPending"></span></div>
+    ${Object.keys(snackGroups).map(snackBlock).join('')}
+    ${snackPhotos()}
+    <button class="btn" id="snPreview" onclick="snackPreview()" ${disabled}>登録内容を確認</button>`;
+  if(d.stage==='preview'){
+    const items=d.resolved.days.flatMap(x=>x.groups.flatMap(g=>g.items));
+    const chosen=d.resolved.catalog.filter(p=>p.id&&d.checked[p.id]);
+    body=`<div class="card"><h2>${esc(o.title)}</h2><p>${d.resolved.days.length} 日分　合計 ${items.reduce((n,l)=>n+l.stock,0).toLocaleString('ja-JP')} 個</p>
+    <p class="small">${SNACK_TRIAL?'テスト用です。登録・更新はしません。':'非表示の新規イベントとして保存します。表示開始は管理画面から行えます。'}受取が販売開始より前の日の分は、開始日に時刻なしで登録します。翌日への残数繰越は行いません。</p>
+    <p>取り込む写真　${chosen.map(c=>esc(c.name)).join('、')||'なし'}</p>
+    ${d.resolved.days.map(day=>`<details class="snDetails"><summary>${esc(day.date)}　${day.groups.flatMap(g=>g.items).reduce((n,l)=>n+l.stock,0)} 個</summary>${day.groups.map(g=>`<p><strong>${esc(g.store)}　${esc(g.recv)}</strong><br>期限 ${esc(g.exp.replace('T',' '))}<br>${g.items.map(l=>esc(l.name)+' × '+l.stock).join('<br>')}</p>`).join('')}</details>`).join('')}</div>
+    <button class="btn" onclick="snackSave()" ${disabled}>${SNACK_TRIAL?'保存せずにテストする':'非表示で新規登録'}</button>`;
+  }
+  if(d.stage==='tested')body=`<div class="card"><h2>読み込みテスト完了</h2><p>${d.resolved.days.length} 日分の明細を確認しました。東京の在庫と写真は変更していません。</p>${d.resolved.catalog.filter(c=>c.id&&d.testPics[c.id]).map(c=>`<div class="snPhoto"><img src="${d.testPics[c.id]}" alt=""><strong>${esc(c.name)}</strong></div>`).join('')}<button class="btn" onclick="S.snack.stage='review';S.snack.message='';render()">回答に戻る</button><button class="link" onclick="snackBack()">テストを終了</button></div>`;
+  if(d.stage==='done')body=`<div class="card"><h2>非表示で登録しました</h2><p>イベント設定で写真とスタッフのログイン情報を確認してから表示を切り替えてください。</p><button class="btn" onclick="snackBack()">イベント設定に戻る</button></div>`;
+  app.innerHTML=`<section id="snackUI">${head}${SNACK_TRIAL?'<div class="snNote">東京・テスト用　元シート、在庫、写真は変更しません。</div>':''}${d.message?`<div class="snNote" role="status">${esc(d.message)}</div>`:''}${body}</section>`;
+  if(d.stage==='review')snackProgress();
+}
+
 function renderAdminList() {
   hideBar();
   const list = S.admin.list;
   app.innerHTML = `<div class="header"><h1>イベント設定</h1><button class="link" onclick="backToLogin()">終了</button></div>
-    <button class="btn" onclick="editT(-1)">＋ 新しいイベントを作成</button><div style="margin-top:12px">` +
+    <button class="btn" style="margin-bottom:10px" onclick="snackOpen()">スプレッドシートから新規作成</button><button class="btn" onclick="editT(-1)">＋ 新しいイベントを作成</button><div style="margin-top:12px">` +
     '<div class="small" style="margin-top:8px">「表示」のイベントだけがスタッフのログイン画面に出ます。終わったイベントや準備中のイベントは「非表示」にしてください。</div>' +
     (list.length ? list.map((t, i) => `<div class="card ${t.active ? '' : 'hiddenT'}"><div class="trow"><div style="font-weight:700">${esc(t.name)}</div>
       <label class="sw"><input type="checkbox" ${t.active ? 'checked' : ''} onchange="setActive(${i}, this.checked)"><span>${t.active ? '表示' : '非表示'}</span></label></div>
@@ -1852,8 +2178,7 @@ let alResizeT = null;
 window.addEventListener('resize', () => { clearTimeout(alResizeT); alResizeT = setTimeout(renderAlerts, 200); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.view === 'main') { flush(); loadDay(true); } });
 
-init();
-pushInit();
+if(SNACK_TRIAL){openAdmin()}else{init();pushInit()}
 </script>
 </body>
 </html>
