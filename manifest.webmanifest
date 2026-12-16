@@ -1,7 +1,7 @@
 {
   "name": "軽食 在庫管理",
   "short_name": "軽食",
-  "description": "イベント会場の軽食の在庫切れ・賞味期限・卓上注文を記録する",
+  "description": "東京のイベント会場で軽食メニューを確認し、受取・在庫切れ・期限を記録する",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
