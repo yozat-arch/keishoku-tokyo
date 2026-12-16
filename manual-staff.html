@@ -150,10 +150,8 @@ h2 .no{background:var(--fg)}
     <li><a href="#recv">受け取った</a></li>
     <li><a href="#soldout">売り切れた</a></li>
     <li><a href="#expiry">期限が近い</a></li>
-    <li><a href="#order">注文が入った</a></li>
-    <li><a href="#area">担当の卓だけ</a></li>
-    <li><a href="#push">画面を閉じていても気づく</a></li>
-    <li><a href="#drink">ドリンクが切れた</a></li>
+    <li><a href="#menu">日別メニュー</a></li>
+    <li><a href="#push">通知の設定</a></li>
     <li><a href="#offline">電波が悪い</a></li>
     <li><a href="#end">1日が終わった</a></li>
     <li><a href="#faq">困ったら</a></li>
@@ -167,7 +165,7 @@ h2 .no{background:var(--fg)}
 
 <div class="note ok">
   <b>やることは3つだけ</b>
-  <p style="margin:6px 0 0"><strong>①品物を受け取ったら押す　②売り切れたら押す　③賞味期限の赤い帯に数を入れる</strong>。これだけ。あとは注文が来たら届ける。迷ったら社員に聞いていい。</p>
+  <p style="margin:6px 0 0"><strong>①品物を受け取ったら押す　②売り切れたら押す　③賞味期限の赤い帯に数を入れる</strong>。これだけ。迷ったら社員に聞いていい。</p>
 </div>
 
 <h2 id="login"><span class="no">1</span>ログインしたいときは</h2>
@@ -189,19 +187,13 @@ h2 .no{background:var(--fg)}
 </div>
 
 <h2 id="screen"><span class="no">2</span>画面の見かたを知りたいときは</h2>
-<p>上に<strong>4つのタブ</strong>が並んでいる。やることで押し分ける。</p>
-
-<figure class="shot">
-  <img src="assets/manual/tabs.jpg" alt="ログイン後の画面の上部。イベント名、日付のボタン、在庫切れ記録・期限切れ・受取・注文の4つのタブが並んでいる" loading="lazy">
-  <figcaption>タブの右に数が出ていたら、その件数ぶん手つかずが残っている。</figcaption>
-</figure>
-
+<p>上の「日別メニュー」で、選んだ日付の販売状況を確認できる。記録するときは、3つのタブを使い分ける。</p>
 <div class="tw"><table>
 <tr><th>タブ</th><th>いつ押すか</th></tr>
 <tr><td>受取</td><td>お店から品物を受け取ったとき</td></tr>
 <tr><td>在庫切れ記録</td><td>品物が売り切れたとき</td></tr>
 <tr><td>期限切れ</td><td>賞味期限が来て、余った数を入れるとき</td></tr>
-<tr><td>注文</td><td>卓から注文が入ったとき</td></tr>
+
 </table></div>
 
 <p>画面のいちばん上に<strong>黄色や赤の帯</strong>が出ることがある。これは賞味期限のお知らせで、消すことはできない。<a href="#expiry">「賞味期限が近づいたときは」</a>を見る。</p>
@@ -270,94 +262,21 @@ h2 .no{background:var(--fg)}
   <p style="margin:6px 0 0">鈴の音が鳴る。<strong>数を入れるまで鳴り続けるわけではない</strong>ので、音が止まっても帯が残っていたら必ず入れる。期限が切れた品物は<strong>出さない</strong>。</p>
 </div>
 
-<h2 id="order"><span class="no">6</span>注文が入ったときは</h2>
-<p>卓から注文が入ると<strong>鈴の音</strong>が鳴り、「注文」タブに数が出る。</p>
+<h2 id="menu"><span class="no">6</span>販売状況を確認したいときは</h2>
 <ol class="steps">
-  <li><b>「注文」タブを開く</b><br>赤い線のカードが<strong>まだ誰も動いていない注文</strong>。</li>
-  <li><b>「届けに行く」を押してから取りに行く</b><br>押すと自分の名前が入り、ほかの人とかぶらない。</li>
-  <li><b>渡したら「完了」</b></li>
-  <li><b>品切れなどで渡せないときは「取消」</b><br>理由を聞かれるので短く書く。</li>
+  <li><b>日付を選び、「日別メニュー」を押す</b><br>別のタブで、お客様と同じ写真付きのメニューが開く。日付とカテゴリで絞り込める。</li>
+  <li><b>販売中の品物を確認する</b><br>緑は販売中、青は販売予定。販売終了の品物はグレーで表示される。当日は「販売中のみ」にチェックを入れて絞り込める。</li>
+  <li><b>売り切れたら元のタブへ戻る</b><br>「在庫切れ記録」で記録する。同じ商品の次の入荷があるときは、次回の販売予定時刻が表示される。</li>
 </ol>
-
-<figure class="shot">
-  <img src="assets/manual/order.jpg" alt="注文タブ。601番テーブル3番シートの注文カードに品目とドリチケ枚数が並び、届けに行く・完了・取消のボタンがある。下のカードは配達中で担当者の名前が入っている" loading="lazy">
-  <figcaption>上は手つかず（赤い線）。下は誰かが向かっている（配達中）。</figcaption>
-</figure>
-
-<div class="note warn">
-  <b>注文は在庫を減らさない</b>
-  <p style="margin:6px 0 0">注文が入っても在庫の数は変わらない。<strong>売り切れたら別に「在庫切れ記録」で押す。</strong>この2つは別の作業。</p>
-</div>
-
-<h2 id="area"><span class="no">7</span>担当の卓だけ見たいときは</h2>
-<p>フロアが分かれている会場では、<strong>自分の担当ぶんだけ</strong>に絞れる。音も担当ぶんだけ鳴る。</p>
-
-<figure class="shot">
-  <img src="assets/manual/area.jpg" alt="担当する卓の選択。全部・B2（2卓）・6F（2卓）のボタンが並び、全部が選ばれている" loading="lazy">
-  <figcaption>自分がいるフロアを押すだけ。この端末だけの設定。</figcaption>
-</figure>
-
-<ul>
-  <li>押しても<strong>ほかの人の画面は変わらない</strong>。自分のスマホだけ。</li>
-  <li>隠れている注文があると「ほかの担当ぶんの注文を◯件隠しています」と出る。<strong>「全部見る」で全部出る。</strong></li>
-  <li><strong>10分ほったらかしの注文は、担当外でも鳴る。</strong>その階の人が気づいていないかもしれないので、見に行くか社員に言う。</li>
-</ul>
-
-<h2 id="push"><span class="no">8</span>画面を閉じていても気づきたいときは</h2>
-<p>いつもの画面を開いていれば音は鳴る。でも<strong>ほかのアプリを見ていたり、画面を消していると鳴らない。</strong>一度だけ設定しておくと、<strong>画面を閉じていてもスマホが鳴る</strong>ようになる。</p>
-
+<p>メニューは30秒ごとに更新される。今すぐ確認したいときは右上の「更新」を押す。午前5時までは前日の営業日を表示する。</p>
+<h2 id="push"><span class="no">7</span>受取と期限の通知を設定したいときは</h2>
 <ol class="steps">
-  <li><b>iPhoneは先に「ホーム画面に追加」</b><br>Safariの下にある<strong>共有ボタン（四角から矢印）</strong>を押して「ホーム画面に追加」。出てきたアイコンから開き直す。<strong>これをしないと次に進めない。</strong>Androidはそのままでいい。</li>
-  <li><b>「注文」タブを開く</b><br>いちばん上に「この端末への通知」がある。</li>
-  <li><b>「通知を受け取る」を押す</b><br>スマホが「通知を送信してもよろしいですか？」と聞いてくるので<strong>「許可」</strong>。</li>
-  <li><b>「受け取ります」に変われば終わり</b></li>
+  <li><b>iPhoneではホーム画面に追加する</b><br>Safariの共有ボタンを押し、「ホーム画面に追加」を選ぶ。追加したアイコンから開く。</li>
+  <li><b>「期限切れ」タブを開く</b><br>「この端末への通知」で「通知を受け取る」を押し、端末の通知を許可する。やめるときは「通知を止める」を押す。</li>
 </ol>
+<p>通知を受け取る端末ごとに設定する。通知に対応していない端末では、画面を開いて受取時刻や期限を確認する。</p>
 
-<figure class="shot">
-  <img src="assets/manual/push.jpg" alt="「この端末への通知」の欄。画面を閉じていても、新しい注文でこの端末が鳴るようになります、と書かれ、青い「通知を受け取る」ボタンがある" loading="lazy">
-  <figcaption>「注文」タブのいちばん上。押すのは一度だけ。</figcaption>
-</figure>
-
-<figure class="shot">
-  <img src="assets/manual/push-on.jpg" alt="設定が終わった状態。受け取りますと書かれ、灰色の「通知を止める」ボタンに変わっている" loading="lazy">
-  <figcaption>こうなれば終わり。やめたいときは「通知を止める」。</figcaption>
-</figure>
-
-<div class="note ok">
-  <b>Apple Watchにも出る</b>
-  <p style="margin:6px 0 0">iPhoneに通知が出れば、<strong>Apple Watchにも自動で出る</strong>。Watch側の設定は要らない。</p>
-</div>
-
-<div class="note ok">
-  <b>通知に卓と中身が出る</b>
-  <p style="margin:6px 0 0">「103番テーブル 4番シート／コーラ、からあげ×2」のように出る。<strong>タップすると「注文」タブが開く。</strong>ほかの人が「届けに行く」を押したときは「佐藤が届けに行きます」、届け終えたときは「配膳完了」と全員に出るので、二重に走らずに済む。</p>
-</div>
-
-<ul>
-  <li><strong>自分のスマホだけの設定。</strong>ほかの人の端末には影響しないので、担当する人がそれぞれ押す。</li>
-  <li>一度押せば<strong>次のイベントでも残る。</strong></li>
-  <li>やめたいときは「通知を止める」。いつでも戻せる。</li>
-</ul>
-
-<h2 id="drink"><span class="no">9</span>ドリンクが切れたときは</h2>
-<p>「注文」タブの上のほうにドリンクのボタンが並んでいる。</p>
-<ol class="steps">
-  <li><b>切れたドリンクのボタンを押す</b><br>確認が出るので「OK」。</li>
-  <li><b>赤くなって「品切れ」と出れば終わり</b><br>その日だけ、卓の注文画面から消える。</li>
-  <li><b>入ったら、もう一度押して戻す</b></li>
-</ol>
-
-<figure class="shot">
-  <img src="assets/manual/drinkout.jpg" alt="ドリンクの品切れの欄。コーラ・ウーロン茶・ハイボールのボタンが並び、ウーロン茶だけ赤く品切れと出ている" loading="lazy">
-  <figcaption>赤くなっているものが品切れ。押せば戻せる。</figcaption>
-</figure>
-
-<div class="note ok">
-  <b>押しても怒られない</b>
-  <p style="margin:6px 0 0">間違えて押しても、もう一度押せばすぐ戻る。<strong>その日のそのイベントだけ</strong>で、翌日には戻っている。</p>
-</div>
-
-<h2 id="offline"><span class="no">10</span>電波が悪いときは</h2>
+<h2 id="offline"><span class="no">8</span>電波が悪いときは</h2>
 <p><strong>そのまま押していい。</strong>押した内容は端末に残り、電波が戻ったときに自動で送られる。</p>
 <ul>
   <li>「通信できないため端末に保存しました」と出たら、それで<strong>ちゃんと記録されている</strong>。</li>
@@ -370,10 +289,9 @@ h2 .no{background:var(--fg)}
   <p style="margin:6px 0 0">反応が無くても<strong>連打しない</strong>。二重に記録されないようになっているが、待つのがいちばん早い。</p>
 </div>
 
-<h2 id="end"><span class="no">11</span>1日が終わったときは</h2>
+<h2 id="end"><span class="no">9</span>1日が終わったときは</h2>
 <ol class="steps">
   <li><b>赤い帯が残っていないか見る</b><br>残っていたら数を入れる。</li>
-  <li><b>「注文」タブに残っていないか見る</b><br>残っていたら「完了」か「取消」にする。</li>
   <li><b>「期限切れ」タブを開いて、空いている欄を埋める</b><br>余った数が入っていない品目があれば入れる。</li>
   <li><b>送信待ちが無いか見る</b><br>「送信待ち」と出ていたら、電波のあるところで少し待つ。</li>
 </ol>
@@ -383,7 +301,7 @@ h2 .no{background:var(--fg)}
   <p style="margin:6px 0 0">そのまま閉じていい。次に開いたときも同じイベントのまま使える。</p>
 </div>
 
-<h2 id="faq"><span class="no">12</span>困ったときは</h2>
+<h2 id="faq"><span class="no">10</span>困ったときは</h2>
 
 <div class="faqgroup">画面のこと</div>
 
@@ -393,10 +311,6 @@ h2 .no{background:var(--fg)}
 
 <details><summary>音が鳴らない</summary><div>
 <p>スマホがマナーモードか、画面を一度も触っていない。<strong>画面をどこか一度タップする</strong>と鳴るようになる。音量も上げる。</p>
-</div></details>
-
-<details><summary>注文が消えた</summary><div>
-<p>担当する卓で絞られている。<strong>「全部見る」</strong>を押すか、「全部」のボタンを押す。</p>
 </div></details>
 
 <details><summary>品目が出てこない</summary><div>
@@ -411,10 +325,6 @@ h2 .no{background:var(--fg)}
 
 <details><summary>在庫切れを間違えて押した</summary><div>
 <p>同じ品目をもう一度開くと「取り消す」が出る。取り消すと記録した時刻も消える。</p>
-</div></details>
-
-<details><summary>ドリンクの品切れを間違えて押した</summary><div>
-<p>もう一度押せば戻る。確認は出ない。</p>
 </div></details>
 
 <details><summary>期限切れの数を間違えて入れた</summary><div>
@@ -439,10 +349,6 @@ h2 .no{background:var(--fg)}
 
 <details><summary>「これいつまで買える？」</summary><div>
 <p>賞味期限までは出せる。はっきり分からなければ<strong>「確認します」と言って社員に聞く</strong>。推測で答えない。</p>
-</div></details>
-
-<details><summary>「注文したのにまだ来ない」</summary><div>
-<p>「注文」タブでその卓を探す。<strong>「全部見る」で担当外も出る</strong>。見つからなければ社員に言う。</p>
 </div></details>
 
 <details><summary>「現金で買える？」</summary><div>
