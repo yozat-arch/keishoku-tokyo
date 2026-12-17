@@ -28,7 +28,9 @@ const rec=(store,recv,value=true)=>({kind:'receive',store,recv,value});
 const pub=(date=today)=>g.getPopState('T1',date);
 const item=(n,origin=today,date=today)=>shift(date).items.find(it=>it.original===n&&it.origin===origin);
 const m=text('menu.html').split('<script>')[1];
-const u=vm.runInNewContext(m.split('// 描画と更新')[0]+m.slice(m.indexOf('function screenPages'),m.indexOf('const translations'))+';({catalogOf,businessDay,rangeOf,receipt})');
+const sharedArt={window:{}};
+vm.runInNewContext(text('menu-art.js'),sharedArt);
+const u=vm.runInNewContext(m.split('// 描画と更新')[0]+m.slice(m.indexOf('function screenPages'),m.indexOf('const translations'))+';({catalogOf,businessDay,rangeOf,receipt})',sharedArt);
 const cats=()=>{const p=pub();return u.catalogOf(p,p.now)};
 const cat=n=>cats().find(it=>it.base===n);
 eq(pub(after).items[0].state,'upcoming');
@@ -153,7 +155,7 @@ const view=vm.runInNewContext(front+`
     await dailySave(0,kind);
   }
   ;({S,trace,dayInstant,alignDay,itemWarning,warnTag,boardOpen,salesContext,salesMatch,salesStats,salesCatalog,salesHistory,salesSettings,salesPanel,salesFilter,salesNav,dailyRows,dailyActions,dailyOperation,dailyCheck,operate,dailyRead,refreshBoard,loadDay,recordAsAdmin,forgetDaily,dailyMenuLink,shiftStats})
-`,{...env,backend:g,window:{addEventListener(){},scrollTo(){}},localStorage:{getItem:()=>null,setItem:()=>{}}});
+`,{...env,backend:g,window:{...sharedArt.window,addEventListener(){},scrollTo(){}},localStorage:{getItem:()=>null,setItem:()=>{}}});
 const vday={date:today,today,now:today+' 10:00'};
 const vi={base:'商品',exp:today+' 10:30',stock:5,ready:true,state:'active',key:'A'};
 const time=view.dayInstant(vday.now);
@@ -409,4 +411,70 @@ assert.match(view.dailyMenuLink('T1',[today],today,true),/monitor=1/);
   assert.equal(calls.length,0);
   assert.equal(stage.lastElementChild.innerHTML,'連続タップ');
   console.log('モニターの往復、順次表示、連続操作、動きの軽減、静かな在庫更新を確認');
+}
+
+// ポップコーンは最初の事前搬入だけを持ち、追加の入荷や期限通知を作らない。
+{
+  const fixture={process:{argv:['','',path.join(root,'gas/Code.gs')]},require,console,Date,Math,JSON};
+  vm.runInNewContext(stub+'\nthis.data={ctx,DB,X,PROPS}',fixture);
+  const {ctx:app,DB:db,X:s,PROPS:props}=fixture.data;
+  props.ADMIN_PIN=admin;
+  const days=Array.from({length:11},(_,i)=>s.addDay_(today,i-4)),store='myEureka';
+  const options=['サワークリーム','キャラメル','チーズ','BBQ','トマト','ココアモルト'];
+  const names=['小 30g','大 70g'].flatMap(size=>options.map(f=>'ポップコーン '+size+' '+f));
+  db[s.SH.TOURN]=[['T3','軽食',k,'有効',new Date()]];
+  db[s.SH.STOCK]=days.map(d=>['T3','軽食',d,1,'パン',8,'パン','10:00',d+' 16:00']);
+  for(const [j,n] of names.entries()){
+    db[s.SH.STOCK].push(['T3','軽食',days[0],j+2,n,'',store,'','','事前搬入']);
+    db[s.SH.POP].push([n,j<6?1:2,'',new Date()]);
+  }
+  db[s.SH.RECV]=[['T3','軽食',days[0],store,'','受取済み',new Date(),'事前搬入',new Date()]];
+  const state=d=>app.tokyoShift('T3',k,d);
+  const menu=d=>{const p=app.getPopState('T3',d);return u.catalogOf(p,p.now).filter(i=>i.group==='popcorn')};
+  const staff=d=>view.dailyRows(state(d)).filter(i=>i.group==='popcorn');
+  const record=op=>app.tokyoRecord('T3',k,today,'検証担当','pop-test-'+(++ix),op);
+  assert.equal(app.tokyoMode_({name:names[0],store:'別店舗'}),'day');
+  assert.equal(app.tokyoMode_({name:'パン',store}),'day');
+  for(const d of days){
+    const st=state(d),items=st.items.filter(i=>i.store===store);
+    assert.equal(items.length,d>today?0:names.length);
+    assert.ok(items.every(i=>i.ready&&!i.recv&&!i.exp&&i.origin===days[0]&&i.mode==='event'));
+    assert.equal(st.alerts.some(a=>a.store===store),false);
+    assert.equal(staff(d).length,2);
+    assert.ok(staff(d).every(r=>r.flavors.length===6));
+    assert.ok(items.every(i=>i.untracked&&i.stock===''));
+    assert.equal(menu(d).length,2);
+    assert.ok(menu(d).every(r=>r.flavors.length===6));
+    assert.equal(menu(d)[0].info.price,1);assert.equal(menu(d)[1].info.price,2);
+    assert.ok(menu(d).every(r=>r.state===(d===today?'active':d<today?'ended':'upcoming')));
+  }
+  const first=state(today).items.find(i=>i.base===names[0]);
+  assert.equal(view.dailyActions(state(today),first).join(),'sold');
+  record({kind:'sold',entries:[{key:first.key}]});
+  for(const d of days.filter(d=>d>=today)){
+    assert.equal(staff(d).flatMap(r=>r.flavors).find(r=>r.base===names[0]).label,'売り切れ');
+    assert.equal(menu(d).flatMap(r=>r.flavors).find(r=>r.base===names[0]).detail,'売り切れ');
+    assert.equal(menu(d).flatMap(r=>r.flavors).filter(r=>r.detail==='売り切れ').length,1);
+    assert.equal(menu(d).filter(r=>r.detail==='売り切れ').length,0);
+  }
+  assert.equal(menu(today).flatMap(r=>r.flavors).find(r=>r.base===names[6]).state,'active');
+  record({kind:'undo',key:first.key});
+  assert.equal(menu(today).flatMap(r=>r.flavors).find(r=>r.base===names[0]).state,'active');
+  assert.equal(db[s.SH.STOCK].filter(r=>r[6]===store).length,names.length);
+  const pair=menu(today);
+  const pages=layout([...Array.from({length:17},()=>({})),...pair,{}]);
+  assert.ok(pages.some(page=>pair.every(row=>page.entries.includes(row))));
+  assert.ok(art.shared(names[0],names[6],'共通'));
+  assert.ok(!art.shared(names[0],names[7],'別の味'));
+  record({kind:'sold',entries:state(today).items.filter(i=>names.slice(0,6).includes(i.base)).map(i=>({key:i.key}))});
+  for(const d of days.filter(d=>d>=today)){
+    const all=menu(d);
+    assert.equal(all.filter(r=>r.detail==='売り切れ'&&r.base==='ポップコーン 小 30g').length,1);
+    assert.equal(staff(d).filter(r=>r.label==='売り切れ').length,1);
+    assert.equal(all.find(r=>r.base==='ポップコーン 大 70g').state,d===today?'active':'upcoming');
+  }
+  db[s.SH.STOCK].find(r=>r[4]===names[6])[5]=0;
+  assert.equal(state(today).items.some(i=>i.base===names[6]),false);
+  assert.equal(menu(today).flatMap(r=>r.flavors).find(r=>r.base===names[6]).state,'ended');
+  console.log('ポップコーンの初回搬入・全11日掲示・売り切れ・取消・他サイズの独立性を確認');
 }
