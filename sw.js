@@ -151,10 +151,28 @@ async function build() {
   return out;
 }
 
+// 同じブラウザで会場モニターを開いている間は、OS通知にも業務情報を載せない。
+function venueClient(client) {
+  const u=new URL(client.url),scope=new URL(self.registration.scope);
+  return u.origin===scope.origin&&(
+    u.pathname===scope.pathname+'pop.html'||
+    u.pathname===scope.pathname+'menu.html'&&u.searchParams.getAll('monitor').includes('1'));
+}
+async function venueOpen(){
+  try {
+    const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    return windows.some(venueClient);
+  } catch { return true; }
+}
 self.addEventListener('push', e => {
   e.waitUntil((async () => {
     let n;
     try { n = await build(); } catch (err) { n = { title: TITLE, body: '新しい注文があります。画面を開いてください。', tag: 'keishoku' }; }
+    if(await venueOpen()){
+      return self.registration.showNotification('軽食', {
+        body:'お知らせがあります。',tag:'venue',silent:true,data:{venue:true}
+      });
+    }
     return self.registration.showNotification(n.title, {
       body: n.body,
       icon: 'assets/icon-192.png',
@@ -170,9 +188,11 @@ self.addEventListener('push', e => {
 
 self.addEventListener('notificationclick', e => {
   e.notification.close();
+  if(e.notification.data?.venue)return;
   const url = (e.notification.data && e.notification.data.url) || './index.html?tab=order';
   e.waitUntil((async () => {
     const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    if(list.some(venueClient))return;
     // すでに開いているタブがあれば、注文タブに切り替えてから前に出す
     for (const c of list) {
       if (c.url.indexOf(self.registration.scope) === 0) {
