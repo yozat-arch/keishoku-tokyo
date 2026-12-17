@@ -184,9 +184,6 @@ body.tv{background:#f1f5fa;overflow:hidden;--pad:clamp(14px,3vw,70px);height:100
 @media(max-height:500px){.tv .category{margin:5px 0;font-size:17px}.tv .top{padding:6px 0}.tv .info,.tv .grid.one .info{padding:7px}.tv .grid.one h3{font-size:15px}.tv #tvBar{height:40px}}
 
 .waiting .status{background:#fff1de;color:#874108}
-.low .status{background:#ffdcab;color:#833400}
-.low .status:before{content:"";width:7px;height:7px;border-radius:50%;background:#ec7100}
-.low{border-color:#ffc16f}
 .product .english{display:block;font-size:.78em;color:#54677d;font-weight:500;line-height:1.18;margin-top:.18em;overflow-wrap:anywhere}
 .product .detail{font-weight:750;color:#244363;font-size:15px}
 .product.ended .detail{color:#555f69}
@@ -203,7 +200,6 @@ body.tv{background:#f1f5fa;overflow:hidden;--pad:clamp(14px,3vw,70px);height:100
 .tv.overview .category{display:none}
 .tv.overview .grid{margin-top:1.2vh;gap:clamp(6px,1.15vh,25px)}
 .tv.overview .product{border-radius:clamp(8px,1.15vh,22px);box-shadow:0 1px 5px #14345a16}
-.tv.overview .low{outline:2px solid #ffb15e}
 .tv.overview .active{box-shadow:0 1px 5px #14345a16,inset 0 -4px #109761}
 .tv.overview .photo{background:#fff}
 .tv.overview .photo img{object-fit:contain}
@@ -337,14 +333,14 @@ function catalogOf(data,now){
     const live=usable.filter(x=>date===today&&(x.state?['active','low'].includes(x.state):receipt(date,x.recv)<=now));
     const waiting=usable.filter(x=>['waiting','carry'].includes(x.state)||x.state==='upcoming'&&date===today&&receipt(date,x.recv)<=now);
     const upcoming=usable.some(x=>date>today||receipt(date,x.recv)>now&&!x.ready&&!waiting.includes(x));
-    const state=live.length?(live.every(x=>x.state==='low')?'low':'active'):waiting.length?'waiting':upcoming?'upcoming':'ended';
-    let label={active:'販売中',low:'残りわずか',waiting:waiting.some(x=>x.recv)?'入荷待ち':'準備中',upcoming:'販売予定',ended:'販売終了'}[state],detail='';
+    const state=live.length?'active':waiting.length?'waiting':upcoming?'upcoming':'ended';
+    let label={active:'販売中',waiting:waiting.some(x=>x.recv)?'入荷待ち':'準備中',upcoming:'販売予定',ended:'販売終了'}[state],detail='';
     if(state==='ended')detail=items.every(x=>x.sold)?'売り切れ':'';
 
     const info=Object.prototype.hasOwnProperty.call(data.info||{},base)?data.info[base]:{};
     result.push({base,state,label,detail,group:category(items[0]),info:info||{}});
   }
-  const order={active:0,low:1,waiting:2,upcoming:3,ended:4};
+  const order={active:0,waiting:2,upcoming:3,ended:4};
   return result.sort((a,b)=>order[a.state]-order[b.state]);
 }
 // 描画と更新
@@ -410,7 +406,7 @@ const translations={
   '明太子':'Spicy Cod Roe','シャケ':'Salmon','昆布':'Kelp','梅':'Pickled Plum'
 };
 const categoryEn={rice:'Rice balls',bread:'Bakery',sweet:'Sweets',jelly:'Jelly',other:'Other'};
-const stateEn={active:'Available',low:'Limited',ended:'Sold out',waiting:'Coming soon',upcoming:'Scheduled'};
+const stateEn={active:'Available',ended:'Sold out',waiting:'Coming soon',upcoming:'Scheduled'};
 let overview=params.get('layout')!=='rotate';
 function allProducts(items){
   const landscape=innerWidth>innerHeight;
