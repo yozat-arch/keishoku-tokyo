@@ -261,27 +261,32 @@ body.tv{background:#f1f5fa;overflow:hidden;--pad:clamp(14px,3vw,70px);height:100
   .tv.overview .quartet .detail{font-size:2.9vh}
   .tv.overview .quartet .priceWord{display:inline;font-size:.8em}
 }
-.tv:not(.overview) .grid .popSize .detail{grid-row:1;grid-column:2;font-size:clamp(15px,3.6vh,65px)}
-.tv:not(.overview) .grid .popSize h3{min-height:1.65em}
-.tv .popSix{display:grid;place-items:stretch;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:1vh;padding:1.5vh}
-.popTaste{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;text-align:center;align-items:center;font-size:clamp(12px,min(1.62vw,2.55vh),46px);font-weight:700}
-.popImage{position:relative;height:100%;min-height:0;overflow:hidden;color:#7a8a9c}
-.popImage .placeholder{inset:0;align-content:center}
-.popTaste.gone{filter:grayscale(1);color:#576373;background:#e8ebee;border-radius:.5em}
-.popTaste.gone img{opacity:.4}
-.popTaste.gone b{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);background:#3a444e;color:white;padding:.18em .5em;border-radius:.35em;white-space:nowrap}
-.popSize .prodName b{display:inline-block;font-size:1.35em;line-height:1.16;color:white;background:#164f7c;border-radius:.25em;padding:0 .34em;white-space:nowrap}
-.ended .popTaste b{display:none}
-.popSize.ended .prodName b{background:#57616b}
-.tv.overview .popSix{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:1px;padding:3px}
-.tv.overview .popTaste{grid-template-columns:28% minmax(0,1fr);grid-template-rows:100%;font-size:clamp(9px,min(.80vw,1.4vh),28px);line-height:1.13;text-align:left}
-.tv.overview .popTaste>span{text-wrap:balance}
-.tv.overview .popTaste.gone>span{text-decoration:line-through}
-.tv.overview .popTaste.gone b{font-size:0;top:50%;left:10%;background:transparent}
-.tv.overview .popTaste.gone b:before{content:'×';font-size:clamp(13px,1.5vh,32px);color:#273649}
-.tv.overview .popSize .prodName{font-size:.89em}
-.tv.overview .popSize .prodName b{padding:0 .2em}
-@media(orientation:portrait){.tv:not(.overview) .popSix{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:4px;padding:4px}.popTaste{font-size:clamp(10px,2.3vw,30px)}}
+/* 1つの味に写真1枚。片方のサイズが完売しても、もう片方は色を保つ。 */
+.popFlavor{container-type:size}
+.tv .popFlavor .photo{background:#fff}
+.tv .popFlavor.ended .photo:after{display:none}
+.tv .popFlavor.ended .photo img{opacity:.56}
+.popLabel{display:flex;align-items:center;justify-content:center;gap:.65em;margin:0 0 .32em;font-weight:800;line-height:1.22;font-size:clamp(13px,min(6cqw,9cqh),52px)}
+.popLabel small{font-weight:650;color:#426385;font-size:.67em}
+.popOptions{display:grid;grid-template-columns:1fr 1fr;gap:.44em;padding:0 .65em .65em;font-size:clamp(12px,min(4.7cqw,7cqh),46px)}
+.popOption{background:#e2f1ff;color:#104880;display:flex;align-items:center;justify-content:space-evenly;gap:.24em;padding:.37em .3em;border-radius:.5em;font-weight:750;white-space:nowrap;line-height:1.17}
+.popOption.big{background:#e0f5ed;color:#09583e}
+.popOption b{font-size:1.15em;display:flex;align-items:center;gap:.16em}
+.popOption svg{width:1.05em;height:1.05em}
+.popOption.gone{background:#dee2e7;color:#545f6b}
+.popOption.gone b{text-decoration:line-through;font-size:.88em;font-weight:500}
+.popOption em{font-size:.78em;font-weight:800;font-style:normal}
+.popOption.gone svg{display:none}
+@container (max-width:335px) or (max-aspect-ratio:1/1){
+  .popOptions{grid-template-columns:1fr;gap:.25em;padding:0 .5em .5em;font-size:clamp(11px,min(7cqw,7.6cqh),30px)}
+  .popOption{padding:.24em .38em;justify-content:space-between}
+  .popLabel{font-size:clamp(12px,min(8cqw,9cqh),31px);margin-bottom:.23em}
+  .popLabel small{display:none}
+}
+@container (max-width:430px){
+  .popOption.gone{gap:.12em;padding-inline:.15em}
+  .popOption.gone em{font-size:.76em}
+}
 </style>
 </head>
 <body>
@@ -365,8 +370,29 @@ function catalogOf(data,now){
     const info=Object.prototype.hasOwnProperty.call(data.info||{},base)?data.info[base]:{};
     result.push({base,state,label,detail,group:category(items[0]),info:info||{}});
   }
-  const order={active:0,waiting:2,upcoming:3,ended:4};
-  return (globalThis.window?.TokyoMenuArt?.bySize?.(result)||result).sort((a,b)=>order[a.state]-order[b.state]);
+  return byFlavor(result);
+}
+// サイズごとの在庫を維持しながら、会場では同じ味の写真を1枚にまとめる。
+function byFlavor(rows){
+  const normal=[],flavors=new Map();
+  for(const row of rows){
+    const match=row.group==='popcorn'&&/^ポップコーン (小 30g|大 70g) (.+)$/.exec(row.base);
+    if(!match){normal.push(row);continue}
+    const [,size,flavor]=match;
+    if(!flavors.has(flavor))flavors.set(flavor,[]);
+    flavors.get(flavor).push({...row,size});
+  }
+  const order=['サワークリーム','キャラメル','チーズ','BBQ','トマト','ココアモルト'];
+  const rank=['active','waiting','upcoming','ended'];
+  normal.sort((a,b)=>rank.indexOf(a.state)-rank.indexOf(b.state));
+  for(const flavor of [...flavors.keys()].sort((a,b)=>order.indexOf(a)-order.indexOf(b))){
+    const sizes=flavors.get(flavor).sort((a,b)=>Number(a.size.startsWith('大'))-Number(b.size.startsWith('大')));
+    const best=sizes.reduce((a,b)=>rank.indexOf(a.state)<=rank.indexOf(b.state)?a:b);
+    const photo=sizes.find(s=>s.info.img)||sizes[0];
+    normal.push({group:'popcorn',base:'ポップコーン '+flavor,flavor,sizes,photo:photo.base,
+      state:best.state,detail:sizes.every(s=>s.detail==='売り切れ')?'売り切れ':''});
+  }
+  return normal;
 }
 // 描画と更新
 const byId=id=>document.getElementById(id);
@@ -404,10 +430,11 @@ function screenPages(items,width,height){
   const portrait=width<=height;
   const cols=portrait?2:(width>=1150?4:3);
   const rows=height<505?1:portrait&&height>950?3:2;
-  const limit=cols*rows;
+
   const pages=[];
   for(const [group,label] of groups){
     const matches=items.filter(i=>i.group===group);
+    const limit=group==='popcorn'&&portrait&&height>=700?6:cols*rows;
     const count=Math.ceil(matches.length/limit);
     for(let i=0;i<count;i++){
       const entries=matches.slice(i*limit,(i+1)*limit);
@@ -439,22 +466,20 @@ function allProducts(items){
   const maxCols=landscape?Math.max(3,Math.min(7,Math.floor(innerWidth/190))):Math.max(2,Math.min(4,Math.floor(innerWidth/190)));
   const maxRows=Math.max(1,Math.min(7,Math.floor((innerHeight*.81-40)/139)));
   const perPage=maxCols*maxRows;
-  // サイズ違いは同じページに並べる。ページ境界なら手前の1品と入れ替える。
-  const pair=items.filter(i=>i?.flavors);
-  if(pair.length===2&&perPage>=2){
-    const rest=items.filter(i=>!i?.flavors);
-    const at=items.indexOf(pair[0]);
-    rest.splice(at%perPage===perPage-1?at-1:at,0,...pair);
-    items=rest;
-  }
+  // 全品一覧でも、6味が収まる画面ではポップコーンを途中で分割しない。
+  const num=items.filter(i=>i?.sizes).length;
   const pages=[];
-  for(let k=0;k<items.length;k+=perPage){
-    const entries=items.slice(k,k+perPage);
-    const target=Math.min(maxCols,entries.length,Math.max(Math.ceil(entries.length/maxRows),Math.ceil(Math.sqrt(entries.length*(landscape?1.65:.66)))));
+  for(let k=0;k<items.length;){
+    const start=items.length-num;
+    const stop=num<=perPage&&k<start&&k+perPage>start&&k+perPage<items.length?start:k+perPage;
+    const entries=items.slice(k,stop);
+    k=stop;
+    const target=entries.length===6&&entries.every(p=>p?.sizes)&&landscape&&maxRows>=2?3:Math.min(maxCols,entries.length,Math.max(Math.ceil(entries.length/maxRows),Math.ceil(Math.sqrt(entries.length*(landscape?1.65:.66)))));
     // 最後の行に1品だけ残さず、同じ段数でそろうときは空き列を減らす。
     const across=entries.length===4&&maxRows>=2?2:Math.ceil(entries.length/Math.ceil(entries.length/target));
-    pages.push({group:'all',label:'全商品',entries,across,rows:Math.ceil(entries.length/across),part:items.length>perPage?' '+(pages.length+1)+'/'+Math.ceil(items.length/perPage):''});
+    pages.push({group:'all',label:'全商品',entries,across,rows:Math.ceil(entries.length/across),part:''});
   }
+  if(pages.length>1)pages.forEach((p,i)=>p.part=' '+(i+1)+'/'+pages.length);
   return pages;
 }
 function monitorMode(){
@@ -572,18 +597,19 @@ function changeDay(day,auto=false){
   window.scrollTo(0,0);
 }
 function popcornCard(p){
-  const status=p.detail||p.label,price=Number(p.info.price);
-  const tiles=p.flavors.map(f=>`<div class="popTaste ${f.state==='ended'?'gone':''}">
-    <div class="popImage" data-pop-photo="${esc(f.base)}"><div class="placeholder" aria-hidden="true"><span>写真準備中</span></div></div>
-    <span>${f.flavor==='サワークリーム'?'サワー<wbr>クリーム':esc(f.flavor)}</span>${f.detail?'<b>売り切れ</b>':''}</div>`).join('');
-  return `<article class="product popSize ${p.state}${p.detail?' soldOut':''}" aria-label="${esc(p.base)}　${status}">
-    <div class="photo popSix">${tiles}</div>
-    <div class="info"><span class="status">${status} <span class="enState">${p.state==='ended'&&!p.detail?'Ended':stateEn[p.state]}</span></span>
-    <h3><span class="prodName">ポップコーン <b>${esc(p.base.split(' ').slice(1).join(' '))}</b></span></h3>
-    <div class="detail">${price>0?`${icon('ticket',16)} <span class="priceWord">ドリチケ </span>${price}枚`:'枚数確認中'}</div></div></article>`;
+  const options=p.sizes.map(s=>{
+    const n=Number(s.info.price),ended=s.state==='ended';
+    const state=s.detail||s.label;
+    return `<div class="popOption ${s.size.startsWith('大')?'big':''}${ended?' gone':''}" aria-label="${esc(s.size)} ${n>0?n+'枚':'枚数確認中'} ${esc(state)}">
+      <span>${esc(s.size)}</span><b>${n>0?icon('ticket',16)+n+'枚':'確認中'}</b>${ended?`<em>${esc(state)}</em>`:''}</div>`;
+  }).join('');
+  return `<article class="product popFlavor ${p.state}" data-pop-photo="${esc(p.photo)}" aria-label="${esc(p.base)}">
+    <div class="photo"><div class="placeholder" aria-hidden="true">${icon('popcorn')}<span>写真を読み込み中</span></div></div>
+    <div class="popLabel"><small>ポップコーン</small>${esc(p.flavor)}</div>
+    <div class="popOptions">${options}</div></article>`;
 }
 function card(p){
-  if(p.flavors)return popcornCard(p);
+  if(p.sizes)return popcornCard(p);
   const price=Number(p.info.price);
   const status=p.state==='ended'&&p.detail?p.detail:p.label;
   return `<article class="product ${p.state}${status==='売り切れ'?' soldOut':''}" aria-label="${esc(p.base)}　${status}"><div class="photo">
@@ -599,9 +625,9 @@ async function photoSource(src){
   return hex==='5e580a1fa07ef8055668280fc1331f216390b0e5700c7417df5414660e4acc9d'?'':src;
 }
 function displayImages(){
-  for(const article of byId('catalog').querySelectorAll('.menuFrame:not([aria-hidden]) article:not(.popSize),.menuFrame:not([aria-hidden]) [data-pop-photo]')){
+  for(const article of byId('catalog').querySelectorAll('.menuFrame:not([aria-hidden]) article')){
     const base=article.dataset.popPhoto||article.querySelector('.prodName').textContent,cache=images.get(base);
-    const box=article.dataset.popPhoto?article:article.querySelector('.photo');
+    const box=article.querySelector('.photo');
     if(box.querySelector('img'))continue;
     if(!data?.info?.[base]?.img)continue;
     if(!cache||cache.v!==data.info[base].v){
@@ -668,7 +694,8 @@ async function load(){
     document.title=data.name+'｜軽食メニュー';
     byId('sync').textContent=data.now.slice(11,16)+' 更新';
     warn('');draw();
-    const missing=Object.keys(data.info||{}).filter(name=>data.info[name].img&&images.get(name)?.v!==data.info[name].v);
+    const needed=catalogOf(data,data.now).map(p=>p.photo||p.base);
+    const missing=needed.filter(name=>data.info?.[name]?.img&&images.get(name)?.v!==data.info[name].v);
     for(let i=0;i<missing.length;i+=100){
       const names=missing.slice(i,i+100);
       clearTimeout(timer);timer=setTimeout(()=>ac.abort(),25000);
