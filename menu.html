@@ -261,6 +261,27 @@ body.tv{background:#f1f5fa;overflow:hidden;--pad:clamp(14px,3vw,70px);height:100
   .tv.overview .quartet .detail{font-size:2.9vh}
   .tv.overview .quartet .priceWord{display:inline;font-size:.8em}
 }
+.tv:not(.overview) .grid .popSize .detail{grid-row:1;grid-column:2;font-size:clamp(15px,3.6vh,65px)}
+.tv:not(.overview) .grid .popSize h3{min-height:1.65em}
+.tv .popSix{display:grid;place-items:stretch;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:1vh;padding:1.5vh}
+.popTaste{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;text-align:center;align-items:center;font-size:clamp(12px,min(1.62vw,2.55vh),46px);font-weight:700}
+.popImage{position:relative;height:100%;min-height:0;overflow:hidden;color:#7a8a9c}
+.popImage .placeholder{inset:0;align-content:center}
+.popTaste.gone{filter:grayscale(1);color:#576373;background:#e8ebee;border-radius:.5em}
+.popTaste.gone img{opacity:.4}
+.popTaste.gone b{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);background:#3a444e;color:white;padding:.18em .5em;border-radius:.35em;white-space:nowrap}
+.popSize .prodName b{display:inline-block;font-size:1.35em;line-height:1.16;color:white;background:#164f7c;border-radius:.25em;padding:0 .34em;white-space:nowrap}
+.ended .popTaste b{display:none}
+.popSize.ended .prodName b{background:#57616b}
+.tv.overview .popSix{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:1px;padding:3px}
+.tv.overview .popTaste{grid-template-columns:28% minmax(0,1fr);grid-template-rows:100%;font-size:clamp(9px,min(.80vw,1.4vh),28px);line-height:1.13;text-align:left}
+.tv.overview .popTaste>span{text-wrap:balance}
+.tv.overview .popTaste.gone>span{text-decoration:line-through}
+.tv.overview .popTaste.gone b{font-size:0;top:50%;left:10%;background:transparent}
+.tv.overview .popTaste.gone b:before{content:'×';font-size:clamp(13px,1.5vh,32px);color:#273649}
+.tv.overview .popSize .prodName{font-size:.89em}
+.tv.overview .popSize .prodName b{padding:0 .2em}
+@media(orientation:portrait){.tv:not(.overview) .popSix{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:4px;padding:4px}.popTaste{font-size:clamp(10px,2.3vw,30px)}}
 </style>
 </head>
 <body>
@@ -286,7 +307,7 @@ body.tv{background:#f1f5fa;overflow:hidden;--pad:clamp(14px,3vw,70px);height:100
     </div>
   </div>
 </main>
-<script src="menu-art.js"></script>
+<script src="menu-art.js?v=popcorn1"></script>
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwbuCymSV0WbzKCi6hzz4CR_AdddWjIoewO0BmC3D5Dhqa3M5ERJGxFZFKe7BLuw55GQg/exec';
 'use strict';
@@ -311,11 +332,12 @@ function rangeOf(start,end){
 }
 function dateChoice(days,today){return days.find(d=>d>=today)||days[days.length-1]||today}
 const groups=[
-  ['rice','おにぎり'],['bread','パン'],['sweet','甘味'],['jelly','ゼリー'],['other','その他']
+  ['rice','おにぎり'],['bread','パン'],['sweet','甘味'],['jelly','ゼリー'],['popcorn','ポップコーン'],['other','その他']
 ];
 function category(item){
   const store=String(item.store||'').normalize('NFKC').replace(/\s/g,'');
   const name=String(item.base||'').normalize('NFKC').replace(/\s/g,'');
+  if(store==='myEureka'&&name.startsWith('ポップコーン'))return 'popcorn';
   if(/ゼリー|inゼリー|ウ[ィイ]ダーイン/i.test(name+store))return 'jelly';
   if(/おにまる|おにぎり|おむすび|ピーコック|peacock/i.test(store)||/おにぎり|おむすび|ツナマヨ|ちりめん柚子|とびことたくあん/.test(name))return 'rice';
   if(/フランスパン|ベーカリー|関口パン|パン屋|^パン$/.test(store)||/パン$|クロワッサン|ワッフル|チョココアラ|サンドイッチ/.test(name))return 'bread';
@@ -344,7 +366,7 @@ function catalogOf(data,now){
     result.push({base,state,label,detail,group:category(items[0]),info:info||{}});
   }
   const order={active:0,waiting:2,upcoming:3,ended:4};
-  return result.sort((a,b)=>order[a.state]-order[b.state]);
+  return (globalThis.window?.TokyoMenuArt?.bySize?.(result)||result).sort((a,b)=>order[a.state]-order[b.state]);
 }
 // 描画と更新
 const byId=id=>document.getElementById(id);
@@ -359,6 +381,7 @@ const drawings={
   rice:'M4 20c-2.5-1-2.1-4.2-.6-7.4L8.2 5C10 2.2 14 2.2 15.8 5l4.8 7.6c1.5 3.2 2 6.4-.6 7.4-3.2 1.2-12.8 1.2-16 0zM9 20.5V13h6v7.5M8 9h.2M13 7h.2',
   bread:'M5 12C.5 10.5 1.8 3 12 3s11.5 7.5 7 9v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM8 10c0-2 1.2-3 4-3',
   sweet:'M3 11h18v9H3zM3 11l11-6 7 6M3 15c3-3 6 3 9 0s6 3 9 0M9 7c-3-3 1-6 3-3l.5 1',
+  popcorn:'M4 9h16l-2 12H6L4 9zm5 0 1 12m5-12-1 12M5 9a3 3 0 0 1 2-5 3 3 0 0 1 5 0 3 3 0 0 1 5 0 3 3 0 0 1 2 5',
   jelly:'M7 6h10l3 12c.4 2-15.9 2-16 0zM2 19c4 3 16 3 20 0M10 10l-1 5M12 6c-3-4 3-6 3 0',
   other:'M3 16a9 9 0 0 1 18 0H3ZM2 20h20M12 7V4M10 4h4',
   ticket:'M3 6h18v4a2 2 0 1 0 0 4v4H3v-4a2 2 0 1 0 0-4zM15 6v2m0 3v2m0 3v2'
@@ -408,7 +431,7 @@ const translations={
   'ウィダーイン マルチビタミンパイナップル':'Pineapple Multivitamin Jelly','キレートレモンゼリー':'Lemon Jelly',
   '明太子':'Spicy Cod Roe','シャケ':'Salmon','昆布':'Kelp','梅':'Pickled Plum'
 };
-const categoryEn={rice:'Rice balls',bread:'Bakery',sweet:'Sweets',jelly:'Jelly',other:'Other'};
+const categoryEn={rice:'Rice balls',bread:'Bakery',sweet:'Sweets',jelly:'Jelly',popcorn:'Popcorn',other:'Other'};
 const stateEn={active:'Available',ended:'Sold out',waiting:'Coming soon',upcoming:'Scheduled'};
 let overview=params.get('layout')!=='rotate';
 function allProducts(items){
@@ -416,6 +439,14 @@ function allProducts(items){
   const maxCols=landscape?Math.max(3,Math.min(7,Math.floor(innerWidth/190))):Math.max(2,Math.min(4,Math.floor(innerWidth/190)));
   const maxRows=Math.max(1,Math.min(7,Math.floor((innerHeight*.81-40)/139)));
   const perPage=maxCols*maxRows;
+  // サイズ違いは同じページに並べる。ページ境界なら手前の1品と入れ替える。
+  const pair=items.filter(i=>i?.flavors);
+  if(pair.length===2&&perPage>=2){
+    const rest=items.filter(i=>!i?.flavors);
+    const at=items.indexOf(pair[0]);
+    rest.splice(at%perPage===perPage-1?at-1:at,0,...pair);
+    items=rest;
+  }
   const pages=[];
   for(let k=0;k<items.length;k+=perPage){
     const entries=items.slice(k,k+perPage);
@@ -540,7 +571,19 @@ function changeDay(day,auto=false){
   data=null;lastRender='';fresh=false;calendar();load();
   window.scrollTo(0,0);
 }
+function popcornCard(p){
+  const status=p.detail||p.label,price=Number(p.info.price);
+  const tiles=p.flavors.map(f=>`<div class="popTaste ${f.state==='ended'?'gone':''}">
+    <div class="popImage" data-pop-photo="${esc(f.base)}"><div class="placeholder" aria-hidden="true"><span>写真準備中</span></div></div>
+    <span>${f.flavor==='サワークリーム'?'サワー<wbr>クリーム':esc(f.flavor)}</span>${f.detail?'<b>売り切れ</b>':''}</div>`).join('');
+  return `<article class="product popSize ${p.state}${p.detail?' soldOut':''}" aria-label="${esc(p.base)}　${status}">
+    <div class="photo popSix">${tiles}</div>
+    <div class="info"><span class="status">${status} <span class="enState">${p.state==='ended'&&!p.detail?'Ended':stateEn[p.state]}</span></span>
+    <h3><span class="prodName">ポップコーン <b>${esc(p.base.split(' ').slice(1).join(' '))}</b></span></h3>
+    <div class="detail">${price>0?`${icon('ticket',16)} <span class="priceWord">ドリチケ </span>${price}枚`:'枚数確認中'}</div></div></article>`;
+}
 function card(p){
+  if(p.flavors)return popcornCard(p);
   const price=Number(p.info.price);
   const status=p.state==='ended'&&p.detail?p.detail:p.label;
   return `<article class="product ${p.state}${status==='売り切れ'?' soldOut':''}" aria-label="${esc(p.base)}　${status}"><div class="photo">
@@ -556,9 +599,9 @@ async function photoSource(src){
   return hex==='5e580a1fa07ef8055668280fc1331f216390b0e5700c7417df5414660e4acc9d'?'':src;
 }
 function displayImages(){
-  for(const article of byId('catalog').querySelectorAll('.menuFrame:not([aria-hidden]) article')){
-    const base=article.querySelector('.prodName').textContent,cache=images.get(base);
-    const box=article.querySelector('.photo');
+  for(const article of byId('catalog').querySelectorAll('.menuFrame:not([aria-hidden]) article:not(.popSize),.menuFrame:not([aria-hidden]) [data-pop-photo]')){
+    const base=article.dataset.popPhoto||article.querySelector('.prodName').textContent,cache=images.get(base);
+    const box=article.dataset.popPhoto?article:article.querySelector('.photo');
     if(box.querySelector('img'))continue;
     if(!data?.info?.[base]?.img)continue;
     if(!cache||cache.v!==data.info[base].v){
