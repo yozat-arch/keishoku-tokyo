@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta name="robots" content="noindex, nofollow">
 <title>軽食メニュー</title>
 <!-- Google Fonts は head で読まない（描画が止まるため）。必要なブランドのときだけ loadFont() が後から読む -->
 <style>
@@ -184,11 +185,13 @@ body.hid .deco i,body.hid .deco i b{animation-play-state:paused}
 .o-v header h1 small{font-size:calc(var(--u)*1.7)}
 .o-v header .clock{font-size:calc(var(--u)*2.4)}
 .o-v .empty{font-size:calc(var(--u)*3)}
+.ph:has(.flavor) img{object-fit:contain;background:white}.sold .flavor{opacity:.4}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <div class="offline" id="off">通信できません（前回の表示のまま）</div>
+<script src="menu-art.js"></script>
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwbuCymSV0WbzKCi6hzz4CR_AdddWjIoewO0BmC3D5Dhqa3M5ERJGxFZFKe7BLuw55GQg/exec';
 const POLL = 30000;
@@ -319,10 +322,9 @@ function tiles() {
     if(rs.some(r=>r.state)){
       const valid=rs.filter(r=>!r.sold&&(!r.exp||r.exp>now)&&r.state!=='ended');
       const live=valid.filter(r=>['low','active'].includes(r.state));
-      const next=valid.find(r=>r.state==='upcoming'&&r.recv&&recvAt(d.date,r.recv)>now);
       const st=live.length?'on':valid.length?'soon':'sold';
       if(st==='soon'&&P.mode==='now')return;
-      out.push({base,st,from:next?next.recv:'',low:live.length&&live.every(r=>r.state==='low'),info:d.info[base]||{}});
+      out.push({base,st,low:live.length&&live.every(r=>r.state==='low'),info:d.info[base]||{}});
       return;
     }
     const cur = rs.filter(r => (!r.recv || recvAt(d.date, r.recv) <= now) && (!r.exp || now < r.exp));
@@ -333,7 +335,7 @@ function tiles() {
     else if (fut.length) st = 'soon';
     else st = 'ended';
     if (P.mode === 'now' && (st === 'soon' || st === 'ended')) return;
-    out.push({ base, st, from: fut[0] || '', info: d.info[base] || {} });
+    out.push({ base, st, info: d.info[base] || {} });
   });
   return out;
 }
@@ -444,12 +446,12 @@ function render() {
   const bgi = B.bg ? `url(${B.bg})` : ''; if (S.bgi !== bgi) { app.style.backgroundImage = bgi; S.bgi = bgi; }
   const html = `${decoHtml(B)}<header><h1>${B.logo ? `<img class="logo" src="${B.logo}" alt="">` : ''}<span class="ttl"><span class="t">軽食メニュー</span><small>${esc(d.name)}</small></span></h1><div class="clock">${hm}</div></header>
     <main>${list.length ? `<div class="grid">${list.map(t => {
-      const img = S.imgs[t.base];
+      const img = S.imgs[t.base]||(!t.info.img&&window.TokyoMenuArt?.placeholder);
       // 値段はドリンクチケットの枚数で示す（現金販売ではないため）。保存している数値はそのまま、見せ方だけを変えている
       const price = t.info.price !== '' && t.info.price != null ? 'ドリチケ' + Number(t.info.price).toLocaleString('ja-JP') + '枚' : '';
-      const badge = t.st === 'on' ? `<span class="st on">${t.low?'残りわずか':'販売中'}</span>` : t.st === 'soon' ? `<span class="st soon">${t.from?esc(t.from)+' 予定':'準備中'}</span>` : '';
+      const badge = t.st === 'on' ? `<span class="st on">${t.low?'残りわずか':'販売中'}</span>` : t.st === 'soon' ? `<span class="st soon">準備中</span>` : '';
       return `<div class="tile ${t.st === 'sold' || t.st === 'ended' ? 'sold' : t.st}">
-        <div class="ph">${img ? `<img src="${img}" alt="">` : `<span class="ini">${esc(Array.from(t.base)[0] || '')}</span>`}${t.st === 'sold' || t.st === 'ended' ? '<div class="band">SOLD OUT</div>' : ''}</div>
+        <div class="ph">${img ? `<img src="${img}" alt="">${window.TokyoMenuArt?.label(t.base,S.cache?.[t.base]?.d)||""}` : `<span class="ini">${esc(Array.from(t.base)[0] || '')}</span>`}${t.st === 'sold' || t.st === 'ended' ? '<div class="band">SOLD OUT</div>' : ''}</div>
         <div class="cap"><div class="nm">${esc(t.base)}</div><div class="row"><span class="pr">${price}</span>${badge}</div></div></div>`;
     }).join('')}</div>` : `<div class="empty">${P.mode === 'now' ? '現在販売中の軽食はありません' : '本日の軽食はありません'}</div>`}</main>
     <div class="ctl"><button onclick="toggleMode()">${P.mode === 'now' ? '表示：販売中のみ → 全品目に切替' : '表示：全品目 → 販売中のみに切替'}</button><button onclick="toggleOrient()">向き：${({ h: '横', v: '縦', v2: '縦（上下逆）' })[P.orient]} → 切替</button><button onclick="fs()">全画面</button>${P.demo ? '<label>写真を選ぶ<input type="file" accept="image/*" multiple onchange="demoPick(this)"></label><button onclick="demoClear()">見本の絵に戻す</button>' : '<button onclick="backToPick()">イベントを変更</button>'}</div>`;
