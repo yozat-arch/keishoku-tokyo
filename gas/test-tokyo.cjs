@@ -134,3 +134,92 @@ for(const [n,cols,rows] of [[4,2,2],[8,4,2],[12,4,3],[18,6,3]]){
   assert.equal(pages[0].across,cols);
   assert.equal(pages[0].rows,rows);
 }
+
+// 業務用一覧と会場モニターの経路を分離する。
+assert.doesNotMatch(m,/tokyo(?:Board|Shift|Record)|dailyPick|itemWarning|期間の確認|期限切れ|期限まで|localStorage|sessionStorage|[Aa]dmin[Pp]in|[Ss]taff[Pp]in/);
+assert.match(m,/if\(!monitor\)return;/);
+assert.match(m,/location\.replace\('\.\/\?'\+q/);
+assert.doesNotMatch(text('pop.html'),/itemWarning|期限まであと|dailySave/);
+const view=vm.runInNewContext(front+`
+  render=()=>{};toast=()=>{};saveSess=()=>{};
+  const trace=[];
+  call=async(fn,...a)=>{trace.push(fn);return backend[fn](...a)};
+  const modal=v=>({querySelector:s=>s.startsWith('#dmCount')?{value:v}:s==='#dmFeedback'?{scrollIntoView(){}}:null,
+    querySelectorAll:()=>[],close(){},remove(){}});
+  async function operate(k,kind,num){
+    const d=S.daily;
+    d.dialog=modal(num);d.focusLots=[d.st.items.find(x=>x.key===k)];
+    await dailySave(0,kind);
+  }
+  ;({S,trace,dayInstant,alignDay,itemWarning,warnTag,dailyOpen,dailyRows,dailyActions,dailyOperation,dailyCheck,operate,dailyLoad,forgetDaily,dailyMenuLink,shiftStats})
+`,{...env,backend:g,window:{addEventListener(){},scrollTo(){}},localStorage:{getItem:()=>null,setItem:()=>{}}});
+const vday={date:today,today,now:today+' 10:00'};
+const vi={base:'商品',exp:today+' 10:30',stock:5,ready:true,state:'active',key:'A'};
+const time=view.dayInstant(vday.now);
+const warning=(patch={},ms=0)=>view.itemWarning({...vi,...patch},vday,time+ms);
+assert.equal(warning({},-1),null);
+assert.equal(warning().min,30);
+assert.equal(warning({},29*60000+59000).min,1);
+assert.equal(warning({},30*60000).due,true);
+assert.match(view.warnTag(warning()),/expNear.*あと30分/);
+assert.match(view.warnTag(warning({},30*60000)),/expLate.*未入力/);
+assert.equal(view.itemWarning({...vi,exp:after+' 00:10'},vday,view.dayInstant(today+' 23:40')).min,30);
+for(const bad of [{stock:0},{soldOut:{}},{remain:0},{remain:1},{exp:''},{exp:'invalid'}])assert.equal(warning(bad),null);
+const state=view.alignDay({...vday,items:[vi,{...vi,exp:today+' 10:50',key:'B'}]});
+assert.equal(view.dailyRows(state).length,1);
+assert.equal(view.dailyRows(state)[0].lots.length,2);
+assert.ok(view.dailyRows(state)[0].warn);
+const combined=view.dailyRows(view.alignDay({...vday,items:[vi,{...vi,exp:today+' 09:59',key:'C',state:'ended'}]}))[0];
+assert.ok(combined.warn.due);assert.ok(combined.nextWarn&&!combined.nextWarn.due);
+assert.equal(view.shiftStats(state).urgent.length,1);
+assert.equal(view.dailyActions(vday,vi,time).join(),'sold');
+assert.equal(view.dailyActions(vday,vi,time+1800000).join(),'close');
+assert.equal(view.dailyActions(vday,{...vi,soldOut:{}},time).join(),'undo');
+assert.equal(view.dailyActions({...vday,date:after},vi,time).length,0);
+assert.equal(view.dailyActions(vday,{...vi,exp:'',remain:0},time).length,0);
+assert.equal(view.dailyActions(vday,{...vi,ready:false},time).length,0);
+for(const v of ['','-1','2.5','6','NaN'])assert.equal(view.dailyOperation(vi,'close',v),null);
+assert.equal(view.dailyOperation(vi,'close','0').entries[0].n,0);
+assert.equal(view.dailyCheck({...state,items:[{...vi,stock:1}]},vi,'sold'),false);
+assert.doesNotMatch(view.dailyMenuLink('T1',[today],today),/href=|target=/);
+assert.match(view.dailyMenuLink('T1',[today],today,true),/monitor=1/);
+(async()=>{
+  const {S,trace}=view;
+  S.view='login';await view.dailyOpen('T1',today);assert.equal(trace.length,0);
+  S.view='main';S.session={tid:'T1',days:[today,after],staff:'検証担当',pin:admin};
+  await view.dailyOpen('T1',today);assert.equal(S.daily.st,null);assert.equal(trace.join(),'tokyoShift');
+  S.session.pin=k;await view.dailyLoad();assert.equal(S.daily.st.opsVersion,2);
+  const old=item('クリームパン',before).key;
+  await view.operate(old,'sold');
+  assert.equal(!!item('クリームパン',before).soldOut,true);
+  assert.equal(cat('クリームパン').state,'active');
+  assert.equal(DB[X.SH.LOG].at(-1)[5],'検証担当');
+  await view.operate(old,'undo');
+  assert.equal(item('クリームパン',before).soldOut,null);
+  view.forgetDaily();S.session=null;S.view='adminList';S.admin={pin:admin,list:g.adminList(admin)};
+  add(today,'入荷分A','パン','11:00',today+' 00:01');
+  await view.dailyOpen('T1',today);assert.equal(trace.includes('tokyoBoard'),true);
+  await view.operate(item('入荷分A').key,'close','2');
+  assert.equal(item('入荷分A').remain,2);assert.equal(DB[X.SH.CLOSE].at(-1)[8],'管理者');
+  await view.operate(old,'sold');assert.equal(DB[X.SH.LOG].at(-1)[5],'管理者');
+  assert.equal(cat('クリームパン').state,'active');
+  await view.operate(old,'undo');
+  S.admin.pin=k;await view.dailyLoad();assert.equal(S.daily.st,null);
+  console.log('日別メニューの認証・入荷分・担当者・期限・モニター分離を確認');
+})().catch(err=>{console.error(err);process.exitCode=1});
+
+// 公開画面と同じブラウザで購読済みのとき、通知本文にも期限や商品名を載せない。
+(async()=>{
+  const hooks={},notices=[],clients=[];
+  const self={addEventListener:(k,cb)=>{hooks[k]=cb},clients:{matchAll:async()=>clients},registration:{
+    scope:'https://example.org/app/',showNotification:(title,options)=>notices.push({title,options})}};
+  vm.runInNewContext(text('sw.js')+"\nbuild=async()=>({title:'期限切れ',body:'商品A',tag:'exp'});",{self,URL});
+  async function push(){let run;hooks.push({waitUntil:p=>{run=p}});await run;return notices.at(-1)}
+  clients.push({url:self.registration.scope+'menu.html?t=T1&monitor=1'});
+  assert.doesNotMatch(JSON.stringify(await push()),/期限|商品A/);
+  clients[0].url=self.registration.scope+'pop.html';
+  assert.equal((await push()).options.silent,true);
+  clients[0].url=self.registration.scope+'index.html';
+  assert.equal((await push()).options.tag,'exp');
+  console.log('会場画面を開いた端末のプッシュ通知を確認');
+})().catch(err=>{console.error(err);process.exitCode=1});
