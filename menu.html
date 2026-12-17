@@ -188,6 +188,7 @@ body.tv{background:#f1f5fa;overflow:hidden;--pad:clamp(14px,3vw,70px);height:100
 .product .detail{font-weight:750;color:#244363;font-size:15px}
 .product.ended .detail{color:#555f69}
 .ended .photo:after{content:"販売終了"}
+.ended.soldOut .photo:after{content:"売り切れ"}
 .enState{font-size:.83em;font-weight:600}
 .menuEn{font-size:.69em;color:#556b83;font-weight:500}
 .tv #layoutButton{color:#04599d;background:#fff;white-space:nowrap;font-size:clamp(13px,1.8vh,36px);padding:.4em .8em}
@@ -508,7 +509,7 @@ function changeDay(day,auto=false){
 function card(p){
   const price=Number(p.info.price);
   const status=p.state==='ended'&&p.detail?p.detail:p.label;
-  return `<article class="product ${p.state}" aria-label="${esc(p.base)}　${p.label}"><div class="photo">
+  return `<article class="product ${p.state}${status==='売り切れ'?' soldOut':''}" aria-label="${esc(p.base)}　${status}"><div class="photo">
     <div class="placeholder" aria-hidden="true">${icon(p.group)}<span>${p.info.img?'写真を読み込み中':'写真準備中'}</span></div>${!p.info.img&&window.TokyoMenuArt?`<img class="noPhoto" alt="写真なし" src="${window.TokyoMenuArt.placeholder}">`:''}</div>
     <div class="info"><span class="status">${status} <span class="enState">${p.state==='ended'&&!p.detail?'Ended':stateEn[p.state]}</span></span><h3 class="${Array.from(p.base).length>16?'long':''}"><span class="prodName">${esc(p.base)}</span>${translations[p.base]?`<span class="english" lang="en">${esc(translations[p.base])}</span>`:''}</h3>
     ${price>0?`<div class="detail">${icon('ticket',16)} <span class="priceWord">ドリチケ </span>${price}枚</div>`:'<div class="detail">枚数確認中</div>'}</div></article>`;
