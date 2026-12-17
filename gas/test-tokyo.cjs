@@ -111,3 +111,26 @@ vm.runInNewContext(front+`
   eq(audit.missing.length,1);eq(audit.price.length,1);eq(audit.same.length,1);
 })()`,env).then(()=>console.log(count+' 東京販売管理の検証が完了')).catch(e=>{console.error(e);process.exitCode=1});
 
+
+// 会場に入荷時刻やスマホへの導線を出さない。業務画面の受取予定は維持する。
+assert.doesNotMatch(text('menu.html'),/nextStock|codeBox|qrMenu|qrcode|normalView|Scan for menu|次の入荷予定/i);
+assert.doesNotMatch(text('pop.html'),/t\\.from\\b|から販売/);
+assert.doesNotMatch(text('index.html'),/スマホ・PC用/);
+const later=u.catalogOf({date:today,items:[{base:'A',state:'upcoming',recv:'18:00'}]},today+' 10:00')[0];
+assert.equal(later.label,'販売予定');
+assert.equal(later.detail,'');
+const scope={window:{}};
+vm.runInNewContext(text('menu-art.js'),scope);
+const art=scope.window.TokyoMenuArt;
+assert.equal(g.tokyoPlaceholder_(art.placeholder),true);
+assert.equal(art.label('梅',art.placeholder),'');
+assert.equal(art.shared('明太子','シャケ',art.placeholder),false);
+assert.equal(art.label('<img>',art.placeholder),'');
+
+const layout=vm.runInNewContext(m.slice(m.indexOf('function allProducts('),m.indexOf('function monitorMode()'))+';allProducts',{innerWidth:1280,innerHeight:720});
+for(const [n,cols,rows] of [[4,2,2],[8,4,2],[12,4,3],[18,6,3]]){
+  const pages=layout(Array.from({length:n}));
+  assert.equal(pages.length,1);
+  assert.equal(pages[0].across,cols);
+  assert.equal(pages[0].rows,rows);
+}
