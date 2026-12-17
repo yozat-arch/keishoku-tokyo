@@ -67,11 +67,12 @@ async function build() {
   const s = await idbGet('sess');
   if (!s || !s.tid || !s.pin || !s.date) return out;
 
-  const d = await api('getDayState', [s.tid, s.pin, s.date]);
+  const date=new Date(Date.now()+4*3600000).toISOString().slice(0,10);
+  const d = await api('tokyoShift', [s.tid, s.pin, date]);
   const orders = d.orders || [];
   // 完了・取消になった明細は orders から消えるので、消えただけでは見分けがつかない。
   // サーバーが直前に終わったぶんだけ closed で返してくれる
-  const closed = d.closed || [];
+  const closed = Array.isArray(d.closed)?d.closed:[];
   const alerts = d.alerts || [];   // 30分前の知らせ（賞味期限・受取）
   const seen = (await idbGet('seen')) || {};
   const next = {};
@@ -174,14 +175,14 @@ self.addEventListener('push', e => {
       });
     }
     return self.registration.showNotification(n.title, {
-      body: n.body,
+      body: n.tag==='keishoku'?'販売管理を開いて状況を確認してください。':n.body,
       icon: 'assets/icon-192.png',
       badge: 'assets/icon-192.png',
       tag: n.tag,
       renotify: true,              // 同じ tag でももう一度鳴らす
       vibrate: [200, 100, 200],
       requireInteraction: true,    // 触るまで消さない（対応漏れを防ぐ）
-      data: { url: './index.html?tab=order' },
+      data: { url: './index.html?tab='+(n.tag==='recv'?'recv':'close') },
     });
   })());
 });
@@ -195,8 +196,8 @@ self.addEventListener('notificationclick', e => {
     if(list.some(venueClient))return;
     // すでに開いているタブがあれば、注文タブに切り替えてから前に出す
     for (const c of list) {
-      if (c.url.indexOf(self.registration.scope) === 0) {
-        c.postMessage({ type: 'open-order' });
+      if (c.url.indexOf(self.registration.scope) === 0 && /\/(index\.html)?$/.test(new URL(c.url).pathname)) {
+        c.postMessage({ type: 'open-shift', tab: url.endsWith('=recv')?'recv':'close' });
         if ('focus' in c) return c.focus();
       }
     }
