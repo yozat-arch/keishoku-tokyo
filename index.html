@@ -327,6 +327,7 @@ body:has(.dmDialog[open]){overflow:hidden}
 .sales .dmCard .opsItemBody{width:100%;gap:5px}
 .sales .dmCard .opsItemBody strong{line-height:1.38;letter-spacing:.01em}
 .sales .dmCard.ended .opsPhoto{opacity:.78}
+.sales .dmCard:disabled{opacity:1;cursor:default;border-color:#d9e2eb}
 .sales .dmPrice{font-variant-numeric:tabular-nums}
 .saleNav{display:grid;grid-template-columns:repeat(4,1fr);background:white;position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,740px);padding:6px 9px calc(7px + env(safe-area-inset-bottom));z-index:6;border:1px solid #d9e2eb;border-bottom:none;box-shadow:0 -4px 20px #1024350a;border-radius:18px 18px 0 0;gap:4px}
 .saleNav button{position:relative;display:grid;justify-items:center;gap:4px;padding:7px 0 5px;min-height:54px;background:white;font-size:12px;color:#556982}
@@ -2783,6 +2784,13 @@ function dailyRows(st){
     if(r.warn?.due)r.nextWarn=firstWarning(r.lots.filter(i=>dayInstant(i.exp)>now),st,now);
     r.label=r.lots.every(i=>i.soldOut)?'売り切れ':opsLabels[r.state];
   }
+  // 全日掲示の商品は、実際の入荷分がある時だけ操作できる。
+  for(const c of st.showcase||[]){
+    const row=map.get(c.base)||{base:c.base,group:category(c),lots:[]};
+    row.state=c.state;
+    row.label=c.sold?'売り切れ':opsLabels[c.state];
+    map.set(c.base,row);
+  }
   return [...map.values()].sort((a,b)=>priority.indexOf(a.state)-priority.indexOf(b.state));
 }
 // 販売管理。スタッフの営業日と管理者の営業日を同じ商品一覧・集計・操作で表示する。
@@ -2961,7 +2969,7 @@ function renderSales(){
     ${!st?`<div class="empty">${error?'更新して再度お試しください':'販売状況を確認しています…'}</div>${admin?'<button class="btn-sub" onclick="salesExit()">イベント設定へ</button>':''}`:
       salesPanel(d)+(locked?'':salesNav(d,stats))}</section>`;
   if(!st)return;
-  if(tab==='record'){shiftPhotos(st.items);salesPrices(d)}
+  if(tab==='record'){shiftPhotos(d.rows);salesPrices(d)}
   if(admin||future)return;
   if(tab==='bulk'&&S.sel.size)showBar(lateHtml()+`<div class="opsRow"><button onclick="clearBatch();render()">解除</button><button class="btn-danger" ${S.busy?'disabled':''} onclick="shiftSold()">売り切れを記録（${S.sel.size}件）</button></div>`);
   if(tab==='close'&&st.items.some(i=>i.exp&&i.stock>0&&!i.soldOut&&(i.remain!=null||dayInstant(i.exp)<=shiftNow(st))))showBar(`<button class="btn" ${S.busy?'disabled':''} onclick="shiftClose()">期限切れ数を送信</button>`);
@@ -2984,13 +2992,14 @@ function dailyPending(d,i){
 function dailyCard(d,r,index){
   const src=shiftImages.get(r.base);
   const open=r.lots.filter(i=>i.stock>0&&!i.soldOut&&i.remain==null&&i.exp).map(i=>i.exp).sort()[0];
-  return `<button type="button" class="opsItem dmCard ${r.state} ${warnClass(r.warn)}" aria-haspopup="dialog" onclick="dailyPick(${index})">
+  const action=r.lots.length?`aria-haspopup="dialog" onclick="dailyPick(${index})"`:'disabled';
+  return `<button type="button" class="opsItem dmCard ${r.state} ${warnClass(r.warn)}" ${action}>
     <strong class="itemName">${esc(r.base)}</strong><span class="opsPhoto" data-shift-photo="${esc(r.base)}">${shiftImages.has(r.base)?productPhoto(r.base,src):'写真を読み込み中'}</span>
     <span class="opsItemBody"><span class="opsPill">${esc(r.label)}</span>
     ${warnTag(r.warn)}${warnTag(r.nextWarn)}
     ${!r.warn&&open?`<small>期限 ${esc(fmtExp(open))}</small>`:''}
     ${r.lots.some(i=>dailyPending(d,i))?'<small>未送信あり</small>':''}
-    <span class="dmPrice"><span data-sale-price="${esc(r.base)}">${esc(priceText(d,r.base))}</span>${r.lots.length>1?' ・ 入荷'+r.lots.length+'回':''} <b aria-hidden="true">›</b></span></span></button>`;
+    <span class="dmPrice"><span data-sale-price="${esc(r.base)}">${esc(priceText(d,r.base))}</span>${r.lots.length>1?' ・ 入荷'+r.lots.length+'回':''}${r.lots.length?' <b aria-hidden="true">›</b>':''}</span></span></button>`;
 }
 function dailyActions(st,it,now=shiftNow(st)){
   if(st.date>st.today||it.remain!=null||!it.stock)return [];
@@ -3020,7 +3029,7 @@ function dailyLot(d,it,i){
 }
 function dailyPick(n){
   const d=S.daily;if(!currentDaily(d)||d.dialog||!d.st)return;
-  const r=d.rows[n];if(!r)return;
+  const r=d.rows[n];if(!r?.lots.length)return;
   if(S.busy||d.board?.busy)return;
   if(d.admin){d.board.seq++;d.board.loading=false}else{fetchNumber++;S.loading=false}
   const win=d.dialog=document.createElement('dialog');
