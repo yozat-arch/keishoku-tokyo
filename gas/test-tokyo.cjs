@@ -28,9 +28,7 @@ const rec=(store,recv,value=true)=>({kind:'receive',store,recv,value});
 const pub=(date=today)=>g.getPopState('T1',date);
 const item=(n,origin=today,date=today)=>shift(date).items.find(it=>it.original===n&&it.origin===origin);
 const m=text('menu.html').split('<script>')[1];
-const sharedArt={window:{}};
-vm.runInNewContext(text('menu-art.js'),sharedArt);
-const u=vm.runInNewContext(m.split('// 描画と更新')[0]+m.slice(m.indexOf('function screenPages'),m.indexOf('const translations'))+';({catalogOf,businessDay,rangeOf,receipt})',sharedArt);
+const u=vm.runInNewContext(m.split('// 描画と更新')[0]+m.slice(m.indexOf('function screenPages'),m.indexOf('const translations'))+';({catalogOf,businessDay,rangeOf,receipt,screenPages})');
 const cats=()=>{const p=pub();return u.catalogOf(p,p.now)};
 const cat=n=>cats().find(it=>it.base===n);
 eq(pub(after).items[0].state,'upcoming');
@@ -155,7 +153,7 @@ const view=vm.runInNewContext(front+`
     await dailySave(0,kind);
   }
   ;({S,trace,dayInstant,alignDay,itemWarning,warnTag,boardOpen,salesContext,salesMatch,salesStats,salesCatalog,salesHistory,salesSettings,salesPanel,salesFilter,salesNav,dailyRows,dailyActions,dailyOperation,dailyCheck,operate,dailyRead,refreshBoard,loadDay,recordAsAdmin,forgetDaily,dailyMenuLink,shiftStats})
-`,{...env,backend:g,window:{...sharedArt.window,addEventListener(){},scrollTo(){}},localStorage:{getItem:()=>null,setItem:()=>{}}});
+`,{...env,backend:g,window:{...scope.window,addEventListener(){},scrollTo(){}},localStorage:{getItem:()=>null,setItem:()=>{}}});
 const vday={date:today,today,now:today+' 10:00'};
 const vi={base:'商品',exp:today+' 10:30',stock:5,ready:true,state:'active',key:'A'};
 const time=view.dayInstant(vday.now);
@@ -443,38 +441,63 @@ assert.match(view.dailyMenuLink('T1',[today],today,true),/monitor=1/);
     assert.equal(staff(d).length,2);
     assert.ok(staff(d).every(r=>r.flavors.length===6));
     assert.ok(items.every(i=>i.untracked&&i.stock===''));
-    assert.equal(menu(d).length,2);
-    assert.ok(menu(d).every(r=>r.flavors.length===6));
-    assert.equal(menu(d)[0].info.price,1);assert.equal(menu(d)[1].info.price,2);
+    assert.equal(menu(d).length,6);
+    assert.ok(menu(d).every(r=>r.sizes.length===2));
+    assert.equal(menu(d).map(p=>p.flavor).join(),options.join());
+    assert.ok(menu(d).every(r=>r.sizes[0].info.price===1&&r.sizes[1].info.price===2));
     assert.ok(menu(d).every(r=>r.state===(d===today?'active':d<today?'ended':'upcoming')));
+  }
+  const card=vm.runInNewContext(m.slice(m.indexOf('function popcornCard('),m.indexOf('function card('))+';popcornCard',{esc:String,icon:()=>''});
+  for(const [w,h] of [[1280,720],[1920,1080],[720,1280],[390,844]]){
+    const pages=u.screenPages(menu(today),w,h);
+    assert.equal(pages.length,1);
+    assert.equal(pages[0].entries.length,6);
+    assert.equal(pages[0].across,w>h?3:2);
   }
   const first=state(today).items.find(i=>i.base===names[0]);
   assert.equal(view.dailyActions(state(today),first).join(),'sold');
   record({kind:'sold',entries:[{key:first.key}]});
   for(const d of days.filter(d=>d>=today)){
     assert.equal(staff(d).flatMap(r=>r.flavors).find(r=>r.base===names[0]).label,'売り切れ');
-    assert.equal(menu(d).flatMap(r=>r.flavors).find(r=>r.base===names[0]).detail,'売り切れ');
-    assert.equal(menu(d).flatMap(r=>r.flavors).filter(r=>r.detail==='売り切れ').length,1);
+    assert.equal(menu(d).flatMap(r=>r.sizes).find(r=>r.base===names[0]).detail,'売り切れ');
+    assert.equal(menu(d).flatMap(r=>r.sizes).filter(r=>r.detail==='売り切れ').length,1);
     assert.equal(menu(d).filter(r=>r.detail==='売り切れ').length,0);
   }
-  assert.equal(menu(today).flatMap(r=>r.flavors).find(r=>r.base===names[6]).state,'active');
+  assert.equal(menu(today).flatMap(r=>r.sizes).find(r=>r.base===names[6]).state,'active');
+  const one=menu(today)[0];
+  assert.equal(one.state,'active');
+  assert.equal((card(one).match(/data-pop-photo/g)||[]).length,1);
+  assert.equal((card(one).match(/ gone/g)||[]).length,1);
+  assert.match(card(one),/小 30g 1枚 売り切れ/);assert.match(card(one),/大 70g 2枚 販売中/);
+  const other=state(today).items.find(i=>i.base===names[6]);
+  record({kind:'sold',entries:[{key:other.key}]});
+  assert.equal(menu(today)[0].state,'ended');
+  assert.equal(menu(after)[0].detail,'売り切れ');
+  assert.equal((card(menu(today)[0]).match(/ gone/g)||[]).length,2);
   record({kind:'undo',key:first.key});
-  assert.equal(menu(today).flatMap(r=>r.flavors).find(r=>r.base===names[0]).state,'active');
+  assert.match(card(menu(today)[0]),/大 70g 2枚 売り切れ/);
+  record({kind:'undo',key:other.key});
+  assert.equal(menu(today).flatMap(r=>r.sizes).find(r=>r.base===names[0]).state,'active');
   assert.equal(db[s.SH.STOCK].filter(r=>r[6]===store).length,names.length);
-  const pair=menu(today);
-  const pages=layout([...Array.from({length:17},()=>({})),...pair,{}]);
-  assert.ok(pages.some(page=>pair.every(row=>page.entries.includes(row))));
+  const group=menu(today);
+  const pages=layout([...Array.from({length:17},()=>({})),{},...group]);
+  assert.ok(pages.some(page=>group.every(row=>page.entries.includes(row))));
   assert.ok(art.shared(names[0],names[6],'共通'));
   assert.ok(!art.shared(names[0],names[7],'別の味'));
   record({kind:'sold',entries:state(today).items.filter(i=>names.slice(0,6).includes(i.base)).map(i=>({key:i.key}))});
   for(const d of days.filter(d=>d>=today)){
     const all=menu(d);
-    assert.equal(all.filter(r=>r.detail==='売り切れ'&&r.base==='ポップコーン 小 30g').length,1);
+    assert.ok(all.every(r=>r.sizes[0].detail==='売り切れ'&&!r.sizes[1].detail));
     assert.equal(staff(d).filter(r=>r.label==='売り切れ').length,1);
-    assert.equal(all.find(r=>r.base==='ポップコーン 大 70g').state,d===today?'active':'upcoming');
+    assert.ok(all.every(r=>r.state===(d===today?'active':'upcoming')));
   }
   db[s.SH.STOCK].find(r=>r[4]===names[6])[5]=0;
   assert.equal(state(today).items.some(i=>i.base===names[6]),false);
-  assert.equal(menu(today).flatMap(r=>r.flavors).find(r=>r.base===names[6]).state,'ended');
+  assert.equal(menu(today).flatMap(r=>r.sizes).find(r=>r.base===names[6]).state,'ended');
+  const single=u.catalogOf({date:today,items:[{base:names[6],state:'active',store}],info:{[names[6]]:{price:2,img:true}}},today+' 10:00')[0];
+  assert.equal(single.photo,names[6]);
+  assert.equal(single.sizes.length,1);
+  assert.doesNotMatch(card(single),/小 30g/);
+  console.log('モニターの6味・サイズ別表示・片方と両方の完売・取消を確認');
   console.log('ポップコーンの初回搬入・全11日掲示・売り切れ・取消・他サイズの独立性を確認');
 }
