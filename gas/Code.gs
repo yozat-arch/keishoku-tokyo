@@ -392,11 +392,13 @@ function adminSave(pin, f) {
       const names = new Set();
       items.forEach(function (i, k) {
         const n = str_(i.name);
-        const s = Number(i.stock);
+        // 期限なしのポップコーンだけは数量を数えず、売り切れを記録できる。0個とは区別する。
+        const noCount = !str_(i.stock) && !str_(i.exp) && tokyoPopcorn_(popBase_(n), str_(i.store));
+        const s = noCount ? '' : Number(i.stock);
         if (!n) throw new Error(date + ' に品目名が空の行があります');
         if (names.has(n)) throw new Error(date + ' の「' + n + '」が重複しています');
         names.add(n);
-        if (str_(i.stock) === '' || !Number.isInteger(s) || s < 0) throw new Error(date + ' の「' + n + '」の在庫数が正しくありません');
+        if (!noCount && (str_(i.stock) === '' || !Number.isInteger(s) || s < 0)) throw new Error(date + ' の「' + n + '」の在庫数が正しくありません');
         const recv = str_(i.recv);
         if (recv && !hm2_(recv)) throw new Error(date + ' の「' + n + '」の受取時間が正しくありません');
         const exp = str_(i.exp).replace('T', ' ');
@@ -1444,7 +1446,8 @@ function config_(tid) {
   rows_(SH.STOCK).forEach(function (r) {
     if (str_(r[0]) !== tid) return;
     const d = ds_(r[2]);
-    (map[d] = map[d] || []).push({ name: str_(r[4]), stock: Number(r[5]) || 0, order: Number(r[3]) || 0,
+    (map[d] = map[d] || []).push({ name: str_(r[4]),
+      stock: !str_(r[5]) && !r[8] && tokyoPopcorn_(popBase_(r[4]),str_(r[6])) ? '' : Number(r[5]) || 0, order: Number(r[3]) || 0,
       store: str_(r[6]), recv: r[7] instanceof Date ? hm_(r[7]) : str_(r[7]), exp: r[8] instanceof Date ? Utilities.formatDate(r[8], TZ, 'yyyy-MM-dd HH:mm') : str_(r[8]),
       method: str_(r[9]), addr: str_(r[10]), tel: str_(r[11]), pay: str_(r[12]), amt: str_(r[13]) });
   });
@@ -2474,11 +2477,14 @@ function tokyoKey_(day,name){return JSON.stringify([day,name])}
 function tokyoJelly_(base,store){
   return /ゼリー|ウ[ィイ]ダーイン/i.test((base+store).normalize('NFKC'));
 }
+function tokyoPopcorn_(base,store){
+  return store==='myEureka'&&/^ポップコーン (小 30g|大 70g) (サワークリーム|キャラメル|チーズ|BBQ|トマト|ココアモルト)$/.test(base);
+}
 function tokyoMode_(it){
   const n=popBase_(it.name).normalize('NFKC');
   const jelly=tokyoJelly_(n,it.store);
   const baked=/yatsudoki|ヤツドキ/i.test(n+it.store)&&/バウム|バーム|フィナンシェ|どら焼|どらやき|焼き?菓子|マドレーヌ|クッキー|サブレ|ガレット|パウンド|ラスク/.test(n);
-  return jelly||baked?'event':'day';
+  return jelly||baked||tokyoPopcorn_(n,it.store)?'event':'day';
 }
 function tokyoData_(t){
   const id=t.id, cfg=config_(id), days=Object.keys(cfg).sort();
@@ -2515,14 +2521,14 @@ function tokyoData_(t){
   return {cfg,days,ops,counts,sold,received,closed,history};
 }
 function tokyoBiz_(d){return Utilities.formatDate(new Date(d.getTime()-18000000),TZ,'yyyy-MM-dd')}
-// ゼリーとYATSUDOKIの4品をイベント中ずっと掲示する。実在する入荷分から表示だけを補い、
+// ゼリー、ポップコーン、YATSUDOKIの4品をイベント中ずっと掲示する。実在する入荷分から表示だけを補い、
 // 受取・売り切れ・期限・集計の対象となる items には架空の在庫を足さない。
 function tokyoShowcase_(m,date,today,now,items){
   const byName=new Map();
   for(const origin of m.days){
     for(const it of m.cfg[origin]){
       const base=popBase_(it.name);
-      if(!tokyoJelly_(base,it.store)){
+      if(!tokyoJelly_(base,it.store)&&!tokyoPopcorn_(base,it.store)){
         if(!/^(YATSUDOKI|ヤツドキ)$/i.test(it.store))continue;
         const name=base.normalize('NFKC').replace(/\s/g,'').replace(/^(YATSUDOKI|ヤツドキ)/i,'');
         if(!/^(バターバウム(プレーン|ショコラ)|フィナンシェ|バターどら焼き)$/.test(name))continue;
@@ -2535,7 +2541,7 @@ function tokyoShowcase_(m,date,today,now,items){
       const out=m.sold[key];
       card.received=true;
       card.sold=!!out&&out.day<=date;
-      if(!card.sold&&!m.closed[key]&&it.stock>0&&(!it.exp||it.exp>(date>today?date+' 05:00':now)))card.available=true;
+      if(!card.sold&&!m.closed[key]&&(it.stock>0||it.stock==='')&&(!it.exp||it.exp>(date>today?date+' 05:00':now)))card.available=true;
     }
   }
   const result=[];
@@ -2562,18 +2568,18 @@ function tokyoView_(t,date,db){
       const got=m.received[tokyoKey_(origin,batch)],out=m.sold[key],finish=m.closed[key];
       const counts=m.counts[key]||{},prior=Object.keys(counts).filter(d=>d<date).sort().pop();
       const limit=prior?counts[prior]:it.stock;
-      const qty=counts[date]==null?limit:counts[date];
-      if(carry&&(mode==='day'||!got||!limit||(out&&out.day<date)||finish&&finish.at<start||
+      const qty=counts[date]==null?limit:counts[date],untracked=qty==='';
+      if(carry&&(mode==='day'||!got||limit===0||(out&&out.day<date)||finish&&finish.at<start||
           it.exp&&it.exp<=start||date>today))continue;
       if(!carry&&got)received[batch]=got;
       const due=!!it.exp&&it.exp<=now;
       const actual=it.recv?recvAt_(origin,it.recv):'';
-      const ended=!qty||!!out||!!finish||due||date<today;
+      const ended=qty===0||!!out||!!finish||due||date<today;
       let state=ended?'ended':date>today?'upcoming':!got?(actual>now?'upcoming':'waiting'):
         'active';
       if(finish&&(!closed||closed.at<finish.at))closed=finish;
       items.push(Object.assign({},it,{name:carry?it.name+'（繰越 '+origin+'）':it.name,
-        original:it.name,origin,key,base,mode,carry,limit,stock:qty,initial:it.stock,checked:counts[date]!=null,
+        original:it.name,origin,key,base,mode,carry,limit,untracked,stock:qty,initial:it.stock,checked:counts[date]!=null,
         state,ready:!!got,soldOut:out||null,remain:finish?finish.n:null}));
     }
   }
@@ -2683,7 +2689,7 @@ function tokyoRecord(tid,pin,date,actor,id,op){
         }else if(!it.soldOut){
           if(!it.ready)throw Error('先に受取または販売開始を記録してください');
           if(it.exp&&it.exp<=st.now&&(!op.time||recvAt_(date,op.time)>=it.exp))throw Error('期限が過ぎました。期限切れ数を確認してください');
-          if(!it.stock||it.remain!=null)throw Error('販売可能な残数を確認してください');
+          if((!it.stock&&!it.untracked)||it.remain!=null)throw Error('販売可能な残数を確認してください');
         }
         if(!lots.has(it.origin))lots.set(it.origin,[]);
         lots.get(it.origin).push(kind==='close'?{item:it.original,remain:entry.n}:it.original);
