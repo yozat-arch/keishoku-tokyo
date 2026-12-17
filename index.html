@@ -247,6 +247,7 @@ textarea{margin-top:10px;font-size:14px;resize:vertical}
 @media(min-width:860px){.wrap:has(.ops){max-width:1100px}.opsGrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
 
+.popimg{position:relative}.opsPhoto:has(.flavor) img,.opsPhoto img.noPhoto{object-fit:contain;background:#fff}
 </style>
 </head>
 <body>
@@ -254,6 +255,7 @@ textarea{margin-top:10px;font-size:14px;resize:vertical}
 <div class="bar hidden" id="bar"><div class="in" id="barIn"></div></div>
 <div id="toast"></div>
 <div id="alerts"></div>
+<script src="menu-art.js"></script>
 <script>
 /* ===== 共通 ===== */
 const LS = {
@@ -1462,7 +1464,7 @@ function renderAdminList() {
   const list = S.admin.list;
   app.innerHTML = `<div class="header"><h1>イベント設定</h1><button class="link" onclick="backToLogin()">終了</button></div>
     <button class="btn" style="margin-bottom:10px" onclick="snackOpen()">スプレッドシートから新規作成</button><button class="btn" onclick="editT(-1)">＋ 新しいイベントを作成</button><div style="margin-top:12px">` +
-    '<div class="small" style="margin-top:8px">「表示」にすると、お客様用メニューとスタッフのログイン画面に公開されます。終わったイベントや準備中のイベントは「非表示」にしてください。</div>' +
+    '<div class="small" style="margin-top:8px">「表示」にすると、会場モニターとスタッフの画面に反映されます。終わったイベントや準備中のイベントは「非表示」にしてください。</div>' +
     (list.length ? list.map((t, i) => `<div class="card ${t.active ? '' : 'hiddenT'}"><div class="trow"><div style="font-weight:700">${esc(t.name)}</div>
       <label class="sw"><input type="checkbox" ${t.active ? 'checked' : ''} onchange="setActive(${i}, this.checked)"><span>${t.active ? '表示' : '非表示'}</span></label></div>
       <div class="small">スタッフPIN ${esc(t.staffPin)}</div>
@@ -1534,19 +1536,19 @@ function renderAdminPop() {
     <div class="popurl"><input readonly value="${esc(popUrl(mode))}" onfocus="this.select()"><button class="btn-sub" onclick="copyText('${esc(popUrl(mode))}')">コピー</button><a class="btn-sub" href="${esc(popUrl(mode))}" target="_blank" rel="noopener">開く</a></div>`;
   app.innerHTML = `<div class="header"><h1>POP設定</h1><button class="link" onclick="S.view='adminList';render()">戻る</button></div>
     <div class="card"><div style="font-weight:700">${esc(p.name)}　日別メニュー</div>
-    ${p.active?`<p class="small">お客様がログインなしで閲覧できます。モニターは全品一覧で開きます。カテゴリごとの自動切替も選べます。どちらも販売状況を30秒ごとに更新します。</p>${share(true,'会場のモニター用')}${share(false,'スマホ・PC用')}`:'<p class="small">イベントを「表示」にすると日別メニューを公開できます。</p>'}</div>
+    ${p.active?`<p class="small">「日別メニュー」はスタッフの確認用です。会場では「モニター表示」を開いてください。URLを知っている方はログインなしで閲覧できるので、プレイヤーへの配布は控えてください。</p>${share(true,'会場のモニター用')}`:'<p class="small">イベントを「表示」にすると日別メニューを公開できます。</p>'}</div>
     ${p.list?auditHtml(p.list,true)+photoSuggestions(p):''}
     <div class="card"><div style="font-weight:700">従来のデジタルPOP</div>
     <div class="small" style="margin-top:4px">会場のモニターでPOPのURLを開くと、在庫のある軽食は写真付き、在庫切れはモノクロで「SOLD OUT」と表示します。30秒ごとに自動更新します。表示の切り替えは画面右下（マウスを乗せると表示）からもできます。</div>
     <div class="small" style="margin-top:10px">モニターの向き</div>
     <div class="seg">${[['h', '横'], ['v', '縦'], ['v2', '縦（上下逆）']].map(([o, l]) => `<button class="${p.orient === o ? 'on' : ''}" onclick="popOrient('${o}')">${l}</button>`).join('')}</div>
     <div class="small" style="margin-top:4px">縦置きのテレビが映像を回転できず横長のまま映す場合も、「縦」で画面を90°回して表示します。上下が逆になるときは「縦（上下逆）」を選びます。</div>
-    ${urlRow('販売中の品目のみ（受取済み・賞味期限内）', 'now')}${urlRow('当日の全品目（受取前は「○:○○から販売」）', 'all')}</div>
+    ${urlRow('販売中の品目のみ（受取済み・賞味期限内）', 'now')}${urlRow('当日の全品目（受取前は「準備中」）', 'all')}</div>
     <div class="card"><div style="font-weight:700">写真とドリチケ枚数</div>
     <div class="small" style="margin-top:4px">品目名ごとに登録します。同じ品目名なら、他のイベントでもそのまま使われます。写真は自動で縮小して保存します。POPには「ドリチケ◯枚」と表示します。</div>
     ${p.list && p.list.length ? bulkHtml() : ''}
     ${p.list == null ? '<div class="empty">読み込み中…</div>' : p.list.length ? p.list.map((it, k) => `<div class="poprow">
-      <div class="popimg">${it.img ? `<img src="${it.img}" alt="">` : '<span>写真なし</span>'}</div>
+      <div class="popimg">${productPhoto(it.name,it.img)}</div>
       <div class="popbody"><div style="font-weight:700">${esc(it.name)}</div>
         <div class="popctl"><span>ドリチケ</span><input id="pp${k}" inputmode="numeric" value="${esc(it.edit??it.price)}" placeholder="枚数"><span>枚</span><button class="btn-sub" ${p.busy ? 'disabled' : ''} onclick="popSavePrice(${k})">保存</button></div>
         <div class="popctl"><label class="btn-sub filebtn">${it.img ? '写真を変更' : '写真を選ぶ'}<input type="file" accept="image/*" onchange="popPhoto(${k}, this)"></label>${it.img ? `<button class="btn-sub" ${p.busy ? 'disabled' : ''} onclick="popDelPhoto(${k})">写真を削除</button>` : ''}</div>
@@ -2117,6 +2119,11 @@ async function updateShift(op,title){
   try{await flush()}finally{S.busy=false;if(!navigator.onLine)toast('未送信です。通信回復後に送信します。');render()}
   return true;
 }
+function productPhoto(name,src){
+  const art=window.TokyoMenuArt;
+  if(src)return `<img alt="" src="${src}">${art?.label(name,src)||''}`;
+  return art?`<img class="noPhoto" src="${art.placeholder}" alt="写真なし">`:'写真準備中';
+}
 function shiftPhotos(items){
   const names=[...new Set(items.map(i=>i.base))].filter(n=>!shiftImages.has(n)&&!imageRequests.has(n));
   if(!names.length)return;
@@ -2124,7 +2131,7 @@ function shiftPhotos(items){
   batch.forEach(n=>imageRequests.add(n));
   call('getPopImages',batch).then(r=>{
     for(const name of batch)shiftImages.set(name,safeImage(r[name])?r[name]:'');
-    document.querySelectorAll('[data-shift-photo]').forEach(el=>{const src=shiftImages.get(el.dataset.shiftPhoto);if(src)el.innerHTML=`<img alt="" src="${src}">`});
+    document.querySelectorAll('[data-shift-photo]').forEach(el=>{const src=shiftImages.get(el.dataset.shiftPhoto);if(shiftImages.has(el.dataset.shiftPhoto))el.innerHTML=productPhoto(el.dataset.shiftPhoto,src)});
     if(names.length>100)shiftPhotos(items);
   }).catch(()=>{}).finally(()=>batch.forEach(n=>imageRequests.delete(n)));
 }
@@ -2173,7 +2180,7 @@ function shiftMain(){
   let h=title+dayButtons(s.days,st.date,'dayClick')+actions+jobsHtml()+
     (warned?`<div class="opsWarn">${future?'未来の予定です。記録は営業日当日にできます。':'過去の営業日です。記録前に日付を確認してください。'}</div>`:'')+
     statsHtml(stats)+(tab==='record'?todoHtml(stats):'')+
-    `<div class="opsLinks">${dailyMenuLink(s.tid,s.days,S.date)}<span class="small">商品ごとの販売状況</span></div>`+
+    `<div class="opsLinks">${dailyMenuLink(s.tid,s.days,S.date)}<span class="small">スタッフ確認用</span></div>`+
     `<nav class="opsTabs">${tabs.map(([k,l,n])=>`<button aria-pressed="${tab===k}" onclick="pickTab('${k}')">${l}${n?` <b>${n}</b>`:''}</button>`).join('')}</nav>`;
   let content=tab==='record'?shiftSales(st):tab==='recv'?recvHtml():tab==='carry'?carryHtml(st):closeHtml();
   const pending=st.items.filter(it=>S.sel.has(it.key));
@@ -2197,7 +2204,7 @@ function shiftSales(st){
     const wait=pending.some(j=>j.op?.key===it.key||j.op?.entries?.some(v=>v.key===it.key));
     const detail=it.carry?shiftDate(it.origin)+' 繰越':it.recv?it.recv+' 受取':'事前搬入';
     const buttons=wait?'未送信':it.soldOut&&it.remain!=null?'期限入力済み':it.soldOut?`<button onclick="undoItem(${i})">売切取消</button>`:it.state==='carry'?'<button onclick="pickTab(\'carry\')">残数を確認</button>':live?`<button class="lowBtn" onclick="lowItem(${i})">${it.low?'通常に戻す':'残りわずか'}</button><button class="outBtn" aria-pressed="${sel}" onclick="selectItem(${i})">${sel?'✓ 選択中':'売り切れ'}</button>`:it.state!=='ended'?`<button onclick="pickTab('recv')">${it.recv?'受取を確認':'販売開始へ'}</button>`:'';
-    return `<article class="opsItem ${it.state} ${sel?'marked':''}"><div class="opsPhoto" data-shift-photo="${esc(it.base)}">${src?`<img alt="" src="${src}">`:'写真準備中'}</div>
+    return `<article class="opsItem ${it.state} ${sel?'marked':''}"><div class="opsPhoto" data-shift-photo="${esc(it.base)}">${shiftImages.has(it.base)?productPhoto(it.base,src):'写真を読み込み中'}</div>
       <div class="opsItemBody"><span class="opsPill">${it.soldOut?'売り切れ':shiftLabel(it)}</span>
       <strong>${esc(it.base)}</strong><small>${esc(detail)}　${esc(it.store)}</small>
       <small>${it.soldOut?esc(it.soldOut.time+' '+it.soldOut.by):it.carry?(it.checked?'確認数 '+it.stock+'個':'繰越数未確認'):'入荷予定数 '+it.stock+'個'}</small>
@@ -2272,18 +2279,21 @@ function checkPhotoList(list){
   for(const [i,p] of list.entries()){
     if(!(Number(p.price)>0))price.push(i);
     if(!safeImage(p.img))missing.push(i);
-    else if(seen.has(p.img))same.push([seen.get(p.img),i]);else seen.set(p.img,i);
+    else if(seen.has(p.img)){
+      const j=seen.get(p.img);
+      if(!window.TokyoMenuArt?.shared(list[j].name,p.name,p.img))same.push([j,i]);
+    }else seen.set(p.img,i);
   }
   return {missing,price,same};
 }
 function checkText(list){
   const a=checkPhotoList(list);
-  return '写真不足 '+a.missing.length+'品　枚数未設定 '+a.price.length+'品　同一写真 '+a.same.length+'組';
+  return '代替画像 '+a.missing.length+'品　枚数未設定 '+a.price.length+'品　同一写真 '+a.same.length+'組';
 }
 function auditHtml(list,links){
   const a=checkPhotoList(list),tag=i=>links?`<button class="auditLink" onclick="goPhoto(${i})">${esc(list[i].name)} ↘</button>`:esc(list[i].name);
   const line=(label,arr)=>arr.length?`<div class="auditLine"><b>${label}　${arr.length}品</b><div>${arr.map(tag).join('、')}</div></div>`:'';
-  return `<div class="opsAudit"><h2>公開前チェック <small>全${list.length}品</small></h2><p>${esc(checkText(list))}</p>${line('写真を確認',a.missing)}${line('ドリチケ枚数を確認',a.price)}
+  return `<div class="opsAudit"><h2>公開前チェック <small>全${list.length}品</small></h2><p>${esc(checkText(list))}</p>${line('写真なし用の画像を使用',a.missing)}${line('ドリチケ枚数を確認',a.price)}
   ${a.same.map(([i,j])=>`<div class="auditLine">同一画像　${tag(i)} ／ ${tag(j)}</div>`).join('')}
   ${links&&a.missing.length?`<button class="btn-sub" onclick="recheckPhotos()" ${S.pop.busy?'disabled':''}>不足写真だけ再検索</button>`:''}</div>`;
 }
@@ -2324,7 +2334,7 @@ async function acceptPhoto(k){
 function importAudit(d){
   const products=d.resolved.catalog,list=products.map(p=>({...p,img:d.checked[p.id]?d.picks[p.id]?.img:'',known:d.plan.products.find(a=>a.id===p.id)}));
   const missing=list.filter(p=>!p.known?.hasPhoto&&!p.img),noPrice=list.filter(p=>!p.known?.hasPrice&&!(Number(p.price)>0));
-  const same=list.filter((p,i)=>p.img&&list.slice(0,i).some(v=>v.img===p.img));
+  const same=list.filter((p,i)=>p.img&&list.slice(0,i).some(v=>v.img===p.img&&!window.TokyoMenuArt?.shared(v.name,p.name,p.img)));
   const msg=[['写真未設定',missing],['ドリチケ枚数未設定',noPrice],['同じ画像を選択',same]].filter(v=>v[1].length).map(([t,r])=>t+' '+r.map(p=>p.name).join('、')).join('\n');
   return msg;
 }
