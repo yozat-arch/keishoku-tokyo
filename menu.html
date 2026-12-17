@@ -268,21 +268,14 @@ body.tv{background:#f1f5fa;overflow:hidden;--pad:clamp(14px,3vw,70px);height:100
 <header><div class="shell">
   <div class="top">
     <div class="title"><img class="badge-logo" src="assets/icon-192.png" alt="JOPT">
-      <div><div class="brand" id="eventName">東京</div><h1>日別メニュー</h1></div>
+      <div><div class="brand" id="eventName">東京</div><h1>軽食メニュー</h1></div>
     </div>
     <div id="tvDate" hidden></div>
     <div class="update"><button class="refresh" id="refresh" type="button">更新</button><span id="sync" role="status"></span></div>
   </div>
-  <div id="calendar" hidden>
-    <div class="date-title"><strong id="dateLabel"></strong><div class="row"><a id="monitor" class="monitor-link">モニター表示</a><button id="today" type="button">今日</button><input id="chooseDate" aria-label="表示する日付" type="date"></div></div>
-    <div class="date-strip"><button class="step" id="prev" aria-label="前の日" type="button"></button><div id="days" role="group" aria-label="販売日"></div><button class="step" id="next" aria-label="次の日" type="button"></button></div>
-  </div>
 </div></header>
-<div class="filters" hidden id="filters"><div class="shell"><nav id="tags" class="tags" aria-label="カテゴリ"></nav></div></div>
 <main class="shell">
   <div id="notice" role="alert" hidden></div>
-  <div class="list-heading" id="summary" hidden><div class="numbers" id="numbers" aria-live="polite"></div>
-    <label class="toggle" id="toggle"><input type="checkbox" id="only">販売中のみ</label></div>
   <div id="catalog" aria-busy="true"><div class="empty"><i class="spin"></i><p>メニューを読み込んでいます</p></div></div>
   <div id="tvBar" hidden><nav id="tvPages" aria-label="表示カテゴリ"></nav>
     <div class="controls"><button id="layoutButton" type="button">カテゴリ巡回</button>
@@ -293,7 +286,6 @@ body.tv{background:#f1f5fa;overflow:hidden;--pad:clamp(14px,3vw,70px);height:100
       <button id="full" aria-label="全画面表示" title="全画面表示"></button>
     </div>
   </div>
-  <footer id="foot" hidden>日本時間・午前5時に日付切替　／　30秒ごとに自動更新<br><a href="menu.html">イベントを選ぶ</a></footer>
 </main>
 <script src="menu-art.js"></script>
 <script>
@@ -378,21 +370,14 @@ const tid=params.get('t')||'';
 const listed=Array.from(new Set((params.get('days')||'').split(',').filter(isoDay))).sort().slice(0,93);
 let schedule=listed.length?listed:rangeOf(params.get('from'),params.get('to'));
 let selected=isoDay(params.get('date'))?params.get('date'):'',follow=!selected;
-let data=null,stamp=0,serverMs=0,activeGroup='all',revision=0,controller=null,lastRender='',fresh=false;
+let data=null,stamp=0,serverMs=0,revision=0,controller=null,lastRender='',fresh=false;
 const images=new Map();
 const nowTokyo=()=>new Date((serverMs?serverMs+Date.now()-stamp:Date.now())+9*3600000).toISOString().slice(0,16).replace('T',' ');
 const monitor=params.get('monitor')==='1'&&!!tid;
-const screenLink=byId('monitor');
 const tvDate=byId('tvDate');
 const tvBar=byId('tvBar');
 const pageLinks=byId('tvPages');
 const screenState={page:0,total:0,paused:false,last:0};
-function urlForScreen(show){
-  const url=new URL(location.href);
-  if(show)url.searchParams.set('monitor','1');else url.searchParams.delete('monitor');
-  if(follow)url.searchParams.delete('date');else url.searchParams.set('date',selected);
-  return url.href;
-}
 function screenPages(items,width,height){
   const portrait=width<=height;
   const cols=portrait?2:(width>=1150?4:3);
@@ -512,30 +497,12 @@ function tvControls(){
 }
 
 function calendar(){
-  if(monitor){screenState.page=0;screenState.last=0;tvDate.hidden=false;tvDate.textContent=fullDate(selected);tvBar.hidden=true;return}
-  screenLink.href=urlForScreen(true);
-  screenLink.innerHTML=icon('tv',16)+'モニター表示';
-  const today=businessDay(nowTokyo());
-  const dates=schedule.length?schedule:rangeOf(shiftDate(selected,-4),shiftDate(selected,4));
-  const idx=dates.indexOf(selected);
-  byId('calendar').hidden=false;
-  byId('dateLabel').textContent=fullDate(selected);
-  byId('chooseDate').hidden=!!schedule.length;
-  byId('chooseDate').value=selected;
-  byId('today').hidden=!!(schedule.length&&!schedule.includes(today));
-  byId('today').disabled=selected===today;
-  byId('prev').disabled=idx===0;
-  byId('next').disabled=idx===dates.length-1;
-  byId('prev').onclick=()=>changeDay(dates[idx-1]);
-  byId('next').onclick=()=>changeDay(dates[idx+1]);
-  byId('days').innerHTML=dates.map(d=>`<button class="date ${['sun','','','','','','sat'][weekday(d)]}" type="button" data-day="${d}" aria-label="${fullDate(d)}" aria-pressed="${selected===d}"><b>${shortDate(d)}</b><span>${d===today?'今日':weekChar(d)}</span></button>`).join('');
-  const day=byId('days').querySelector('[aria-pressed=true]');
-  if(day){const box=byId('days');box.scrollLeft+=day.getBoundingClientRect().left-box.getBoundingClientRect().left+(day.offsetWidth-box.clientWidth)/2}
+  screenState.page=0;screenState.last=0;tvDate.hidden=false;tvDate.textContent=fullDate(selected);tvBar.hidden=true;
 }
 function changeDay(day,auto=false){
   if(!isoDay(day)||day===selected)return;
-  selected=day;follow=auto||day===businessDay(nowTokyo());activeGroup='all';
-  byId('only').checked=false;
+  selected=day;follow=auto||day===businessDay(nowTokyo());
+
   const url=new URL(location.href);
   if(follow)url.searchParams.delete('date');else url.searchParams.set('date',selected);
   history.replaceState(null,'',url);
@@ -582,35 +549,7 @@ function displayImages(){
 function draw(){
   if(!data)return;
   const now=fresh?nowTokyo():data.now,items=catalogOf(data,now);
-  if(monitor){screenRender(items,now);return}
-  const chosen=items.filter(it=>activeGroup==='all'||it.group===activeGroup);
-  const active=chosen.filter(i=>['active','low'].includes(i.state)).length;
-  const soon=chosen.filter(i=>['upcoming','waiting'].includes(i.state)).length;
-  const ended=chosen.length-active-soon;
-  const today=businessDay(now);
-  byId('summary').hidden=!items.length;
-  byId('toggle').hidden=selected!==today;
-  if(selected!==today)byId('only').checked=false;
-  const on=byId('only').checked;
-  const key=JSON.stringify([today,activeGroup,on,items.map(x=>[x.base,x.state,x.detail,x.group,x.info.price,x.info.v,x.info.img])]);
-  if(key===lastRender){displayImages();return}
-  lastRender=key;
-  byId('numbers').innerHTML=(selected===today?`<span class="live">販売中<b>${active}</b></span>`:'')+
-      (soon?`<span>販売予定<b>${soon}</b></span>`:'')+(ended?`<span>販売終了<b>${ended}</b></span>`:'');
-  const visible=groups.filter(([k])=>items.some(i=>i.group===k));
-  byId('filters').hidden=visible.length<2;
-  byId('tags').innerHTML=[['all','すべて'],...visible].map(([id,label])=>`<button type="button" class="tag" data-group="${id}" aria-pressed="${activeGroup===id}">${icon(id,18)}${label}</button>`).join('');
-  // 販売中の商品があるカテゴリを上に置く。カテゴリのボタンは位置を固定する。
-  const available=new Set(chosen.filter(i=>['active','low'].includes(i.state)).map(i=>i.group));
-  const content=visible.sort(([a],[b])=>Number(available.has(b))-Number(available.has(a))).map(([k,label])=>{
-    const rows=chosen.filter(it=>it.group===k&&(!on||['active','low'].includes(it.state)));
-    if(!rows.length)return '';
-    return `<section><h2 class="category">${icon(k,23)}${label} <span class="menuEn">${categoryEn[k]}</span><small>${rows.length}品</small></h2><div class="grid">${rows.map(card).join('')}</div></section>`;
-  }).join('');
-  byId('catalog').innerHTML=content||`<div class="empty"><strong>${on?'現在販売中の商品はありません':'この日のメニューはありません'}</strong>
-    ${on?'<button type="button" id="resetOnly">すべての商品を表示</button>':'別の日付を選んでください。'}</div>`;
-  if(byId('resetOnly'))byId('resetOnly').onclick=()=>{byId('only').checked=false;draw()};
-  displayImages();
+  screenRender(items,now);
 }
 function warn(message){byId('notice').hidden=!message;byId('notice').textContent=message}
 async function call(signal,fn,...args){
@@ -626,6 +565,7 @@ function busy(flag){
   byId('catalog').setAttribute('aria-busy',flag);
 }
 async function load(){
+  if(!monitor)return;
   const generation=++revision;
   let received=false;
   if(controller)controller.abort();
@@ -634,18 +574,10 @@ async function load(){
   busy(true);
   if(!data){
     byId('catalog').innerHTML='<div class="empty"><i class="spin"></i><p>メニューを読み込んでいます</p></div>';
-    byId('filters').hidden=byId('summary').hidden=true;
     byId('sync').textContent='';
     warn('');
   }
   try{
-    if(!tid){
-      const {tournaments}=await call(ac.signal,'getPopState');
-      if(generation!==revision)return;
-      byId('catalog').innerHTML='<div class="event-choose"><h2>イベントを選択</h2>'+
-        (tournaments.map(t=>`<a href="menu.html?t=${encodeURIComponent(t.id)}">${esc(t.name)}${icon('next')}</a>`).join('')||'<p>現在表示中のイベントはありません。</p>')+'</div>';
-      return;
-    }
     const result=await call(ac.signal,'getPopState',tid,selected);
     if(generation!==revision)return;
     if(result.date!==selected||!Array.isArray(result.items)||!Number.isFinite(Date.parse(result.now.replace(' ','T')+':00+09:00')))throw Error('データを確認できません');
@@ -658,11 +590,9 @@ async function load(){
     }
     const today=businessDay(nowTokyo()),autoDate=dateChoice(schedule,today);
     if(follow&&autoDate!==selected){changeDay(autoDate,true);return}
-    if(activeGroup!=='all'&&!data.items.some(x=>category(x)===activeGroup))activeGroup='all';
     byId('eventName').textContent=data.name;
-    document.title=data.name+'｜日別メニュー';
+    document.title=data.name+'｜軽食メニュー';
     byId('sync').textContent=data.now.slice(11,16)+' 更新';
-    byId('foot').hidden=false;
     warn('');draw();
     const missing=Object.keys(data.info||{}).filter(name=>data.info[name].img&&images.get(name)?.v!==data.info[name].v);
     for(let i=0;i<missing.length;i+=100){
@@ -688,7 +618,6 @@ async function load(){
       fresh=false;warn('更新できませんでした。前回取得した内容です。最新の販売状況はスタッフにご確認ください。');
     }else{
       data=null;lastRender='';fresh=false;tvBar.hidden=true;
-      byId('filters').hidden=byId('summary').hidden=true;byId('sync').textContent='';
       byId('catalog').innerHTML='<div class="empty"><strong>メニューを表示できません</strong><p>'+(e.server?'イベントの公開状況を確認してください。':'通信環境を確認して、もう一度お試しください。')+'</p><button id="retry" type="button">再読み込み</button></div>';
       byId('retry').onclick=load;
     }
@@ -708,26 +637,16 @@ function tick(){
   if(fresh)draw();
 }
 let previousDay=businessDay(nowTokyo());
-byId('prev').innerHTML=icon('prev');byId('next').innerHTML=icon('next');
-byId('refresh').innerHTML=icon('refresh',16)+'更新';
-byId('refresh').onclick=load;
-byId('only').onchange=draw;
-byId('today').onclick=()=>changeDay(businessDay(nowTokyo()),true);
-byId('chooseDate').onchange=e=>{if(isoDay(e.target.value))changeDay(e.target.value);else e.target.value=selected};
-byId('days').onclick=e=>{const btn=e.target.closest('[data-day]');if(btn)changeDay(btn.dataset.day)};
-byId('tags').onclick=e=>{
-  const btn=e.target.closest('[data-group]');
-  if(!btn)return;
-  activeGroup=btn.dataset.group;
-  draw();
-  const next=byId('tags').querySelector('[aria-pressed=true]');
-  if(next)next.focus({preventScroll:true});
-  const tabs=byId('tags');
-  if(next)tabs.scrollLeft+=next.getBoundingClientRect().left-tabs.getBoundingClientRect().left+(next.offsetWidth-tabs.clientWidth)/2;
-  if(byId('filters').getBoundingClientRect().top<=1)window.scrollTo(0,document.querySelector('header').offsetHeight);
-};
-if(tid){
-  if(monitor)tvControls();
+// 旧日別リンクでは公開APIを一切呼ばず、認証画面に戻す。モニターから業務画面への移動は用意しない。
+if(!params.getAll('monitor').includes('1')){
+  const q=new URLSearchParams({tab:'daily'});
+  if(/^T[0-9]{12}$/.test(tid))q.set('t',tid);
+  if(isoDay(selected))q.set('date',selected);
+  location.replace('./?'+q.toString());
+}else if(!monitor){
+  byId('catalog').textContent='会場モニターのURLをご確認ください。';
+}else{
+  tvControls();
   if(schedule.length&&!schedule.includes(selected))follow=true;
   if(follow)selected=dateChoice(schedule,previousDay);
   calendar();
@@ -735,8 +654,8 @@ if(tid){
   setInterval(()=>{if(!document.hidden)tick()},10000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();if(!controller)load()}});
   window.addEventListener('online',()=>{if(!controller)load()});
+  load();
 }
-load();
 </script>
 </body>
 </html>
