@@ -34,7 +34,9 @@ const cat=n=>cats().find(it=>it.base===n);
 eq(pub(after).items[0].state,'upcoming');
 eq(item('ゼリー2').state,'waiting');
 eq(cat('ゼリー2').state,'waiting');
-eq(pub().items.length,3);
+eq(pub().items.length,4);
+eq(shift().items.length,3);
+eq(cat('ゼリー').state,'waiting');
 reject(()=>put(rec('予定','10:00'),after),/未来/);
 reject(()=>g.tokyoShift('T1',admin,today),/正しく/);
 reject(()=>g.tokyoBoard(k,'T1',today),/正しく/);
@@ -284,6 +286,7 @@ assert.match(view.dailyMenuLink('T1',[today],today,true),/monitor=1/);
   const {ctx:app,DB:db,X:s,PROPS:props}=fixture.data;
   props.ADMIN_PIN=admin;
   const names=['YATSUDOKI バターバウム プレーン','YATSUDOKI バターバウム ショコラ','フィナンシェ','YATSUDOKI バターどら焼き'];
+  const jellies=['ウィダーイン エネルギー','ウィダーイン ブドウ糖','ウィダーイン プロテインタンパク質15g','ウィダーイン ヨーグルトプロテイン','ウィダーイン マルチビタミンパイナップル','キレートレモンゼリー'];
   const days=Array.from({length:11},(_,i)=>s.addDay_(today,i-3));
   db[s.SH.TOURN]=[['T2','軽食',k,'有効',new Date()]];
   db[s.SH.STOCK]=days.map(d=>['T2','軽食',d,1,'朝食',8,'パン','10:00',d+' 16:00']);
@@ -292,6 +295,10 @@ assert.match(view.dailyMenuLink('T1',[today],today,true),/monitor=1/);
     db[s.SH.POP].push([n,1,'',new Date()]);
   }
   db[s.SH.STOCK].push(['T2','軽食',days[0],6,'クッキー',70,'YATSUDOKI','',days[1]+' 20:00']);
+  for(const [index,n] of jellies.entries()){
+    db[s.SH.STOCK].push(['T2','軽食',days[0],index+7,n,30,'ゼリー','','']);
+    db[s.SH.POP].push([n,1,'',new Date()]);
+  }
   const stock=JSON.stringify(db[s.SH.STOCK]);
   const state=d=>app.tokyoShift('T2',k,d);
   const entry=(d,op)=>app.tokyoRecord('T2',k,d,'検証担当','full-list-'+(++ix),op);
@@ -300,7 +307,7 @@ assert.match(view.dailyMenuLink('T1',[today],today,true),/monitor=1/);
   const sold=(d,n)=>entry(d,{kind:'sold',entries:[{key:state(d).items.find(i=>i.base===n&&i.origin===d).key}]});
   for(const d of days){
     const rows=view.dailyRows(app.tokyoBoard(admin,'T2',d)),list=menu(d);
-    for(const n of names){
+    for(const n of names.concat(jellies)){
       assert.equal(list.filter(i=>i.base===n).length,1);
       assert.equal(list.find(i=>i.base===n).info.price,1);
       assert.equal(rows.filter(i=>i.base===n).length,1);
@@ -345,5 +352,61 @@ assert.match(view.dailyMenuLink('T1',[today],today,true),/monitor=1/);
   assert.equal(view.dailyRows(ended).find(r=>r.base===n).label,'販売終了');
   const pubData=app.getPopState('T2',after);
   assert.equal(pubData.items.some(i=>'key' in i||'stock' in i||'by' in i),false);
-  console.log('焼き菓子4品の全11日表示・完売継続・追加受取・取消・期限・集計を確認');
+  const jelly=jellies[0];
+  entry(days[0],rec('ゼリー',''));
+  assert.equal(staff(today,jelly).state,'active');
+  sold(days[0],jelly);
+  for(const d of days.slice(1)){
+    const row=staff(d,jelly),card=menu(d).find(i=>i.base===jelly);
+    assert.equal(row.label,'売り切れ');
+    assert.equal(row.lots.length,0);
+    assert.equal(row.warn,undefined);
+    assert.equal(card.state,'ended');
+    assert.equal(card.detail,'売り切れ');
+    assert.equal(card.info.price,1);
+    assert.equal(state(d).alerts.some(a=>a.store==='ゼリー'),false);
+    assert.equal(state(d).items.some(i=>i.base===jelly),false);
+  }
+  assert.equal(staff(today,jellies[1]).state,'active');
+  assert.equal(db[s.SH.LOG].filter(r=>r[4]===jelly).length,1);
+  db[s.SH.STOCK].push(['T2','軽食',today,12,jelly,10,'ゼリー','17:00','']);
+  assert.equal(staff(today,jelly).label,'売り切れ');
+  entry(today,rec('ゼリー','17:00'));
+  assert.equal(staff(today,jelly).state,'active');
+  assert.equal(menu(today).find(i=>i.base===jelly).state,'active');
+  console.log('ゼリー6品・焼き菓子4品の全11日表示・完売継続・追加受取・取消・期限・集計を確認');
+}
+
+// モニターの送り・戻しでだけ動かし、通信による更新・連打・動きの軽減時は即座に入れ替える。
+{
+  const calls=[];
+  let reduced=false,busy=false;
+  const element=()=>({
+    classList:{contains:()=>true},setAttribute(){},
+    remove(){this.removed=true},getAnimations:()=>busy?[{}]:[],
+    animate(frames,options){const anim={frames,options};calls.push(anim);return anim},
+    querySelector:element,querySelectorAll:()=>[element(),element(),element(),element()]
+  });
+  const stage={lastElementChild:element(),replaceChildren(...els){this.lastElementChild=els.at(-1)}};
+  const show=vm.runInNewContext(m.slice(m.indexOf('function showPage('),m.indexOf('function screenRender('))+';showPage',
+    {innerWidth:1280,byId:()=>stage,document:{createElement:element},window:{matchMedia:()=>({matches:reduced})},overview:false});
+  for(const direction of [1,-1]){
+    const old=stage.lastElementChild;
+    show('ページ',direction,2);
+    const [out,heading,a,b]=calls;
+    assert.equal(calls.length,6);
+    assert.equal(out.frames.at(-1).opacity,0);
+    assert.ok(out.options.duration<=heading.options.delay);
+    assert.equal(a.frames[0].transform.includes('(-'),direction<0);
+    assert.equal(out.frames.at(-1).transform.includes('(-'),direction>0);
+    assert.equal(a.options.delay<b.options.delay,direction>0);
+    assert.ok(calls.slice(1).every(c=>c.options.delay+c.options.duration<1000));
+    out.onfinish();assert.equal(old.removed,true);calls.length=0;
+  }
+  show('販売状況の更新',0,2);
+  reduced=true;show('動きを軽減',1,2);
+  reduced=false;busy=true;show('連続タップ',-1,2);
+  assert.equal(calls.length,0);
+  assert.equal(stage.lastElementChild.innerHTML,'連続タップ');
+  console.log('モニターの往復、順次表示、連続操作、動きの軽減、静かな在庫更新を確認');
 }
