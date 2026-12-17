@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="イベント中にアルバイトが触る操作だけをまとめた手引き。やりたいことから引く。実際の画面の写し付き。">
+<meta name="description" content="商品が届いたら受取を記録します。販売状況を変えたら、画面上部で送信結果を確認してください。">
 <style>
 /* GitHub Pages で単体で開くときの土台。Artifact 側の既定と同じにしてある */
 :root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -11,7 +11,7 @@ body{margin:0}
 img{max-width:100%}
 [hidden]{display:none!important}
 </style>
-<title>アルバイト用 かんたん手引き</title>
+<title>東京の軽食管理 ｜ スタッフ用の手引き</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
 <style>
@@ -141,224 +141,93 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
 h2 .no{background:var(--fg)}
 </style>
 
-<div class="wrap">
-
-<nav>
-  <ol>
-    <li><a href="#login">ログイン</a></li>
-    <li><a href="#screen">画面の見かた</a></li>
-    <li><a href="#recv">受け取った</a></li>
-    <li><a href="#soldout">売り切れた</a></li>
-    <li><a href="#expiry">期限が近い</a></li>
-    <li><a href="#menu">日別メニュー</a></li>
-    <li><a href="#push">通知の設定</a></li>
-    <li><a href="#offline">電波が悪い</a></li>
-    <li><a href="#end">1日が終わった</a></li>
-    <li><a href="#faq">困ったら</a></li>
-  </ol>
-</nav>
-
-<header>
-  <h1>アルバイト用<br>かんたん手引き</h1>
-  <p class="lede">やりたいことから引く。上の並びから選んでも、順に読んでもいい。画像はすべて実際の画面（中身はテスト用の作り物）。</p>
-</header>
-
-<div class="note ok">
-  <b>やることは3つだけ</b>
-  <p style="margin:6px 0 0"><strong>①品物を受け取ったら押す　②売り切れたら押す　③賞味期限の赤い帯に数を入れる</strong>。これだけ。迷ったら社員に聞いていい。</p>
-</div>
-
-<h2 id="login"><span class="no">1</span>ログインしたいときは</h2>
+<style>
+ nav ol{flex-wrap:nowrap;overflow:auto;padding:4px 0;scrollbar-width:thin}
+ nav a{display:block;padding:5px 0}
+ h2{scroll-margin-top:96px}
+ .entry{background:var(--accent-weak);color:var(--accent);display:inline-block;font-weight:700;border-radius:10px;padding:9px 16px;text-decoration:none;margin:18px 0 0}
+ .steps li:last-child{margin-bottom:0}
+ .note p:last-child{margin-bottom:0}
+ </style></head><body><div class="wrap"><nav aria-label="目次"><ol>
+  <li><a href="#login">ログイン</a></li>
+  <li><a href="#screen">販売状況</a></li>
+  <li><a href="#recv">受取</a></li>
+  <li><a href="#soldout">売り切れ</a></li>
+  <li><a href="#carry">繰越</a></li>
+  <li><a href="#expiry">期限</a></li>
+  <li><a href="#menu">お客様表示</a></li>
+  <li><a href="#push">通知</a></li>
+  <li><a href="#offline">未送信</a></li>
+  <li><a href="#end">引継ぎ</a></li>
+</ol></nav>
+<header><p class="lede">東京　／　軽食管理</p><h1>スタッフ用の手引き</h1>
+<p class="lede">商品が届いたら受取を記録します。販売状況を変えたら、画面上部で送信結果を確認してください。</p><a class="entry" href="./?openExternalBrowser=1">東京のアプリを開く ↗</a></header>
+<section><h2 id="login"><span class="no">1</span>営業日と担当者を確認する</h2>
 <ol class="steps">
-  <li><b>配られたURLを開く</b><br>LINEから開くなら、リンクをそのまま押す。</li>
-  <li><b>イベントを選ぶ</b><br>今日のイベントが出ていなければ社員に言う。</li>
-  <li><b>スタッフPINを入れる</b><br>配られた数字。右の「表示」を押すと入れた中身が見える。</li>
-  <li><b>名前を入れて「開始」</b><br><strong>必ず自分の名前</strong>。誰が押したかの記録になる。</li>
+  <li><b>対象のイベントを選ぶ</b><br>案内された認証情報と自分の名前を入力し、「開始」を押します。操作した人の名前が記録されます。</li>
+  <li><b>画面上部の営業日を見る</b><br>午前5時に営業日が変わります。日付は横に動かして選べます。未来日は閲覧のみです。過去日を選ぶと記録前に確認が出ます。</li>
 </ol>
-
-<figure class="shot">
-  <img src="assets/manual/login.jpg" alt="ログイン画面。イベントを選ぶ欄、スタッフPINの欄、名前の欄、開始ボタンが並んでいる" loading="lazy">
-  <figcaption>この3つを入れて「開始」。</figcaption>
-</figure>
-
-<div class="note warn">
-  <b>PINは他の人に教えない</b>
-  <p style="margin:6px 0 0">お客様に画面を見せない。もしPINを人に見られたら社員に言う。</p>
-</div>
-
-<h2 id="screen"><span class="no">2</span>画面の見かたを知りたいときは</h2>
-<p>上の「日別メニュー」で、選んだ日付の販売状況を確認できる。記録するときは、3つのタブを使い分ける。</p>
-<div class="tw"><table>
-<tr><th>タブ</th><th>いつ押すか</th></tr>
-<tr><td>受取</td><td>お店から品物を受け取ったとき</td></tr>
-<tr><td>在庫切れ記録</td><td>品物が売り切れたとき</td></tr>
-<tr><td>期限切れ</td><td>賞味期限が来て、余った数を入れるとき</td></tr>
-
-</table></div>
-
-<p>画面のいちばん上に<strong>黄色や赤の帯</strong>が出ることがある。これは賞味期限のお知らせで、消すことはできない。<a href="#expiry">「賞味期限が近づいたときは」</a>を見る。</p>
-
-<h2 id="recv"><span class="no">3</span>品物を受け取ったときは</h2>
+<div class="note warn"><p>交代時は未送信がないことを確かめ、右上の「切替」から次の担当者に交代します。</p></div>
+</section>
+<section><h2 id="screen"><span class="no">2</span>いま必要な作業を見つける</h2>
 <ol class="steps">
-  <li><b>「受取」タブを開く</b></li>
-  <li><b>受け取ったお店のカードを探す</b><br>受取時間の早い順に並んでいる。</li>
-  <li><b>中身と数を確かめる</b><br>足りなければ社員に言う。</li>
-  <li><b>「受取済みにする」を押す</b><br>カードが<strong>緑</strong>になって、時刻と自分の名前が入る。</li>
+  <li><b>「販売」の「要確認」を見る</b><br>期限、繰越、受取のうち、作業したい項目を押すと入力画面が開きます。</li>
+  <li><b>商品名と入荷分を照合する</b><br>上の件数は商品ごとに、下の写真は入荷分ごとに表示します。同じ商品が複数あるときは入荷日と時刻を見てください。</li>
 </ol>
-
-<figure class="shot">
-  <img src="assets/manual/recv.jpg" alt="受取タブの画面。上のカードは受取済みで緑になっており、下のカードには支払方法と支払金額の黄色い枠が出ている" loading="lazy">
-  <figcaption>上は受け取り済み（緑）。下はまだ。黄色い枠が支払い。</figcaption>
-</figure>
-
-<div class="note warn">
-  <b>黄色い枠は支払いのこと</b>
-  <p style="margin:6px 0 0">「請求書払い」なら受け取るだけ。<strong>金額が書いてあったらその場で払う</strong>。「支払い無し」と薄く出ていれば払わなくていい。分からなければ払う前に社員に聞く。</p>
-</div>
-
-<p>押し間違えたら「取消」で戻せる。<strong>受取を押しても在庫は変わらない</strong>。受け取ったかどうかの記録だけ。</p>
-
-<h2 id="soldout"><span class="no">4</span>売り切れたときは</h2>
+</section>
+<section><h2 id="recv"><span class="no">3</span>受け取った商品を販売する</h2>
 <ol class="steps">
-  <li><b>「在庫切れ記録」タブを開く</b></li>
-  <li><b>売り切れた品目を押す</b><br>押すと<strong>赤枠</strong>になる。まとめて何個でも選べる。</li>
-  <li><b>下のボタンを押す</b><br>ボタンに選んだ件数が出ている。</li>
+  <li><b>「受取」で店舗・時刻・品目を確認</b><br>現物と予定が違う場合は責任者に確認してください。同じ店舗の同時刻の分はまとめて扱います。</li>
+  <li><b>渡せる状態になったら販売開始</b><br>時刻付きの入荷は「受取済み・販売開始」、事前搬入分は「販売開始」を押します。入荷が遅れたときは受け取るまでそのままにします。</li>
+  <li><b>押し間違いは「取消」</b><br>記録済みの入荷を確認して取り消します。売り切れや期限切れ数の記録がある場合は責任者に相談してください。</li>
 </ol>
-
-<figure class="shot">
-  <img src="assets/manual/record.jpg" alt="在庫切れ記録タブ。受取時間ごとに品目が並び、選んだ品目だけ赤枠で選択中と出ている。下に時刻と備考の欄と、在庫切れを記録するボタンがある" loading="lazy">
-  <figcaption>品目を押すと赤くなる。下のボタンに選んだ件数が出る。</figcaption>
-</figure>
-
-<div class="note danger">
-  <b>すぐ押す</b>
-  <p style="margin:6px 0 0">押した時刻がそのまま記録になる。<strong>あとでまとめて押すと時刻がずれて、次回の発注数がくるう。</strong></p>
-</div>
-
-<p>忙しくてすぐ押せなかったときは、下の<strong>時刻の欄に実際に売り切れた時刻</strong>を入れてから押す。理由があれば備考に書く。</p>
-
-<h2 id="expiry"><span class="no">5</span>賞味期限が近づいたときは</h2>
-<p>画面のいちばん上に帯が出る。<strong>帯は閉じられない</strong>。やることをやると自然に消える。</p>
-
-<div class="demo y">あと25分で からあげ弁当 が期限切れです</div>
-<p>→ <strong>黄色</strong>。まだ何もしなくていい。売れそうなら声をかける。</p>
-
-<div class="demo r">からあげ弁当 が期限切れになりました。</div>
-<p>→ <strong>赤</strong>。<strong>残った数を入れる。</strong></p>
-
+<div class="note warn"><p>予定時刻を過ぎても自動で販売は始まりません。準備ができてから押してください。</p></div>
+</section>
+<section><h2 id="soldout"><span class="no">4</span>少なくなったとき・なくなったとき</h2>
 <ol class="steps">
-  <li><b>赤い帯の中の欄に、余った数を入れる</b><br>タブを移らなくていい。帯の中でそのまま入る。</li>
-  <li><b>売り切れていて1つも残っていなければ 0</b></li>
-  <li><b>「登録」を押す</b><br>押すと帯が消える。</li>
+  <li><b>残りが少なければ「残りわずか」</b><br>お客様にも表示されます。補充後は「通常に戻す」を押します。</li>
+  <li><b>なくなった入荷分の「売り切れ」を選ぶ</b><br>複数選べます。画面下の「売り切れを記録」を押し、商品名と入荷分を確認して確定します。</li>
+  <li><b>間違えたら「取り消す」または「売切取消」</b><br>訂正後は「日別メニュー」で確認します。別の入荷分が残っている商品は引き続き販売中です。</li>
 </ol>
-
-<figure class="shot">
-  <img src="assets/manual/expiry.jpg" alt="画面の上に赤い帯が出て、そのなかに品目ごとの個数の欄と登録ボタンが並び、その下に黄色い予告の帯が続いている" loading="lazy">
-  <figcaption>赤い帯の中に数を入れて「登録」。それで消える。</figcaption>
-</figure>
-
-<div class="note danger">
-  <b>赤い帯を放置しない</b>
-  <p style="margin:6px 0 0">鈴の音が鳴る。<strong>数を入れるまで鳴り続けるわけではない</strong>ので、音が止まっても帯が残っていたら必ず入れる。期限が切れた品物は<strong>出さない</strong>。</p>
-</div>
-
-<h2 id="menu"><span class="no">6</span>販売状況を確認したいときは</h2>
+</section>
+<section><h2 id="carry"><span class="no">5</span>前日の商品が残っているとき</h2>
 <ol class="steps">
-  <li><b>日付を選び、「日別メニュー」を押す</b><br>別のタブで、お客様と同じ写真付きのメニューが開く。日付とカテゴリで絞り込める。</li>
-  <li><b>販売中の品物を確認する</b><br>緑は販売中、青は販売予定。販売終了の品物はグレーで表示される。当日は「販売中のみ」にチェックを入れて絞り込める。</li>
-  <li><b>売り切れたら元のタブへ戻る</b><br>「在庫切れ記録」で記録する。同じ商品の次の入荷があるときは、次回の販売予定時刻が表示される。</li>
+  <li><b>「繰越」で元の入荷日を確認</b><br>期限を確認し、当日の新しい入荷と分けて数えます。期限管理品は確認が済むまで販売を再開できません。</li>
+  <li><b>残数を入力して「残数を確定」</b><br>なければ0を入力。誤入力は「数量を修正」で直します。通期品は販売を継続します。</li>
 </ol>
-<p>メニューは30秒ごとに更新される。今すぐ確認したいときは右上の「更新」を押す。午前5時までは前日の営業日を表示する。</p>
-<h2 id="push"><span class="no">7</span>受取と期限の通知を設定したいときは</h2>
+<div class="note warn"><p>新たな入荷として登録すると二重に計上されます。</p></div>
+</section>
+<section><h2 id="expiry"><span class="no">6</span>期限になったら残った数を記録する</h2>
 <ol class="steps">
-  <li><b>iPhoneではホーム画面に追加する</b><br>Safariの共有ボタンを押し、「ホーム画面に追加」を選ぶ。追加したアイコンから開く。</li>
-  <li><b>「期限切れ」タブを開く</b><br>「この端末への通知」で「通知を受け取る」を押し、端末の通知を許可する。やめるときは「通知を止める」を押す。</li>
+  <li><b>対象の商品を売り場から下げる</b><br>赤いお知らせ、または「期限」で商品と入荷分を確認します。</li>
+  <li><b>残った個数を入力</b><br>赤いお知らせの「登録」か「期限切れ数を送信」を押し、送信結果を確認します。残っていなければ0です。</li>
 </ol>
-<p>通知を受け取る端末ごとに設定する。通知に対応していない端末では、画面を開いて受取時刻や期限を確認する。</p>
-
-<h2 id="offline"><span class="no">8</span>電波が悪いときは</h2>
-<p><strong>そのまま押していい。</strong>押した内容は端末に残り、電波が戻ったときに自動で送られる。</p>
-<ul>
-  <li>「通信できないため端末に保存しました」と出たら、それで<strong>ちゃんと記録されている</strong>。</li>
-  <li>送られると「未送信データを送信しました」と出る。</li>
-  <li><strong>アプリを閉じても消えない。</strong>ただし、送り終わるまでは念のため閉じない。</li>
-</ul>
-
-<div class="note warn">
-  <b>何度も押さない</b>
-  <p style="margin:6px 0 0">反応が無くても<strong>連打しない</strong>。二重に記録されないようになっているが、待つのがいちばん早い。</p>
-</div>
-
-<h2 id="end"><span class="no">9</span>1日が終わったときは</h2>
+<div class="note warn"><p>期限管理対象外のゼリーは入力欄や期限通知に出ません。現物の表示と現場の取り扱いルールを確認してください。</p></div>
+</section>
+<section><h2 id="menu"><span class="no">7</span>日別メニューを確認する</h2>
 <ol class="steps">
-  <li><b>赤い帯が残っていないか見る</b><br>残っていたら数を入れる。</li>
-  <li><b>「期限切れ」タブを開いて、空いている欄を埋める</b><br>余った数が入っていない品目があれば入れる。</li>
-  <li><b>送信待ちが無いか見る</b><br>「送信待ち」と出ていたら、電波のあるところで少し待つ。</li>
+  <li><b>「日別メニュー」を開く</b><br>お客様と同じ画面で、日付とカテゴリを選びます。灰色は販売終了です。当日の「販売中のみ」で販売中と残りわずかに絞れます。</li>
+  <li><b>変更後は更新を確認</b><br>通常は30秒ごとに最新の状況を取得します。急ぐときは「更新」を押します。</li>
 </ol>
-
-<div class="note ok">
-  <b>ログアウトしなくていい</b>
-  <p style="margin:6px 0 0">そのまま閉じていい。次に開いたときも同じイベントのまま使える。</p>
-</div>
-
-<h2 id="faq"><span class="no">10</span>困ったときは</h2>
-
-<div class="faqgroup">画面のこと</div>
-
-<details><summary>赤い帯が消えない</summary><div>
-<p>数を入れて「登録」を押していない。または、入れた品目がまだ残っている。帯に出ている品目を全部入れると消える。</p>
-</div></details>
-
-<details><summary>音が鳴らない</summary><div>
-<p>スマホがマナーモードか、画面を一度も触っていない。<strong>画面をどこか一度タップする</strong>と鳴るようになる。音量も上げる。</p>
-</div></details>
-
-<details><summary>品目が出てこない</summary><div>
-<p>もう在庫切れにしてあるか、まだ受取時間になっていない。「期限切れ」タブには在庫切れの品目は出ない。</p>
-</div></details>
-
-<div class="faqgroup">押し間違えた</div>
-
-<details><summary>受取済みを間違えて押した</summary><div>
-<p>同じカードの「取消」を押す。何度でも押し直せる。</p>
-</div></details>
-
-<details><summary>在庫切れを間違えて押した</summary><div>
-<p>同じ品目をもう一度開くと「取り消す」が出る。取り消すと記録した時刻も消える。</p>
-</div></details>
-
-<details><summary>期限切れの数を間違えて入れた</summary><div>
-<p>同じ欄に正しい数を入れて、もう一度「登録」。あとから入れ直した数で上書きされる。</p>
-</div></details>
-
-<div class="faqgroup">つながらない</div>
-
-<details><summary>ログインできない</summary><div>
-<p>PINが違うか、イベントが選べていない。それでも入れなければ社員に言う。<strong>自分で何度も試さない。</strong></p>
-</div></details>
-
-<details><summary>「通信できません」と出る</summary><div>
-<p>電波が弱い。<strong>押した内容は端末に残っている</strong>ので、電波のあるところに移動すれば自動で送られる。押し直さなくていい。</p>
-</div></details>
-
-<details><summary>画面が真っ白／古いまま</summary><div>
-<p>いちど閉じて開き直す。それでも直らなければ社員に言う。</p>
-</div></details>
-
-<div class="faqgroup">お客様に聞かれた</div>
-
-<details><summary>「これいつまで買える？」</summary><div>
-<p>賞味期限までは出せる。はっきり分からなければ<strong>「確認します」と言って社員に聞く</strong>。推測で答えない。</p>
-</div></details>
-
-<details><summary>「現金で買える？」</summary><div>
-<p>ドリンクチケットでのやり取り。金額の話が出たら社員に回す。</p>
-</div></details>
-
-<footer>
-  <p>分からなくなったら、この手引きを開き直すか社員に聞く。<strong>勝手に判断しない。</strong></p>
-  <p>画面の写しはすべてテスト用の作り物。実在の店舗名・金額・PINは写していない。</p>
-</footer>
-
-</div>
-</body></html>
+<div class="note warn"><p>お客様に案内するのは日別メニューだけです。スタッフの操作画面は見せないでください。</p></div>
+</section>
+<section><h2 id="push"><span class="no">8</span>通知を設定する</h2>
+<ol class="steps">
+  <li><b>通知を受ける端末で開く</b><br>iPhoneではSafariの共有からホーム画面に追加し、そのアイコンから開きます。</li>
+  <li><b>「期限」で「通知を受け取る」を押す</b><br>端末で通知を許可します。停止する場合は「通知を止める」を押します。</li>
+</ol>
+</section>
+<section><h2 id="offline"><span class="no">9</span>電波が悪いとき</h2>
+<ol class="steps">
+  <li><b>未送信の件数と内容を確認</b><br>端末に保存できた操作は、通信が戻ると自動で再送します。最新状況を確認できない場合は、別の担当者と記録を照合します。</li>
+  <li><b>「再送する」を押す</b><br>保留が残ったら日付・品目とエラー内容を責任者に伝えます。誤入力のときだけ「先頭の送信を取り消す」を使います。サーバーの記録は変わりません。</li>
+</ol>
+<div class="note warn"><p>未送信が残っている間は同じ端末・同じブラウザで確認し、閲覧データを消さないでください。端末への保存失敗が出た場合は別途記録してください。</p></div>
+</section>
+<section><h2 id="end"><span class="no">10</span>交代・営業終了の前に</h2>
+<ol class="steps">
+  <li><b>「要確認」と未送信を確認</b><br>入荷待ち、期限、翌日の繰越予定を次の担当者に伝えます。売れ残った商品を一律に売り切れにしないでください。</li>
+</ol>
+</section>
+<footer>東京の軽食管理　<a href="manual-staff.html">スタッフ用</a> ／ <a href="manual-admin.html">管理者用</a></footer>
+</div></body></html>
