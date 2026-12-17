@@ -276,3 +276,74 @@ assert.match(view.dailyMenuLink('T1',[today],today,true),/monitor=1/);
   assert.equal((await push()).options.tag,'exp');
   console.log('会場画面を開いた端末のプッシュ通知を確認');
 })().catch(err=>{console.error(err);process.exitCode=1});
+
+// 全日掲示は実在庫と独立。前日完売・追加受取・再完売・期限切れを通して確認する。
+{
+  const fixture={process:{argv:['','',path.join(root,'gas/Code.gs')]},require,console,Date,Math,JSON};
+  vm.runInNewContext(stub+'\nthis.data={ctx,DB,X,PROPS}',fixture);
+  const {ctx:app,DB:db,X:s,PROPS:props}=fixture.data;
+  props.ADMIN_PIN=admin;
+  const names=['YATSUDOKI バターバウム プレーン','YATSUDOKI バターバウム ショコラ','フィナンシェ','YATSUDOKI バターどら焼き'];
+  const days=Array.from({length:11},(_,i)=>s.addDay_(today,i-3));
+  db[s.SH.TOURN]=[['T2','軽食',k,'有効',new Date()]];
+  db[s.SH.STOCK]=days.map(d=>['T2','軽食',d,1,'朝食',8,'パン','10:00',d+' 16:00']);
+  for(const [index,n] of names.entries()){
+    for(const d of [days[0],today])db[s.SH.STOCK].push(['T2','軽食',d,index+2,n,50,'YATSUDOKI',d===today?'17:00':'',days[10]+' 12:00']);
+    db[s.SH.POP].push([n,1,'',new Date()]);
+  }
+  db[s.SH.STOCK].push(['T2','軽食',days[0],6,'クッキー',70,'YATSUDOKI','',days[1]+' 20:00']);
+  const stock=JSON.stringify(db[s.SH.STOCK]);
+  const state=d=>app.tokyoShift('T2',k,d);
+  const entry=(d,op)=>app.tokyoRecord('T2',k,d,'検証担当','full-list-'+(++ix),op);
+  const staff=(d,n)=>view.dailyRows(state(d)).find(r=>r.base===n);
+  const menu=d=>{const published=app.getPopState('T2',d);return u.catalogOf(published,published.now)};
+  const sold=(d,n)=>entry(d,{kind:'sold',entries:[{key:state(d).items.find(i=>i.base===n&&i.origin===d).key}]});
+  for(const d of days){
+    const rows=view.dailyRows(app.tokyoBoard(admin,'T2',d)),list=menu(d);
+    for(const n of names){
+      assert.equal(list.filter(i=>i.base===n).length,1);
+      assert.equal(list.find(i=>i.base===n).info.price,1);
+      assert.equal(rows.filter(i=>i.base===n).length,1);
+      assert.equal(staff(d,n).state,list.find(i=>i.base===n).state);
+      if(d>today)assert.equal(staff(d,n).state,'upcoming');
+    }
+    if(d!==today&&d!==days[0]){
+      assert.equal(state(d).items.length,1);
+      assert.equal(view.shiftStats(state(d)).batches,d>today?1:0);
+      assert.equal(rows.some(x=>x.base==='クッキー'),false);
+    }
+  }
+  assert.equal(app.getPopState('T2',s.addDay_(today,9)).items.length,0);
+  const n=names[0];
+  entry(days[0],rec('YATSUDOKI',''));
+  sold(days[0],n);
+  assert.equal(staff(before,n).lots.length,0);
+  assert.equal(staff(before,n).label,'売り切れ');
+  assert.equal(menu(before).find(v=>v.base===n).detail,'売り切れ');
+  assert.equal(staff(today,n).label,'売り切れ');
+  assert.equal(staff(today,n).lots.length,1);
+  assert.equal(staff(today,names[1]).state,'active');
+  assert.equal(menu(today).find(v=>v.base===n).detail,'売り切れ');
+  assert.equal(state(today).items.some(i=>i.soldOut),false);
+  assert.equal(state(today).history.length,0);
+  assert.equal(db[s.SH.LOG].length,1);
+  entry(today,rec('YATSUDOKI','17:00'));
+  assert.equal(menu(today).find(v=>v.base===n).state,'active');
+  assert.equal(staff(today,n).state,'active');
+  sold(today,n);
+  assert.equal(staff(today,n).label,'売り切れ');
+  assert.equal(staff(after,n).label,'売り切れ');
+  assert.equal(menu(days[10]).find(v=>v.base===n).detail,'売り切れ');
+  assert.equal(state(after).items.length,1);
+  assert.equal(state(after).alerts.some(a=>a.store==='YATSUDOKI'),false);
+  entry(today,{kind:'undo',key:staff(today,n).lots[0].key});
+  assert.equal(staff(today,n).state,'active');
+  assert.equal(staff(after,n).state,'upcoming');
+  assert.equal(JSON.stringify(db[s.SH.STOCK]),stock);
+  db[s.SH.STOCK].filter(r=>r[4]===n).forEach(r=>r[8]=before+' 22:00');
+  const ended=app.tokyoView_({id:'T2'},today,app.tokyoData_({id:'T2'}));
+  assert.equal(view.dailyRows(ended).find(r=>r.base===n).label,'販売終了');
+  const pubData=app.getPopState('T2',after);
+  assert.equal(pubData.items.some(i=>'key' in i||'stock' in i||'by' in i),false);
+  console.log('焼き菓子4品の全11日表示・完売継続・追加受取・取消・期限・集計を確認');
+}
