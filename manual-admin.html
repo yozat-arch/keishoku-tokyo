@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="軽食在庫管理アプリの管理者用の手引き。やりたいことから引く。全部の手順に実際の画面の写しが付いている。">
+<meta name="description" content="準備中は非表示で保存します。公開前に写真・ドリチケ枚数・販売期間を確認し、当日は現場ダッシュボードで状況を追います。">
 <style>
 /* GitHub Pages で単体で開くときの土台。Artifact 側の既定と同じにしてある */
 :root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -11,7 +11,7 @@ body{margin:0}
 img{max-width:100%}
 [hidden]{display:none!important}
 </style>
-<title>管理者用 かんたん手引き</title>
+<title>東京の軽食管理 ｜ 管理者用の手引き</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
 <style>
@@ -150,295 +150,104 @@ figure.shot img{max-width:360px}
 .shotrow figure{margin:0}
 </style>
 
-<div class="wrap">
-
-<nav>
-  <ol>
-    <li><a href="#open">管理画面を開く</a></li>
-    <li><a href="#new">イベントを作る</a></li>
-    <li><a href="#csv">軽食を入れる</a></li>
-    <li><a href="#edit">手で直す</a></li>
-    <li><a href="#pay">支払いだけ直す</a></li>
-    <li><a href="#menu">日別メニュー</a></li>
-    <li><a href="#pop">モニターに映す</a></li>
-    <li><a href="#end">終わったとき</a></li>
-    <li><a href="#faq">困ったら</a></li>
-  </ol>
-</nav>
-
-<header>
-  <h1>管理者用<br>かんたん手引き</h1>
-  <p class="lede">やりたいことから引く。上の並びから選んでも、順に読んでもいい。<strong>どの手順にも実際の画面の写しを付けてある</strong>（中身はテスト用の作り物）。</p>
-</header>
-
-<div class="note ok">
-  <b>いちばん大事なこと</b>
-  <p style="margin:6px 0 0">どの画面も、直したあとに<strong>「保存」か「この内容にする」を押さないと何も変わらない</strong>。取り込んだだけ、打ち込んだだけでは保存されていない。</p>
-</div>
-
-<p>アルバイトがイベント中に触る操作は <a href="manual-staff.html">アルバイト用の手引き</a> にある。配るのはそちら。</p>
-
-<h2 id="open"><span class="no">1</span>管理画面を開きたいときは</h2>
+<style>
+ nav ol{flex-wrap:nowrap;overflow:auto;padding:4px 0;scrollbar-width:thin}
+ nav a{display:block;padding:5px 0}
+ h2{scroll-margin-top:96px}
+ .entry{background:var(--accent-weak);color:var(--accent);display:inline-block;font-weight:700;border-radius:10px;padding:9px 16px;text-decoration:none;margin:18px 0 0}
+ .steps li:last-child{margin-bottom:0}
+ .note p:last-child{margin-bottom:0}
+ </style></head><body><div class="wrap"><nav aria-label="目次"><ol>
+  <li><a href="#open">管理画面</a></li>
+  <li><a href="#new">新規作成</a></li>
+  <li><a href="#photos">写真・枚数</a></li>
+  <li><a href="#board">現場</a></li>
+  <li><a href="#policy">販売期間</a></li>
+  <li><a href="#menu">日別メニュー</a></li>
+  <li><a href="#pop">モニター</a></li>
+  <li><a href="#edit">修正</a></li>
+  <li><a href="#csv">CSV</a></li>
+  <li><a href="#pay">支払い</a></li>
+  <li><a href="#end">終了</a></li>
+  <li><a href="#faq">困ったとき</a></li>
+</ol></nav>
+<header><p class="lede">東京　／　軽食管理</p><h1>管理者用の手引き</h1>
+<p class="lede">準備中は非表示で保存します。公開前に写真・ドリチケ枚数・販売期間を確認し、当日は現場ダッシュボードで状況を追います。</p><a class="entry" href="./?openExternalBrowser=1">東京のアプリを開く ↗</a></header>
+<section><h2 id="open"><span class="no">1</span>東京のイベントを選ぶ</h2>
 <ol class="steps">
-  <li><b>アプリを開く</b><br>スタッフと同じURL。開くとログイン画面が出る。</li>
-  <li><b>いちばん下の「管理者メニュー」を押す</b><br>青い「開始」ボタンの<strong>下</strong>にある小さな文字。</li>
+  <li><b>「管理者メニュー」からログイン</b><br>アプリの「開始」の下にあります。すでに作成したイベントは一覧で名前と日付を確認して開きます。</li>
 </ol>
-
-<figure class="shot">
-  <img src="assets/manual/adm-login.jpg" alt="ログイン画面。イベントを選ぶ欄、スタッフPIN、名前、青い開始ボタン、そのいちばん下に管理者メニューの文字がある" loading="lazy">
-  <figcaption>青い「開始」の<b>下</b>の「管理者メニュー」。ここが入口。</figcaption>
-</figure>
-
-
-<ol class="steps" style="counter-reset:s 2">
-  <li><b>管理者PINを入れて「ログイン」</b><br>スタッフPINとは<strong>別の番号</strong>。右の「表示」を押すと入れた中身が見える。</li>
-</ol>
-
-<figure class="shot">
-  <img src="assets/manual/adm-pin.jpg" alt="管理者メニューの画面。管理者PINの入力欄と、青いログインボタンだけがある" loading="lazy">
-  <figcaption>管理者PINを入れて「ログイン」。右の「表示」で中身が見える。</figcaption>
-</figure>
-
-
-<div class="where">
-  <b>管理者PINが分からないときは</b>
-  <p>この手引きは<strong>誰でも見られる公開ページ</strong>なので、PINは書いていない。スプレッドシート「JOPT 軽食在庫管理」の<strong>「設定メモ」シート</strong>にまとめてある。PINのほか、各URLとスクリプトのIDもそこにある。</p>
-  <p style="margin-top:8px">そのシートが無いか、古いときは、スプレッドシートのメニュー<strong>「軽食アプリ」→「設定メモを作る・更新」</strong>を押すと作り直される。</p>
-  <p style="margin-top:8px">メニューの「管理者PINを表示」は<strong>別のスクリプトの番号</strong>を見せるので合わない。そちらは見ない。</p>
-</div>
-
-<p>ログインすると、この一覧が出る。<strong>ここがすべての入口。</strong></p>
-
-<p>「表示」のイベントには「日別メニュー」と「モニター表示」が出る。写真とドリチケ枚数は「POP設定」で変更できる。</p>
-
-<div class="note warn">
-  <b>「表示」のチェックの意味</b>
-  <p style="margin:6px 0 0">チェックが付いたイベントだけが、アルバイトのログイン画面に出る。終わったイベントと準備中のイベントは<strong>必ず外す</strong>。外し忘れると、アルバイトが間違ったイベントを選ぶ。</p>
-</div>
-
-<h2 id="new"><span class="no">2</span>新しいイベントを作りたいときは</h2>
-<p>ゼロから作るより、<strong>前回のイベントを「複製して新規作成」するほうが速い</strong>。店舗や品目の形がそのまま残る。どちらのボタンも上の一覧のカードにある。</p>
+<div class="note warn"><p>「表示」にするとスタッフの一覧に掲載され、お客様用のメニューも公開されます。</p></div>
+</section>
+<section><h2 id="new"><span class="no">2</span>スプレッドシートを読み込む</h2>
 <ol class="steps">
-  <li><b>一覧で前回のイベントの「複製して新規作成」を押す</b><br>まっさらから作るなら、いちばん上の「＋ 新しいイベントを作成」。</li>
-  <li><b>イベント名を直す</b><br>名前にブランド名を入れると、POPのデザインが自動で切り替わる。</li>
-  <li><b>スタッフPINを決める</b><br>数字4〜8桁。<strong>アルバイトに伝えるのはこの番号</strong>。管理者PINは渡さない。</li>
-  <li><b>「表示する」にチェック</b><br>準備が終わるまでは外しておいてもいい。</li>
+  <li><b>「スプレッドシートから新規作成」を押す</b><br>指定の軽食タブを開いた状態でURLをコピーし、「軽食タブのURL」に貼り付けて「シートを読み込む」を押します。</li>
+  <li><b>数量・受取・期限の不明点に回答</b><br>「まとめて回答」も使えます。回答の反映後、対象日、分類、商品名、数量を確認します。赤枠の項目は表示された選択肢に合わせて直します。</li>
+  <li><b>店名や商品名を直したら「写真だけ再検索」</b><br>選択済みの写真と入力内容は保持されます。掲載元と利用条件を確認した写真だけ選びます。</li>
+  <li><b>「登録内容を確認」で日別に照合</b><br>「非表示で登録」で準備を続けられます。「登録してお客様・スタッフに公開」はその場で公開します。</li>
 </ol>
-
-<figure class="shot">
-  <img src="assets/manual/adm-edit.jpg" alt="イベント編集画面の上部。イベント名の入力欄、スタッフPINの入力欄、表示するのチェックボックスが並んでいる" loading="lazy">
-  <figcaption>この3つを決める。あとは下に続く開催日の設定。</figcaption>
-</figure>
-
-
-<h2 id="csv"><span class="no">3</span>軽食の中身を入れたいときは</h2>
-<p>運営シートの「軽食」タブから、全開催日ぶんをまとめて取り込める。手で打つ必要はない。</p>
+<div class="note warn"><p>読み込んだ時点の内容で新規作成します。元の表を変更しても、登録済みのイベントは自動で書き換わりません。</p></div>
+</section>
+<section><h2 id="photos"><span class="no">3</span>公開前チェックを済ませる</h2>
 <ol class="steps">
-  <li><b>運営シートの「軽食」タブを CSV で書き出す</b><br>ファイル → ダウンロード → カンマ区切り形式。</li>
-  <li><b>イベントの「編集」を開く</b></li>
-  <li><b>「CSVファイルを選んで取り込む」で、いま落としたファイルを選ぶ</b></li>
+  <li><b>「POP設定」を開く</b><br>写真不足、ドリチケ枚数の未設定、同一写真の組み合わせを確認します。表示された商品名を押すと入力欄へ移動します。</li>
+  <li><b>足りない写真を補う</b><br>「不足写真だけ再検索」を押します。商品と利用条件を確認して「確認して適用」を押します。候補がなければ手元の写真を選べます。</li>
+  <li><b>枚数を商品ごとに保存</b><br>数値と写真を照合し、公開前チェックをもう一度確認します。</li>
 </ol>
-
-<figure class="shot">
-  <img src="assets/manual/adm-csv.jpg" alt="CSV取り込みの欄。受取時間帯ごとに分けるのチェック、賞味期限の時間の入力欄、CSVファイルを選んで取り込むボタン、貼り付け用のテキスト欄が並んでいる" loading="lazy">
-  <figcaption>ファイルを選ぶか、シートをコピーして欄に貼り付ける。</figcaption>
-</figure>
-
-
-<ol class="steps" style="counter-reset:s 3">
-  <li><b>出てきた確認の数を見る</b><br><strong>日数と品目数がシートと合っているか必ず見る。</strong>合っていなければ「キャンセル」。</li>
-</ol>
-
-<div class="dlg"><span class="cap">出てくる文面（例）</span>4日分・66品目を読み取りました。
-11/26(木) 3受取・11品目
-11/27(金) 6受取・22品目
-11/28(土) 6受取・22品目
-11/29(日) 3受取・11品目
-
-賞味期限：シートから18受取
-
-現在の開催日と軽食の設定を置き換えますか？</div>
-
-<ol class="steps" style="counter-reset:s 4">
-  <li><b>いちばん下の青い「保存」を押す</b><br><strong>ここを押すまでスプレッドシートには入らない。</strong></li>
-</ol>
-
-<figure class="shot">
-  <img src="assets/manual/adm-save.jpg" alt="編集画面のいちばん下。受取を追加、開催日を追加のボタンと、画面下に固定された青い保存ボタン" loading="lazy">
-  <figcaption>この青い「保存」を押すまで、何も保存されていない。</figcaption>
-</figure>
-
-
-<div class="note warn">
-  <b>確認の画面に「読み取れなかった値」が出たら</b>
-  <p style="margin:6px 0 0">そこだけ空で入る。よくあるのは<strong>品目名が空なのに数量だけ書いてある列</strong>。シート側を直してから取り込み直すほうが早い。</p>
-</div>
-
-<h2 id="edit"><span class="no">4</span>手で直したいときは</h2>
-<p>開催日の中に<strong>「受取のかたまり」</strong>が並んでいる。1つのかたまり＝1つの店舗の1回の受け取り。</p>
-
-<figure class="shot">
-  <img src="assets/manual/adm-group.jpg" alt="開催日ごとの設定。店舗名、受取時間、賞味期限、受取方法、住所、電話、支払方法、支払金額、品目名と在庫数の入力欄が縦に並んでいる" loading="lazy">
-  <figcaption>1つのかたまりに、店舗・時間・期限・支払い・品目が入る。</figcaption>
-</figure>
-
-
-<div class="tw"><table>
-<tr><th>欄</th><th>何に使われるか</th></tr>
-<tr><td>店舗</td><td>受取タブの見出し。期限切れの単位にもなる</td></tr>
-<tr><td>受取時間</td><td>この時刻までPOPに「◯:◯◯から販売」と出る</td></tr>
-<tr><td>賞味期限</td><td>この時刻の30分前から画面に黄色い帯、過ぎると赤い帯が出る</td></tr>
-<tr><td>受取方法・住所・電話</td><td>受取タブに出る。住所はGoogleマップのリンクになる</td></tr>
-<tr><td>支払方法・支払金額</td><td>受取タブに黄色い枠で出る。空なら「支払い無し」と出る</td></tr>
-<tr><td>品目名・在庫数</td><td>在庫切れ記録と期限切れ入力の対象</td></tr>
-</table></div>
-
-<p>直したら、やはり<strong>いちばん下の「保存」</strong>。</p>
-
-<div class="note danger">
-  <b>品目名は変えない</b>
-  <p style="margin:6px 0 0">在庫切れのログは<strong>品目名で紐付いている</strong>。イベントの途中で名前を変えると、それまでの記録とつながらなくなり、集計が合わなくなる。</p>
-</div>
-
-<h2 id="pay"><span class="no">5</span>支払いだけ入れ直したいときは</h2>
-<p>イベントが始まったあとに金額が決まった、という場合に使う専用の入口。同じ編集画面の下のほうにある。</p>
-
-<figure class="shot">
-  <img src="assets/manual/adm-pay.jpg" alt="CSVから支払いだけ取り込むボタンと、その上の説明文" loading="lazy">
-  <figcaption>同じ編集画面の下のほうにある。こちらは品目を触らない。</figcaption>
-</figure>
-
-
-<div class="note warn">
-  <b>ふつうの取り込みを使ってはいけない</b>
-  <p style="margin:6px 0 0">イベントの途中でCSVを入れ直すと<strong>品目名が作り直されて、それまでの在庫切れログと切れる</strong>。だから支払いだけを写す入口が別にある。こちらは<strong>品目・在庫数・受取時間・賞味期限を触らない</strong>ので安全。</p>
-</div>
-
-<h2 id="menu"><span class="no">6</span>日別の販売状況を確認したいときは</h2>
-<p>イベント設定で対象イベントの「日別メニュー」を開く。日付とカテゴリを選ぶと、その日の商品が写真付きで並ぶ。スマホは横2列。販売終了品はグレーで残る。</p>
-<p>販売中・販売予定・販売終了は、営業日、受取時刻、期限、在庫切れの記録で切り替わる。同じ商品は入荷回ごとに判定し、販売できる枠が一つでもあれば販売中と表示する。ゼリーの期限管理を外しても、その日の営業終了後は販売終了になる。</p>
-<p>「POP設定」でスマホ・PC用のURLをコピーできる。お客様にはこの閲覧専用URLを案内する。</p>
-<h2 id="pop"><span class="no">7</span>会場のモニターに映したいときは</h2>
+<div class="note warn"><p>同じ商品名の写真・枚数は東京の他のイベントにも反映されます。</p></div>
+</section>
+<section><h2 id="board"><span class="no">4</span>現場ダッシュボードで進行を確認する</h2>
 <ol class="steps">
-  <li><b>「モニター表示」を開く</b><br>会場の別の端末に送るときは「POP設定」の「会場のモニター用」でURLをコピーする。ログインは不要。</li>
-  <li><b>表示日を確認して、右下の全画面ボタンを押す</b><br>10秒ごとにカテゴリが切り替わり、販売状況は30秒ごとに更新される。矢印で前後のページへ移動でき、一時停止もできる。</li>
+  <li><b>営業日を選ぶ</b><br>午前5時に営業日が切り替わります。上段は商品別の集計です。入荷別の状況と最新の記録は下にあります。</li>
+  <li><b>要確認の内容を担当者と照合</b><br>受取・開始待ち、期限間近、期限切れ未入力、繰越未確認を確認します。記録履歴には時刻と担当者が出ます。通常は30秒ごとに更新されます。</li>
+  <li><b>販売開始はスタッフの「受取」から</b><br>入荷予定時刻を過ぎても、受取を記録するまでは販売中になりません。事前搬入分には「販売開始」を使います。</li>
 </ol>
-<p>午前5時に営業日が変わる。会場では「会場のモニター用」のURLを使う。特定の日を確認したいときは「日別メニュー」で日付を選んでから「モニター表示」を押す。</p>
-<h3>従来のPOPを使う場合</h3>
+<div class="note warn"><p>最新の状況を取得できないときは、更新時刻を確認して「更新」を押してください。</p></div>
+</section>
+<section><h2 id="policy"><span class="no">5</span>商品ごとに繰越方法を決める</h2>
 <ol class="steps">
-  <li><b>一覧で「POP設定」を押す</b></li>
-  <li><b>モニターの向きを選ぶ</b><br>ふつうは「横」。縦置きのテレビが映像を回転できないときは「縦」。</li>
-  <li><b>URLをコピーして、モニターのブラウザで開く</b><br>「販売中の品目のみ」がふつう。全部出したいときは「当日の全品目」。</li>
+  <li><b>「商品別の販売期間を設定」を開く</b><br>当日限定は翌朝5時まで。期限管理は翌営業日にスタッフが残数を確定してから再開。イベント通期は売り切れまで継続します。</li>
+  <li><b>「販売期間を保存」を押す</b><br>期限なしのゼリーは初期状態で通期です。期限がある商品はどの設定でも期限が優先されます。</li>
 </ol>
-
-<figure class="shot">
-  <img src="assets/manual/adm-pop.jpg" alt="POP設定の上部。モニターの向きを横・縦・縦（上下逆）から選ぶボタンと、2種類のURLの欄が並んでいる" loading="lazy">
-  <figcaption>向きを選んでからURLをコピーする。</figcaption>
-</figure>
-
-
-<ol class="steps" style="counter-reset:s 3">
-  <li><b>写真とドリチケ枚数を品目ごとに入れる</b><br>同じ画面の下。<strong>品目名ごとに覚えるので、次のイベントで同じ名前ならそのまま使われる。</strong></li>
-</ol>
-
-<figure class="shot">
-  <img src="assets/manual/adm-popitem.jpg" alt="写真とドリチケ枚数の欄。写真をまとめて選ぶボタンと、品目ごとに写真・ドリチケ枚数の入力欄・保存・写真を選ぶボタンが並んでいる" loading="lazy">
-  <figcaption>ファイル名を品目名にしておけば「まとめて選ぶ」で自動で割り当たる。</figcaption>
-</figure>
-
-
-<p>開くとこう映る。30秒ごとに勝手に新しくなるので、置きっぱなしでいい。</p>
-
-<figure class="shot">
-  <img src="assets/manual/adm-popview.jpg" alt="会場のモニターに映したPOPの画面。紺色の背景にSPADIEのロゴ、軽食のタイルが4つ並び、売り切れのものはSOLD OUTと出ている。スートのキャラクターが画面を漂っている" loading="lazy">
-  <figcaption>実際に映る絵。売り切れは自動で SOLD OUT に変わる。</figcaption>
-</figure>
-
-
-<h2 id="end"><span class="no">8</span>イベントが終わったときは</h2>
+<div class="note warn"><p>販売期間の変更は過去の入荷分にも反映されます。入荷済みの商品を二重登録しないでください。</p></div>
+</section>
+<section><h2 id="menu"><span class="no">6</span>お客様用の表示を確認する</h2>
 <ol class="steps">
-  <li><b>一覧で「表示」のチェックを外す</b><br>アルバイトのログイン画面から消える。<strong>テストで作ったイベントも忘れずに外す。</strong>外すとカードが灰色になる。</li>
+  <li><b>一覧から「日別メニュー」を開く</b><br>日付とカテゴリごとに売り場と照合します。スマホでは横2列です。販売終了は灰色、残りわずかはオレンジで表示されます。</li>
 </ol>
-
-<figure class="shot">
-  <img src="assets/manual/adm-list.jpg" alt="イベント一覧。上のカードは表示のチェックが入っており、下のカードは非表示で灰色になっている" loading="lazy">
-  <figcaption>下のカードが非表示にしたイベント。灰色になる。</figcaption>
-</figure>
-
-
-<ol class="steps" style="counter-reset:s 2">
-  <li><b>集計を見る</b><br>スプレッドシートの「残数_イベント名」のシートに、品目ごとの期限切れ率が出ている。<strong>期限切れ率が50%を超えた品目は薄い赤</strong>。次回の発注数を決める材料になる。</li>
-</ol>
-
-<div class="note ok">
-  <b>ふだんは消さなくていい</b>
-  <p style="margin:6px 0 0"><strong>「非表示」にするだけ</strong>でいい。記録が残るので、次のイベントの発注数を決めるときに使える。一覧に並ぶだけで害はない。</p>
-</div>
-
-<h3>どうしても消したいときは</h3>
-<p>テストで作ったイベントなど、記録ごと消したいときだけ使う。<strong>非表示にしたイベントのカードにだけ「削除」が出る。</strong></p>
+</section>
+<section><h2 id="pop"><span class="no">7</span>会場モニターに映す</h2>
 <ol class="steps">
-  <li><b>先に「表示」のチェックを外す</b><br>表示中は消せない。開催中のイベントを誤って消さないため。</li>
-  <li><b>赤い「削除」を押す</b><br>何が何行消えるかが出る。数を見てから進む。</li>
-  <li><b>イベント名をそのまま入力する</b><br>一字でも違うと消えない。行の取り違えを防ぐため。</li>
+  <li><b>「モニター表示」を開いて全画面にする</b><br>最初は全品一覧です。「カテゴリ巡回」で自動切替を開始し、「全品一覧」で戻せます。</li>
+  <li><b>入荷予定とQRコードを確認</b><br>会場のスマホでQRコードを読み取って日別メニューを開きます。卓上注文の受付はありません。</li>
 </ol>
-
-<div class="dlg"><span class="cap">出てくる文面（例）</span>「テストイベント 2026 #00（終了）」を消します。
-
-次のものが消えます。
-・品目　12行
-・在庫切れの記録　34行
-・日次の残数　12行
-・受取の記録　4行
-・集計シート「残数_テストイベント 2026 #00（終了）」
-
-POP設定の写真は全イベント共通なので残ります。
-
-これは元に戻せません。続けますか？</div>
-
-<div class="note danger">
-  <b>元に戻せない</b>
-  <p style="margin:6px 0 0">消すとそのイベントの<strong>在庫切れの記録も集計シートも消える</strong>。発注数の参考にしていた数字が無くなる。迷ったら消さずに「非表示」のままにしておく。</p>
-</div>
-
-<h2 id="faq"><span class="no">9</span>うまくいかないときは</h2>
-
-<div class="faqgroup">入れたのに反映されない</div>
-
-<details><summary>CSVを取り込んだのに、スタッフ画面に出てこない</summary><div>
-<p>いちばん下の<strong>青い「保存」を押していない</strong>。取り込んだ直後は画面の上に載っているだけで、まだスプレッドシートに入っていない。</p>
-</div></details>
-
-<details><summary>「不明な操作です」と出る</summary><div>
-<p>開いている画面が古い。<strong>ページを再読み込みする</strong>。それでも出るなら、URLの末尾に <code>&amp;v=2</code> のような適当な文字を足して開き直すと確実に取り直す。</p>
-</div></details>
-
-<details><summary>支払いだけ入れたはずが、品目まで変わった</summary><div>
-<p>「CSVファイルを選んで取り込む」のほうを押している。支払いだけのときは<strong>下のほうにある「CSVから支払いだけ取り込む」</strong>を使う。</p>
-</div></details>
-
-<div class="faqgroup">そのほか</div>
-
-<details><summary>アルバイトがログインできない</summary><div>
-<p>イベントが「非表示」になっているか、スタッフPINが違う。一覧で「表示」のチェックと、カードに出ているスタッフPINを確かめる。<strong>管理者PINを渡してはいけない。</strong></p>
-</div></details>
-
-<details><summary>賞味期限の帯が出ない品目がある</summary><div>
-<p>その品目の<strong>賞味期限が設定されていない</strong>。設定が空の品目には帯も音も出ない。編集画面でその受取のかたまりの「賞味期限」を入れる。</p>
-</div></details>
-
-<details><summary>受取タブの支払いの枠が空になっている</summary><div>
-<p>設定していなければ「支払い無し」と薄く出る。これは正常。枠そのものは必ず出るようにしてある。「設定し忘れ」と「支払い不要」を見分けられるようにするため。</p>
-</div></details>
-
-<details><summary>POPに写真が出ない</summary><div>
-<p>その品目の写真を登録していない。<strong>POP設定の「写真をまとめて選ぶ」</strong>で入れる。ファイル名を品目名にしておくと自動で割り当たる。</p>
-</div></details>
-
-<footer>
-  <p>アルバイトに配るのは <a href="manual-staff.html">アルバイト用の手引き</a>。イベント前の準備（初回だけの設定）は、リポジトリの <code>SETUP-ORDER.md</code> にある。</p>
-  <p>画面の写しはすべてテスト用の作り物。実在の店舗名・金額・PINは写していない。</p>
-</footer>
-
-</div>
-</body></html>
+<div class="note warn"><p>お客様には「POP設定」の「スマホ・PC用」を案内します。管理画面は投影しないでください。</p></div>
+</section>
+<section><h2 id="edit"><span class="no">8</span>登録済みの内容を修正する</h2>
+<ol class="steps">
+  <li><b>対象イベントで「編集」を開く</b><br>日付、店舗、受取時刻、期限、品目、数量を確認して必要なところを直し、「保存」を押します。別日程の作成には「複製して新規作成」が使えます。</li>
+</ol>
+<div class="note warn"><p>運用中に商品名や受取のまとまりを変えると、以前の記録と照合できなくなることがあります。</p></div>
+</section>
+<section><h2 id="csv"><span class="no">9</span>従来のデータを使う場合</h2>
+<ol class="steps">
+  <li><b>「＋ 新しいイベントを作成」を開く</b><br>CSVまたは貼り付けで取り込みます。日付、時刻、品目名と数を照合して保存します。</li>
+</ol>
+</section>
+<section><h2 id="pay"><span class="no">10</span>支払いだけを更新する</h2>
+<ol class="steps">
+  <li><b>「編集」で支払い専用の取り込みを使う</b><br>「CSVから支払いだけ取り込む」または「貼り付けた内容から支払いだけ取り込む」を使います。店舗の対応を確認して保存します。</li>
+</ol>
+</section>
+<section><h2 id="end"><span class="no">11</span>終了後は非表示にする</h2>
+<ol class="steps">
+  <li><b>担当者の送信完了を確認</b><br>未送信、繰越、期限切れ未入力を確認してから一覧で対象イベントを「非表示」にします。記録を残すため、削除は使いません。</li>
+</ol>
+</section>
+<section><h2 id="faq"><span class="no">12</span>売り場とメニューが違うとき</h2>
+<ol class="steps">
+  <li><b>営業日・入荷分・最終更新を照合</b><br>同じ商品に別の入荷があれば、一つが売り切れても商品は販売中です。受取、繰越確認、端末の未送信も調べます。</li>
+</ol>
+</section>
+<footer>東京の軽食管理　<a href="manual-staff.html">スタッフ用</a> ／ <a href="manual-admin.html">管理者用</a></footer>
+</div></body></html>
