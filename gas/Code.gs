@@ -2512,6 +2512,39 @@ function tokyoData_(t){
   return {cfg,days,ops,counts,sold,received,closed,history};
 }
 function tokyoBiz_(d){return Utilities.formatDate(new Date(d.getTime()-18000000),TZ,'yyyy-MM-dd')}
+// イベント中ずっと掲示する4品。実在する入荷分から表示だけを補い、
+// 受取・売り切れ・期限・集計の対象となる items には架空の在庫を足さない。
+function tokyoShowcase_(m,date,today,now,items){
+  const byName=new Map();
+  for(const origin of m.days){
+    for(const it of m.cfg[origin]){
+      if(!/^(YATSUDOKI|ヤツドキ)$/i.test(it.store))continue;
+      const base=popBase_(it.name);
+      const name=base.normalize('NFKC').replace(/\s/g,'').replace(/^(YATSUDOKI|ヤツドキ)/i,'');
+      if(!/^(バターバウム(プレーン|ショコラ)|フィナンシェ|バターどら焼き)$/.test(name))continue;
+      if(!byName.has(base))byName.set(base,{base,store:it.store});
+      if(origin>date)continue;
+      const card=byName.get(base),key=tokyoKey_(origin,it.name);
+      card.planned=true;
+      if(!m.received[tokyoKey_(origin,it.store+'|'+it.recv)])continue;
+      const out=m.sold[key];
+      card.received=true;
+      card.sold=!!out&&out.day<=date;
+      if(!card.sold&&!m.closed[key]&&it.stock>0&&(!it.exp||it.exp>(date>today?date+' 05:00':now)))card.available=true;
+    }
+  }
+  const result=[];
+  for(const card of byName.values()){
+    const {base,store}=card;
+    const lots=items.filter(i=>i.base===base);
+    // 前の便が完売したら、次の便の受取が記録されるまで完売のままにする。
+    const sold=!!card.sold&&!card.available;
+    if(lots.length&&(!sold||lots.every(i=>i.soldOut)))continue;
+    const state=sold||date<today?'ended':!card.planned||date>today?'upcoming':card.received?'ended':'waiting';
+    result.push({base,store,state,sold});
+  }
+  return result;
+}
 function tokyoView_(t,date,db){
   const m=db||tokyoData_(t),now=tokyoWhen_(),today=bizDate_(),items=[],received={},scheduled=m.days.includes(date);
   const start=date+' 05:00';
@@ -2540,14 +2573,17 @@ function tokyoView_(t,date,db){
     }
   }
   const history=m.history.filter(h=>h.day===date).sort((a,b)=>b.ts-a.ts).slice(0,80);
-  return {date,days:m.days,now,today,items,received,closed,history,opsVersion:2,fieldVersion:3};
+  const showcase=scheduled?tokyoShowcase_(m,date,today,now,items):[];
+  return {date,days:m.days,now,today,items,showcase,received,closed,history,opsVersion:2,fieldVersion:3};
 }
 function tokyoPublic_(t,d){
   const st=tokyoView_(t,d),master=popMaster_(false),info=Object.create(null);
-  const items=st.items.map(it=>{
+  const special=new Set(st.showcase.map(c=>c.base));
+  const visible=st.items.filter(i=>!special.has(i.base)).concat(st.showcase);
+  const items=visible.map(it=>{
     const k=it.base,v=master[k];
     if(v)info[k]={price:v.price,v:v.v,img:v.has};
-    return {base:k,store:it.store,recv:it.carry?'':it.recv,exp:it.exp,sold:!!it.soldOut,state:it.state,ready:it.ready};
+    return {base:k,store:it.store,recv:it.carry?'':it.recv||'',exp:it.exp||'',sold:!!(it.soldOut||it.sold),state:it.state,ready:!!it.ready};
   });
   return {name:t.name,date:d,days:st.days,now:st.now,items,info,opsVersion:2};
 }
