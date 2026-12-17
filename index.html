@@ -233,7 +233,6 @@ textarea{margin-top:10px;font-size:14px;resize:vertical}
 .opsItemBody strong{font-size:15px}.opsItem small,.opsLine small{font-size:12px;color:var(--sub);display:block}
 .opsPill{border-radius:6px;padding:3px 7px;font-size:12px;font-weight:700;background:#e8f3ff;color:#0c5396;white-space:nowrap}
 .active .opsPill,.opsUndo{background:#e0f6ec;color:#055f43;border-color:#b9e8d6}
-.low .opsPill,.carry .opsPill{background:#ffecd8;color:#924000}
 .ended .opsPill{background:#d6dce3;color:#3f4a58}.opsItem.ended{background:#e9edf1}.ended .opsPhoto{filter:grayscale(1)}
 .opsButtons{margin-top:auto;width:100%;display:grid;gap:6px;padding-top:7px}
 .opsButtons .lowBtn{background:#fff6ed;color:#9c4400;border-color:#efcead}.opsButtons .outBtn{background:#fff2f3;color:#aa273d;border-color:#efc5cb}
@@ -304,7 +303,6 @@ body:has(.dmDialog[open]){overflow:hidden}
 .saleStat{padding:9px 1px 8px;background:#fff;color:var(--fg);font-size:clamp(11px,3.1vw,14px);border:1px solid #d9e3ee;line-height:1.3;border-radius:13px}
 .saleStat b{font-size:25px;display:block;font-variant-numeric:tabular-nums;line-height:1.2;margin-top:3px}
 .saleStat.active{--fg:#006943;--tint:#dcf8ee}
-.saleStat.low{--fg:#a04007;--tint:#ffecd5}
 .saleStat.waiting{--fg:#095a98;--tint:#e1f2ff}
 .saleStat.ended{--fg:#515f73;--tint:#e6eaf0}
 .saleStat[aria-pressed=true]{background:var(--tint);border-color:var(--fg);box-shadow:inset 0 0 0 1px currentColor}
@@ -346,9 +344,7 @@ body:has(.dmDialog[open]){overflow:hidden}
 .saleBatch small{display:block;font-size:12px;font-weight:400;margin-top:5px}
 .saleBatch[aria-pressed=true]{background:#ffeded;color:#922339}
 .saleBatch b{font-size:20px}
-.dmLot .dmLow{background:#ffecd5;color:#843800;border:1px solid #edcb9f}
 .dmLot .dmGo{color:#0b5593;background:#fff;border:1px solid #aec9df}
-.dmLot .dmLow+.dmSell{margin-top:8px}
 .sales .opsPanel{min-inline-size:0}
 @media(min-width:720px){.saleTotals{gap:12px}.saleStat{display:flex;align-items:center;justify-content:space-between;padding:13px 20px;font-size:15px}.saleStat b{margin:0;font-size:28px}.sales .opsGrid{gap:15px}.sales .opsItemBody strong{font-size:16px}.salesTools{max-width:430px;margin:14px auto}.sales>.opsTop h1{font-size:26px}}
 @media(min-width:640px) and (max-width:859px){.sales .opsGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -360,6 +356,53 @@ body:has(.dmDialog[open]){overflow:hidden}
 .sales>.opsTop .staffActions button[aria-expanded=true]{background:#075ca9;color:white}
 .sales .opsTop small{overflow-wrap:anywhere}
 @media(max-width:360px){.sales>.opsTop .staffActions button{font-size:12px;padding:8px 6px}}
+
+.sales>.opsTop{gap:4px;margin-bottom:6px}
+.sales .opsTop h1{font-size:20px}
+.sales .opsTop small{line-height:1.25;display:block;font-weight:600}
+.sales>.opsTop button,.sales>.opsTop .staffActions button{min-height:40px;padding:7px 9px;font-size:13px}
+.clockRow{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#45647d;margin-bottom:8px}
+.clockRow select{padding:6px 10px;width:auto;max-width:58%;font-size:16px;font-weight:700;color:#13416b;min-height:40px;flex:1;margin:0 auto 0 0}
+.clockRow .link{font-size:14px;min-height:40px;min-width:44px}
+.saleTotals,.saleNav{grid-template-columns:repeat(3,minmax(0,1fr))}
+.saleTotals{margin-bottom:5px}
+.saleStat{padding:7px 3px;font-size:13px;display:flex;align-items:center;justify-content:space-evenly;gap:2px;min-height:50px}
+.saleStat b{font-size:22px;margin:0}
+.sales .dmFilters{padding:7px 0}
+.sales .dmFilters .opsSync{margin-top:4px}
+.sales section>h2{margin:10px 0 7px}
+.dmCard>.itemName{font-size:15px;font-weight:750;padding:9px 9px 7px;line-height:1.35;overflow-wrap:anywhere}
+.sales .dmCard .opsItemBody{padding:8px 9px;gap:3px}
+.sales .dmCard .opsPhoto{aspect-ratio:1.68}
+.sales .dmCard .opsPhoto img{object-fit:contain}
+.sales .dmCard.ended .itemName{color:#556270}
+.shopAlert,.quickButton{display:flex;justify-content:space-between;gap:8px;align-items:center;width:100%;background:#deefff;color:#074b88;text-align:left;padding:10px 12px;margin:6px 0;min-height:42px;font-size:14px}
+.shopAlert span{flex-shrink:0}.quickButton{justify-content:center}
+.rcv.target{outline:3px solid #146ecc;scroll-margin:80px}
+.sales .rcv.got:not(.target) .its,.sales .rcv.got:not(.target) .info,.sales .rcv.got:not(.target) .pay{display:none}
+.sales .rcv.past:not(.got){opacity:1}
+.dmDialog input[aria-invalid=true],.closeLine input[aria-invalid=true]{border:2px solid #bf1638;outline:2px solid #bf1638;background:#fff0f1}
+.closeLine{padding:10px 0;border-bottom:1px solid #dbe1e7}
+.closeLine label{margin:0;min-width:0;overflow-wrap:anywhere}
+.closeLine small{display:block;font-size:12px;font-weight:500;color:#44556b}
+.closeLine input{width:5em;flex-shrink:0;font-size:18px}
+.closeLine [role=alert],#quickMessage{color:#ae1830;font-weight:bold;line-height:1.5}
+#quickMessage:not(:empty){padding:10px 0}
+.quickAdd input{min-width:0;font-size:16px}
+.quickAdd .opsRow label{flex:1;min-width:0}
+.quickAdd .quickCheck{display:flex;align-items:center;gap:10px;min-height:44px;margin:5px 0}
+.quickCheck input{width:20px;height:20px;flex-shrink:0}
+#quickImg{width:120px;border-radius:10px}
+.quickAdd details,.sales details.card{margin:8px 0}
+.quickAdd summary,.sales details.card summary{cursor:pointer;color:#185482;font-weight:700;padding:9px 0}
+.quickAdd .btn{margin-top:6px}
+.fieldWarning{position:fixed;bottom:calc(77px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:9;width:min(94%,540px);padding:12px;color:#8b192d;background:#ffebee;border:2px solid #d75366;border-radius:14px;font-weight:650;box-shadow:0 4px 12px #3003;max-height:30dvh;overflow:auto}
+.fieldWarning button{display:block;margin-top:7px;background:#97263a;color:#fff;width:100%;min-height:41px;font-size:14px}
+.dmLot summary{line-height:1.6;font-weight:700;cursor:pointer}
+.dmLot summary small{display:block}
+@media(max-width:360px){.sales>.opsTop button,.sales>.opsTop .staffActions button{font-size:12px;padding:6px}.saleStat{font-size:12px}.saleStat b{font-size:19px}.sales .dmTags button{padding:6px 8px}.saleTotals{gap:5px}}
+@media(min-width:640px){.sales .dmCard .opsPhoto{aspect-ratio:4/3}.saleStat{justify-content:space-between;font-size:16px;padding:12px 20px}.clockRow{max-width:550px}}
+
 </style>
 </head>
 <body>
@@ -531,8 +574,8 @@ async function login(tid, pin, staff) {
   S.date = r.days.includes(r.today) ? r.today : (r.days.find(d => d >= r.today) || r.days[r.days.length - 1] || null);
   const link=takeSalesLink();
   if(link&&(!link.id||link.id===tid)&&r.days.includes(link.date))S.date=link.date;
-  S.tab = /[?&]tab=(?:order|close)\b/.test(location.search)?'close':'record';
-  S.sel = new Set(); S.draft = {};
+  S.tab = /[?&]tab=recv\b/.test(location.search)?'recv':/[?&]tab=(?:order|close)\b/.test(location.search)?'close':'record';
+  S.sel = new Set(); S.draft = {};S.closeDrafts={};clearBatch();
   S.day = S.date ? LS.get(dayKey(tid, S.date), null) : null;
   LS.set('kSession', { tid, pin, staff }); LS.set('kStaffName', staff);
   saveSess();
@@ -577,8 +620,9 @@ function logout() {
   if(salesBusy()||flush.running)return toast('送信が完了するまでお待ちください');
   if(myJobs().length)return toast('未送信の操作を再送または確認してから切り替えてください');
   const q = queue().length;
-  if (!confirm(q ? `未送信のデータが${q}件あります。切り替えても自動送信は続きます。切り替えますか？` : 'イベント・入力者を切り替えますか？')) return;
-  LS.del('kSession'); LS.del('kSessInfo');
+  const drafts=S.sel.size||Object.values(S.closeDrafts||{}).some(x=>Object.keys(x).length);
+  if (!confirm(q ? `未送信のデータが${q}件あります。切り替えても自動送信は続きます。切り替えますか？` : drafts?'送信前の入力や選択を破棄して担当を切り替えますか？':'イベント・入力者を切り替えますか？')) return;
+  LS.del('kSession'); LS.del('kSessInfo');LS.del('kStaffName');clearBatch();S.closeDrafts={};S.draft={};
   forgetDaily();S.session = null; S.day = null;S.justSold=[];S.offline=false;S.loadedAt=null;fetchNumber++;
   idbPut('sess', null); idbPut('seen', null);   // 通知のためのPINも消す
   backToLogin();
@@ -848,7 +892,12 @@ async function pushInit() {
   if (!PUSH.sup) return;
   PUSH.perm = Notification.permission;
   try {
-    navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'open-order') showExpiryNotices(); });
+    navigator.serviceWorker.addEventListener('message', e => { if(e.data?.type==='open-shift'&&inShift()){
+      if(salesBusy())return toast('受取・期限のお知らせがあります');
+      const tab=e.data.tab==='recv'?'recv':'close';
+      salesTab(tab);
+      if(S.tab===tab&&S.today!==S.date&&S.session.days.includes(S.today))pickDate(S.today);
+    }else if(e.data?.type==='open-order')showExpiryNotices(); });
     const reg = await navigator.serviceWorker.register('sw.js');
     const sub = await reg.pushManager.getSubscription();
     PUSH.on = !!sub;
@@ -863,7 +912,7 @@ function pushStandalone() {
 function pushIOS() { return /iPhone|iPad|iPod/.test(navigator.userAgent); }
 
 function pushHtml() {
-  if (!PUSH.sup) return '';
+  if (!PUSH.sup) return '<p class="small">このブラウザでは端末通知を利用できません。iPhoneではホーム画面に追加して開いてください。</p>';
   const head = '<div style="font-weight:700">この端末への通知</div>';
   const box = h => `<div class="card" style="margin-top:8px">${head}${h}</div>`;
   if (PUSH.msg) return box(`<div class="small" style="margin-top:4px">${esc(PUSH.msg)}</div>`);
@@ -936,14 +985,15 @@ function recvHtml(d=S.day) {
   if (!d.items.length) return '<div class="card empty">この日の軽食が設定されていません</div>';
   const groups = [];
   groupByReceipt(d.items.filter(it=>!it.carry)).forEach(x => { const y = groups.find(z => z.recv === x.recv && z.store === x.store); if (y) { y.list.push(...x.list); if (!y.method) y.method = x.method; if (!y.addr) y.addr = x.addr; if (!y.tel) y.tel = x.tel; if (!y.pay) y.pay = x.pay; if (!y.amt) y.amt = x.amt; } else groups.push({ ...x, list: [...x.list] }); });
-  groups.sort((a, b) => toMin(a.recv) - toMin(b.recv));
+  const got=g=>!!d.received?.[g.store+'|'+g.recv];
+  groups.sort((a,b)=>Number(got(a))-Number(got(b))||(shopTime(d.date,a.recv)||Infinity)-(shopTime(d.date,b.recv)||Infinity));
   groups.forEach(g => { const es = [...new Set(g.list.map(([it]) => it.exp || ''))]; g.mixed = es.length > 1; g.exp = es.length === 1 ? es[0] : ''; });
   const nowMin=d.date===d.today&&d.now?toMin(d.now.slice(11)):-1;
   // 受取済みは店舗と受取時刻で記録する。店舗名を onclick に埋めるとクォートやアポストロフィで壊れるので、並び順の番号だけ渡す
   S.rg = groups.map(g => ({ store: g.store || '', recv: g.recv || '' }));
   const pr = pendingRecv(), rec = d.received || {};
   const done = groups.filter((g, i) => recvState(i, pr, rec)).length;
-  return '<div class="notice info">この日の受取予定です。時間・受取方法・受取場所・支払いを確認してください。準備が整ったら受取または販売開始を押してください。お客様のメニューに反映されます。</div>' +
+  return '<div class="notice info">受取予定の30分前にお知らせします。売り場で準備ができたら販売を開始してください。</div>' +
     `<div class="small" style="margin:-4px 0 10px">受取済み ${done} / ${groups.length} 件</div>` +
     groups.map((g, i) => {
     const m = methodLabel(g.method);
@@ -954,8 +1004,11 @@ function recvHtml(d=S.day) {
     const box = r
       ? `<div class="gotbox"><span class="lbl">受取済み${r.wait ? '（送信待ち）' : (r.at ? ' ' + esc(r.at) : '') + (r.by ? '・' + esc(r.by) : '')}</span><button class="undo" ${S.busy ? 'disabled' : ''} onclick="toggleRecv(${i},false)">取消</button></div>`
       : `<div class="gotbox"><button class="go" ${S.busy ? 'disabled' : ''} onclick="toggleRecv(${i},true)">${d.opsVersion===2?(g.recv?'受取済み・販売開始':'販売開始'):'受取済みにする'}</button></div>`;
-    return `<div class="rcv ${r ? 'got' : ''} ${past ? 'past' : ''}">
+    const target=S.daily?.focusReceipt===JSON.stringify([g.store,g.recv]);
+    const time=shopTime(d.date,g.recv),near=d.date===d.today&&time>shiftNow(d)&&time<=shiftNow(d)+1800000;
+    return `<div class="rcv ${target?'target':''} ${r ? 'got' : ''} ${past ? 'past' : ''}">
       <div class="top"><span class="tm">${esc(g.recv || '事前搬入')}</span><span class="st">${esc(g.store || '店舗未設定')}</span></div>
+      ${!r&&Number.isFinite(time)?`<div class="${near?'expTag expNear':'small'}">${near?'受取まであと'+Math.ceil((time-shiftNow(d))/60000)+'分':'お知らせ '+new Date(time-1800000+32400000).toISOString().slice(11,16)}</div>`:''}
       ${m.label ? `<span class="mth ${m.label === '配達' ? 'dlv' : ''}">${esc(m.label)}</span>${m.note ? `<span class="note">${esc(m.note)}</span>` : ''}` : ''}
       ${g.addr || tel ? `<div class="info">${g.addr ? '住所：' + esc(g.addr) + map : ''}${g.addr && tel ? '<br>' : ''}${tel ? '電話：' + tel : ''}</div>` : ''}
       <div class="pay"><div class="r"><span>支払方法</span><b class="${g.pay ? '' : 'none'}">${esc(g.pay || '未設定・要確認')}</b></div><div class="r"><span>支払金額</span><b class="${g.amt ? 'amt' : 'none'}">${esc(g.amt || '未設定・要確認')}</b></div></div>
@@ -1006,6 +1059,7 @@ function closeValue(it) {
   return '';
 }
 function closeHtml() {
+  if(inShift())return fieldCloseHtml();
   const d = S.day;
   if (!d.items.length) return '<div class="card empty">この日の軽食が設定されていません</div>';
   let h = '';
@@ -2167,8 +2221,8 @@ const shiftImages=new Map(), imageRequests=new Set();
 const inShift=()=>S.view==='main'&&S.day?.opsVersion===2;
 const businessDate=()=>new Date(Date.now()+4*3600000).toISOString().slice(0,10);
 const localTokyo=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,16).replace('T',' ');
-const opsLabels={active:'販売中',low:'残りわずか',upcoming:'販売予定',waiting:'入荷待ち',carry:'残数確認',ended:'販売終了'};
-function shiftLabel(it){return !it.recv&&!it.ready&&it.state==='waiting'?'開始待ち':opsLabels[it.state]}
+const opsLabels={active:'販売中',upcoming:'販売予定',waiting:'入荷待ち',ended:'販売終了'};
+function shiftLabel(it){return !it.recv&&!it.ready&&it.state==='waiting'?'開始待ち':it.state==='low'?'販売中':opsLabels[it.state]}
 function shiftDate(d){return Number(d.slice(5,7))+'/'+Number(d.slice(8))}
 function salesDate(d){return d===businessDate()?'本日':d>businessDate()?'未来日・閲覧のみ':'過去日・記録に注意'}
 function newQueue(jobs){
@@ -2207,7 +2261,7 @@ async function flush(){
         LS.set(dayKey(j.tid,j.date),result);
         if(user===S.session&&S.date===j.date&&S.view==='main'){
           fetchNumber++;S.loading=false;S.day=alignDay(result);S.loadedAt=new Date();S.offline=false;
-          if(j.kind==='close')for(const v of j.op.entries){const it=S.day.items.find(i=>i.key===v.key);if(it&&S.draft[j.date])delete S.draft[j.date][it.name]}
+          if(j.kind==='close')for(const v of j.op.entries){const it=S.day.items.find(i=>i.key===v.key);if(S.closeDrafts?.[j.date])delete S.closeDrafts[j.date][v.key]}
           if(j.kind==='sold')S.justSold=j.op.entries.map(e=>e.key);
         }
       }
@@ -2275,60 +2329,204 @@ function shiftStats(st){
   const batches=new Set(waiting.map(i=>JSON.stringify([i.store,i.recv])));
   const now=shiftNow(st);
   const urgent=st.items.filter(i=>itemWarning(i,st,now));
-  const carry=st.items.filter(i=>i.state==='carry');
-  return {batches:batches.size,urgent,carry};
+  return {batches:batches.size,urgent};
 }
-function dayButtons(days,d,fn){
-  return `<div class="opsDays">${days.map((a,i)=>`<button class="${a===d?'chosen':''}" aria-pressed="${a===d}" onclick="${fn}(${i})">${a===businessDate()?'今日 ':''}${shiftDate(a)}</button>`).join('')}</div>`;
+// 現場の操作。品切れは入荷分ごとに確定し、販売中の残数は推定しない。
+function clearBatch(){
+  S.sel.clear();S.outAt='';S.outNote='';
 }
-function positionDay(){
-  const el=document.querySelector('.opsDays .chosen');
-  if(el){const p=el.parentElement;p.scrollLeft=el.offsetLeft-(p.clientWidth-el.clientWidth)/2}
+function selectItem(i){
+  const k=S.day.items[i].key;
+  if(S.sel.has(k))S.sel.delete(k);else S.sel.add(k);
+  if(!S.sel.size)clearBatch();
+  render();
 }
-function selectItem(i){const k=S.day.items[i].key;S.sel.has(k)?S.sel.delete(k):S.sel.add(k);render()}
-function lowItem(i){
-  const it=S.day.items[i];
-  return updateShift({kind:'low',key:it.key,value:!it.low},it.base+(it.low?' 通常販売':' 残りわずか'));
+function shopTime(date,recv){
+  if(!/^\d{1,2}:\d{2}$/.test(recv||''))return NaN;
+  const [h,m]=recv.split(':').map(Number);
+  return dayInstant(date+' 00:00')+((h<5?h+24:h)*60+m)*60000;
 }
+function shopAlert(st){
+  if(st.date!==st.today)return '';
+  const at=shiftNow(st),times=new Map();
+  for(const i of st.items){
+    if(i.ready||i.carry||!i.recv||i.state==='ended')continue;
+    const min=Math.ceil((shopTime(st.date,i.recv)-at)/60000);
+    if(min<=30)times.set(i.store+'|'+i.recv,{store:i.store,time:i.recv,min});
+  }
+  if(!times.size)return '';
+  const first=[...times.values()].sort((a,b)=>Number(a.min<0)-Number(b.min<0)||a.min-b.min)[0];
+  const when=first.min>0?'あと'+first.min+'分':first.min===0?'受取時刻':'受取を確認';
+  return `<button class="shopAlert" onclick="goReceive(${st.items.findIndex(i=>!i.carry&&i.store===first.store&&i.recv===first.time)})">
+    <b>${esc(first.store)}　${esc(first.time)} 受取</b><span>${when}${times.size>1?' ほか'+(times.size-1)+'件':''} ›</span></button>`;
+}
+function goReceive(i){
+  const d=S.daily,it=d?.st?.items[i];if(!it||salesBusy())return;
+  d.focusReceipt=JSON.stringify([it.store,it.recv]);salesTab('recv');
+  document.querySelector('.rcv.target')?.scrollIntoView({block:'center'});
+}
+function clockRow(d,info,loading){
+  return `<div class="clockRow"><select aria-label="営業日" onchange="salesDay(this.selectedIndex)">${d.days.map(day=>`<option ${day===d.date?'selected':''}>${day===d.st?.today?'今日 ':''}${esc(md(day))}</option>`).join('')}</select>
+   <span>${info}</span><button class="link" onclick="reloadSales()" ${loading?'disabled':''}>更新</button></div>`;
+}
+function updateTrips(){
+  const d=S.daily;
+  if(!currentDaily(d)||!d.st||salesBusy()||d.st.date!==d.st.today)return;
+  const box=document.getElementById('nextPickup');
+  if(box){const html=shopAlert(d.st);if(box.dataset.display!==html){box.dataset.display=html;box.innerHTML=html}}
+  if(d.admin)return;
+  const at=shiftNow(d.st),key='kTrip-'+d.id+'-'+d.date;
+  const noted=new Set(LS.get(key,[]));let changed=false;
+  for(const it of d.st.items){
+    const ref=JSON.stringify([it.store,it.recv]),delta=shopTime(d.date,it.recv)-at;
+    if(!it.carry&&!it.ready&&it.state!=='ended'&&delta>0&&delta<=1800000&&!noted.has(ref)){
+      noted.add(ref);changed=true;
+    }
+  }
+  if(changed){LS.set(key,[...noted]);beep(2);buzz()}
+}
+function visibleProblem(d,msg){
+  d.attention=msg;
+}
+function checkLatest(){
+  const d=S.daily;if(!currentDaily(d)||salesBusy())return;
+  d.attention='';d.notice='';reloadSales();window.scrollTo(0,0);
+}
+function focusPending(){
+  const box=document.getElementById('pendingJobs');
+  if(box)box.scrollIntoView({block:'center'});
+}
+function closeDraft(){
+  S.closeDrafts??=Object.create(null);
+  return S.closeDrafts[S.date]??=Object.create(null);
+}
+function rememberClose(el){
+  const it=S.day.items[+el.dataset.i],draft=closeDraft();
+  if(el.value==='')delete draft[it.key];
+  else draft[it.key]={value:el.value,was:draft[it.key]?draft[it.key].was:it.remain};
+  el.removeAttribute('aria-invalid');el.closest('.closeLine').querySelector('[role=alert]').textContent='';
+}
+function closeIssue(i,msg){
+  const el=document.getElementById('qty'+i);
+  if(!el)return toast(msg);
+  const group=el.closest('details');if(group)group.open=true;
+  el.setAttribute('aria-invalid','true');el.closest('.closeLine').querySelector('[role=alert]').textContent=msg;
+  el.focus({preventScroll:true});el.scrollIntoView({block:'center'});
+}
+function fieldCloseHtml(){
+  const d=S.day,draft=closeDraft(),todo=[],done=[],later=[];
+  for(const [i,it] of d.items.entries()){
+    if(!it.exp||!it.stock||it.soldOut)continue;
+    const sent=it.remain!=null,locked=!sent&&dayInstant(it.exp)>shiftNow(d),edit=draft[it.key];
+    const conflict=edit&&edit.was!==it.remain;
+    const msg=conflict?'他の担当者が更新しました。現在は'+it.remain+'個です。':'';
+    const html=`<div class="closeLine"><div class="opsRow"><label for="qty${i}">${esc(it.base)}
+     <small>${esc(lotText(it))}<br>期限 ${esc(fmtExp(it.exp))} ／ 入荷 ${it.stock}個${sent?'・登録 '+it.remain+'個':''}</small></label>
+     <input type="number" id="qty${i}" data-i="${i}" inputmode="numeric" placeholder="個数" value="${esc(edit?.value??it.remain??'')}" min="0" max="${it.stock}" step="1" ${locked?'disabled':''} ${conflict?'aria-invalid="true"':''} oninput="rememberClose(this)"></div>
+     <div role="alert">${msg}</div>${conflict?`<button class="link" onclick="delete closeDraft()[S.day.items[${i}].key];render()">最新の数を使う</button>`:''}</div>`;
+    (sent?done:locked?later:todo).push(html);
+  }
+  return `<p class="small">期限が切れたときの残数を入力します。残りがなければ0。入力した分だけ送信します。</p>
+    <h2>未入力 ${todo.length}件</h2>${todo.length?'<div class="card">'+todo.join('')+'</div>':'<p>期限切れの未入力はありません。</p>'}
+    ${done.length?`<details class="card" ${Object.keys(draft).length?'open':''}><summary>登録済み・修正（${done.length}件）</summary>${done.join('')}</details>`:''}
+    ${later.length?`<details class="card"><summary>期限前（${later.length}件）</summary>${later.join('')}</details>`:''}`;
+}
+async function shiftClose(){
+  const draft=closeDraft(),entries=[],labels=[];
+  for(const [i,it] of S.day.items.entries()){
+    const edit=draft[it.key];if(!edit)continue;
+    if(it.soldOut||!it.exp||!it.stock)return toast('販売状況が変わりました。更新してください');
+    if(edit.was!==it.remain)return closeIssue(i,'別の担当者が登録済みです。最新の数を確認してください');
+    if(!/^\d+$/.test(edit.value)||+edit.value>it.stock)return closeIssue(i,'0〜'+it.stock+'個で入力してください');
+    if(+edit.value===it.remain)continue;
+    labels.push(it.base+' '+it.recv+'　'+(it.remain==null?'':it.remain+'個 → ')+edit.value+'個');
+    entries.push({key:it.key,n:+edit.value,was:edit.was??null});
+  }
+  if(!entries.length)return toast('未入力または修正した数量を入力してください');
+  if(S.day.fieldVersion!==3)return toast('最新の状態を確認してください');
+  if(confirm(md(S.date)+' の期限切れ数を送信しますか？\n'+labels.join('\n')))await updateShift({kind:'close',entries},'期限切れ数 '+entries.length+'件');
+}
+function shiftSummary(st){
+  const ended=st.items.filter(it=>it.soldOut);
+  const sum=ended.reduce((a,it)=>a+it.stock,0);
+  const count=st.items.reduce((a,it)=>a+(it.remain||0),0);
+  return `<div class="card"><b>品切れ ${ended.length}件（対象入荷数 ${sum}個）</b><br>期限切れで残った数 ${count}個
+    <p class="small">選択日の販売対象分。入荷数は実際に販売した個数とは異なる場合があります。</p></div>`;
+}
+
+
+function quickAdd(){
+  const d=S.daily;
+  if(!currentDaily(d)||!d.admin||salesBusy()||d.date<d.st.today)return;
+  if(d.st.fieldVersion!==3)return toast('サーバーの更新後に「更新」を押してください');
+  d.board.seq++;d.board.loading=false;
+  const win=d.dialog=document.createElement('dialog');
+  win.className='dmDialog quickAdd';win.setAttribute('aria-labelledby','quickTitle');
+  win.addEventListener('cancel',e=>{e.preventDefault();dailyDismiss()});
+  document.body.append(win);
+  const today=d.date===d.st.today&&d.t.active;
+  win.innerHTML=`<div class="opsTop"><h1 id="quickTitle">${esc(md(d.date))}　商品追加</h1><button class="link" onclick="dailyDismiss()">閉じる</button></div>
+    <form id="quickForm"><label>商品名<input name="product" required maxlength="80" placeholder="例　あんパン"></label>
+      <div class="opsRow"><label>入荷数（個）<input type="number" inputmode="numeric" min="1" step="1" required name="qty"></label>
+      <label>ドリチケ（枚）<input type="number" inputmode="numeric" min="1" step="1" required name="tickets"></label></div>
+      <label>期限日時<input type="datetime-local" name="expiry" required></label>
+      <label class="quickCheck"><input type="checkbox" name="exempt">期限管理の対象外</label>
+      <label>商品写真（任意）<input type="file" name="photo" accept="image/*"></label>
+      <img id="quickImg" hidden alt="写真の確認">
+      <details><summary>店舗・受取予定を指定する</summary>
+      <label>店舗名<input name="vendor" maxlength="80" placeholder="臨時入荷"></label>
+      <label>受取予定<input type="time" name="recv"></label></details>
+      ${today?'<label class="quickCheck"><input type="checkbox" name="start">登録と同時に販売開始する</label>':''}
+      <p class="small">通常は登録後に「買い出し・受取」から販売開始します。公開中は販売予定もモニターに表示されます。写真を省略すると既存写真または代替画像を使います。</p>
+      <div role="alert" id="quickMessage"></div><button class="btn">追加する</button></form>`;
+  win.showModal();
+  const form=win.querySelector('form'),fields=form.elements,msg=win.querySelector('#quickMessage'),img=win.querySelector('img');
+  let image='',pending=false,opId=uid()+'-'+uid();
+  const error=t=>{msg.textContent=t;msg.scrollIntoView({block:'center'})};
+  fields.exempt.onchange=()=>{fields.expiry.disabled=fields.exempt.checked;fields.expiry.required=!fields.exempt.checked};
+  fields.photo.onchange=async()=>{
+    const f=fields.photo.files[0];image='';img.hidden=true;if(!f)return;
+    pending=true;msg.textContent='';
+    try{const photo=await shrinkImage(f);if(fields.photo.files[0]===f){img.src=image=photo;img.hidden=false}}
+    catch(e){fields.photo.value='';error(errMsg(e))}
+    finally{pending=false}
+  };
+  form.onsubmit=async e=>{
+    e.preventDefault();if(d.busy||!currentDaily(d))return;
+    if(pending)return error('写真の準備中です');
+    const spec={name:fields.product.value.trim(),stock:+fields.qty.value,price:+fields.tickets.value,
+      store:fields.vendor.value.trim(),recv:fields.recv.value,exp:fields.exempt.checked?'':fields.expiry.value,
+      exempt:fields.exempt.checked,image,start:!!fields.start?.checked};
+    if(!spec.name)return error('商品名を入力してください');
+    if(!confirm(md(d.date)+' '+spec.name+'　'+spec.stock+'個 ／ '+spec.price+'枚\n'+(spec.exp?spec.exp.replace('T',' '):'期限管理対象外')+'\n'+(spec.start?'今すぐ販売を開始しますか？':'販売予定に追加しますか？')))return;
+    d.busy=true;msg.textContent='保存しています…';
+    const controls=[...form.querySelectorAll('input:not(:disabled),button')];controls.forEach(el=>el.disabled=true);
+    try{
+      const list=await call('tokyoQuickAdd',d.login.pin,d.id,d.date,opId,spec);
+      if(!currentDaily(d))return;
+      d.login.list=list;
+      const b=d.board;b.i=list.findIndex(x=>x.id===d.id);b.t=list[b.i];b.days=b.t.days.map(x=>x.date);
+      shiftImages.delete(spec.name);d.busy=false;dailyDismiss();forgetDaily();
+      S.tab='record';window.scrollTo(0,0);await refreshBoard();toast(spec.name+'を追加しました');
+    }catch(x){
+      error(netMsg(x));controls.forEach(el=>el.disabled=false)
+    }finally{d.busy=false}
+  };
+}
+
+
 async function shiftSold(){
   const items=S.day.items.filter(i=>S.sel.has(i.key));
   if(items.length!==S.sel.size||items.some(i=>!dailyActions(S.day,i).includes('sold')||dailyPending(S.daily,i))){
-    S.sel.clear();render();return toast('販売状況が変わりました。入荷分を選び直してください');
+    clearBatch();render();return toast('販売状況が変わりました。入荷分を選び直してください');
   }
   const text=items.map(i=>i.base+'　'+shiftDate(i.origin)+' '+i.recv).join('\n');
-  if(!items.length||!confirm(text+'\n売り切れとして記録しますか？'+(S.outAt?'\n売切時刻 '+S.outAt:'')))return;
+  if(!items.length||!confirm(text+'\n売り切れとして記録しますか？'+'\n担当 '+S.session.staff+' ／ 時刻 '+(S.outAt||'現在')+(S.outNote?'\n備考 '+S.outNote:'')))return;
   if(await updateShift({kind:'sold',entries:items.map(i=>({key:i.key})),time:S.outAt||'',note:S.outNote||''},'売り切れ '+text)){
-    S.sel.clear();S.outAt=S.outNote='';render()
+    clearBatch();render()
   }
 }
 function undoItem(i){const it=S.day.items[i];if(confirm(it.base+' の売り切れを取り消しますか？'))return updateShift({kind:'undo',key:it.key},it.base+' 取消')}
-function carryHtml(st){
-  const items=st.items.map((it,i)=>({it,i})).filter(v=>v.it.carry);
-  return '<p class="small">期限管理品は数量を確認してから販売します。通期品は自動継続し、残数を確認できます。元の入荷分と重複して計上しません。</p>'+
-    (items.map(({it,i})=>`<div class="card"><b>${esc(it.base)}</b>　${esc(shiftDate(it.origin))} 入荷<br>
-      <span class="small">${it.mode==='event'?'通期':'期限 '+esc(fmtExp(it.exp))}　前回までの上限 ${it.limit}個</span>
-      ${it.soldOut||it.remain!=null||it.exp&&it.exp<=st.now?'販売終了':`<label>本日の確認数（残っていなければ0）</label><div class="opsRow"><input id="left${i}" aria-label="${esc(it.base)}の残数" type="number" min="0" step="1" max="${it.limit}" inputmode="numeric" placeholder="個数" value="${it.checked?it.stock:''}"><button onclick="countItem(${i})">${it.checked?'数量を修正':'残数を確定'}</button></div>`}</div>`).join('')||'<div class="empty">確認する繰越はありません</div>');
-}
-function countItem(i){
-  const it=(S.view==='board'?S.board.st:S.day).items[i],el=document.getElementById('left'+i);
-  if(!el.value||!el.checkValidity()){el.focus();return toast('0から'+it.limit+'までの整数を入力してください')}
-  const n=Number(el.value);
-  if(confirm(it.base+' を '+n+'個で確定しますか？'+(!n?' 販売終了になります。':'')))return updateShift({kind:'count',key:it.key,was:it.checked?it.stock:null,value:n},it.base+' 繰越 '+n+'個');
-}
-function shiftClose(indices){
-  const entries=[];
-  for(const [i,it] of S.day.items.entries()){
-    if(!it.exp||!it.stock||indices&&!indices.includes(i))continue;
-    if(it.soldOut){if(it.remain==null&&it.exp<=S.day.now)entries.push({key:it.key,n:0});continue}
-    const v=String(S.draft[S.date]?.[it.name]??'').trim();
-    if(!v&&(!indices||it.remain!=null))continue;
-    if(!/^\d+$/.test(v)||Number(v)>it.stock)return toast(it.base+' は0〜'+it.stock+'個で入力してください');
-    entries.push({key:it.key,n:Number(v)});
-  }
-  if(!entries.length)return toast('新たに送信する数を入力してください');
-  if(confirm(shiftDate(S.date)+' の期限切れ数を送信しますか？（'+entries.length+'品目）'))return updateShift({kind:'close',entries},'期限切れ数 '+entries.length+'品目');
-}
-
 async function loadDay(quiet){
   const s=S.session,date=S.date;
   if(!s||!date){S.day=null;return render()}
@@ -2346,7 +2544,7 @@ async function loadDay(quiet){
     if(S.daily)S.daily.problem='';
     S.offline=false;S.day=alignDay(r);S.loadedAt=new Date();S.today=r.today||businessDate();
     LS.set(dayKey(s.tid,date),r);saveSess();
-    if(r.opsVersion===2)S.sel=new Set([...S.sel].filter(k=>r.items.some(i=>i.key===k&&['low','active'].includes(i.state))));
+    if(r.opsVersion===2){S.sel=new Set([...S.sel].filter(k=>r.items.some(i=>i.key===k&&['low','active'].includes(i.state))));if(!S.sel.size)clearBatch()}
     else r.items.forEach(i=>{if(i.soldOut)S.sel.delete(i.name)});
   }catch(e){
     if(!valid())return;
@@ -2462,7 +2660,6 @@ async function refreshBoard(quiet=false){
 function salesExit(action='list'){
   const b=S.board;
   if(S.view!=='board'||!S.admin||!b||salesBusy())return;
-  if(Object.keys(b.changes).length&&!confirm('販売期間の未保存の変更を破棄しますか？'))return;
   b.seq++;forgetDaily();S.board=null;S.tab='record';window.scrollTo(0,0);
   if(action==='pop')return popT(b.i);
   if(action==='edit')return editT(b.i);
@@ -2479,18 +2676,15 @@ function salesSettings(d){
       <button onclick="salesExit('pop')">写真・枚数・POP設定</button>
       ${b.t.active?dailyMenuLink(b.t.id,b.days,null,true):''}
     </div>
-    <details class="card" ${b.rules?'open':''} ontoggle="if(S.board&&this.isConnected)S.board.rules=this.open">
-      <summary>商品別の販売期間を設定</summary>
-      <p class="small">当日限定は翌朝5時まで。期限管理は翌営業日の残数確認後に販売を再開し、通期は売り切れまで継続します。賞味期限の設定が優先されます。</p>
-      ${st.policy.map((x,i)=>`<label>${esc(x.base)}<select onchange="policyEdit(${i},this.value)">${[['day','当日限定'],['expiry','期限管理'],['event','イベント通期']].map(([k,l])=>`<option value="${k}" ${(b.changes[x.base]?.mode||x.mode)===k?'selected':''} ${k==='expiry'&&!x.canExpire?'disabled':''}>${l}</option>`).join('')}</select></label>`).join('')}
-      <button class="btn" onclick="savePolicy()" ${b.busy?'disabled':''}>販売期間を保存</button></details>
+    ${d.date>=st.today?'<button class="quickButton" onclick="quickAdd()">＋ 商品を簡単登録</button>':''}
+    <div class="card">ゼリーとYATSUDOKIの焼き菓子は売り切れまたは期限まで続けて販売します。ほかは当日限りです。</div>
     <button class="link" onclick="salesExit('logout')">管理者ログアウト</button></section>`;
 }
-// 管理者の受取・繰越は、認証済み一覧にあるイベントと当該営業日を再確認する。
+// 管理者の受取は、認証済み一覧にあるイベントと当該営業日を再確認する。
 // スタッフの端末内のセッションや未送信キューには書き込まない。
 async function recordAsAdmin(op,title){
   const d=S.daily;
-  if(!currentDaily(d)||!d.admin||!d.t.active||!d.st||salesBusy()||!['receive','count'].includes(op.kind))return false;
+  if(!currentDaily(d)||!d.admin||!d.t.active||!d.st||salesBusy()||!['receive'].includes(op.kind))return false;
   if(d.date>d.st.today)return false;
   if(d.date<d.st.today&&!confirm(d.date+' の過去の営業日に記録しますか？'))return false;
   const b=d.board;
@@ -2506,7 +2700,7 @@ async function recordAsAdmin(op,title){
     }
     const result=await call('tokyoRecord',d.id,d.t.staffPin,d.date,'管理者',id,{...op,at:Date.now()});
     if(!currentDaily(d)||result.date!==d.date)return false;
-    b.st=alignDay({...result,policy:latest.policy});toast(title+'を記録しました');return true;
+    b.st=alignDay(result);toast(title+'を記録しました');return true;
   }catch(e){
     if(currentDaily(d)){b.error=netMsg(e)+'　更新して記録を確認してください。';toast(b.error)}
     return false;
@@ -2514,18 +2708,6 @@ async function recordAsAdmin(op,title){
 }
 
 
-function policyEdit(k,v){
-  const b=S.board,x=b.st.policy[k];
-  if(v===x.mode)delete b.changes[x.base];else b.changes[x.base]={base:x.base,mode:v,was:x.mode};
-}
-async function savePolicy(){
-  const b=S.board,changes=Object.values(b.changes);
-  if(!changes.length||b.busy)return toast('販売期間を変更してください');
-  if(!confirm(changes.length+'品の販売期間を変更します。過去の入荷分も表示に反映しますか？'))return;
-  b.busy=true;b.seq++;b.loading=false;render();
-  try{b.st=alignDay(await call('tokyoPolicy',S.admin.pin,b.t.id,b.date,changes));b.changes=Object.create(null);toast('販売期間を保存しました')}
-  catch(e){toast(netMsg(e))}finally{b.busy=false;if(S.view==='board')render()}
-}
 setInterval(()=>{if(S.view==='board'&&!document.hidden&&!typingNow())refreshBoard(true)},30000);
 
 
@@ -2588,12 +2770,12 @@ function category(item){
 }
 
 function dailyRows(st){
-  const map=new Map(),priority=['active','low','carry','waiting','upcoming','ended'];
+  const map=new Map(),priority=['active','waiting','upcoming','ended'];
   const now=shiftNow(st);
   for(const i of st.items){
     if(!map.has(i.base))map.set(i.base,{base:i.base,group:category(i),lots:[],state:'ended'});
     const r=map.get(i.base);r.lots.push(i);
-    const state=i.soldOut||i.remain!=null||dayInstant(i.exp)<=now?'ended':i.state;
+    const state=i.soldOut||i.remain!=null||dayInstant(i.exp)<=now?'ended':i.state==='low'?'active':i.state==='carry'?'waiting':i.state;
     if(priority.indexOf(state)<priority.indexOf(r.state))r.state=state;
   }
   for(const r of map.values()){
@@ -2628,7 +2810,7 @@ function salesBusy(){
 function reloadSales(){
   const d=S.daily;
   if(!currentDaily(d)||salesBusy())return;
-  d.problem='';d.notice='';d.priceAt=0;shiftImages.clear();
+  d.attention='';d.problem='';d.notice='';d.priceAt=0;shiftImages.clear();
   return d.admin?refreshBoard():loadDay();
 }
 async function salesPrices(d){
@@ -2648,20 +2830,20 @@ function priceText(d,base){
 }
 function salesTab(key){
   const d=S.daily;if(!currentDaily(d)||salesBusy())return;
-  if(!['record','recv','carry','history',...(d.admin?['settings']:['close','bulk'])].includes(key))return;
+  if(!['record','recv','history',...(d.admin?['settings']:['close','bulk'])].includes(key))return;
   if(S.tab==='bulk'&&key!=='bulk'&&S.sel.size){
     if(!confirm('まとめて記録の選択を解除しますか？'))return;
-    S.sel.clear();S.outAt=S.outNote='';
+    clearBatch();
   }
   if(key==='record'&&S.tab==='record'){d.group='all';d.filter='';d.only=false}
-  d.tools=false;d.notice='';S.tab=key;render();window.scrollTo(0,0);
+  if(key!=='recv')d.focusReceipt='';d.tools=false;d.notice='';S.tab=key;render();window.scrollTo(0,0);
   if(key==='bulk'||key==='close')return;
   if(d.admin)refreshBoard(true);else loadDay(true);
 }
 function salesDay(i){
   const d=S.daily;
-  if(!currentDaily(d)||salesBusy()||!d.days[i]||d.days[i]===d.date)return;
-  if(!d.admin&&S.sel.size&&!confirm('日付を変更し、まとめて記録の選択を解除しますか？'))return;
+  if(!currentDaily(d)||salesBusy()||!d.days[i]||d.days[i]===d.date){render();return}
+  if(!d.admin&&S.sel.size&&!confirm('日付を変更し、まとめて記録の選択を解除しますか？')){render();return}
   if(d.admin)boardDate(i);else pickDate(d.days[i]);
 }
 function salesFilter(k){
@@ -2676,14 +2858,14 @@ function dailyGroup(k){
   const top=document.querySelector('.dmFilters')?.getBoundingClientRect().top;
   if(top!=null&&top<=1)document.querySelector('.dmFilters').scrollIntoView({block:'start'});
 }
-const saleModes=[['active','販売中'],['low','残りわずか'],['waiting','入荷待ち'],['ended','販売終了']];
+const saleModes=[['active','販売中'],['waiting','入荷待ち'],['ended','販売終了']];
 const saleAlerts=[['soon','期限間近'],['due','期限切れ未入力']];
 function salesMatch(row,key){
   switch(key){
-    case 'waiting':return ['waiting','upcoming','carry'].includes(row.state);
+    case 'waiting':return ['waiting','upcoming'].includes(row.state);
     case 'soon':return !!row.nextWarn||!!row.warn&&!row.warn.due;
     case 'due':return !!row.warn?.due;
-    case 'selling':return row.state==='active'||row.state==='low';
+    case 'selling':return row.state==='active';
     default:return !key||row.state===key;
   }
 }
@@ -2704,7 +2886,7 @@ function salesCatalog(d){
   if(['soon','due'].includes(d.filter)&&!rows.some(r=>salesMatch(r,d.filter))){
     d.filter='';d.group='all';
   }
-  const mode=d.only?'selling':d.filter;
+  const mode=d.filter;
   const filtered=rows.filter(r=>salesMatch(r,mode));
   const visible=groups.filter(([k])=>filtered.some(r=>r.group===k));
   if(!visible.some(([k])=>k===d.group))d.group='all';
@@ -2719,26 +2901,23 @@ function salesCatalog(d){
   return `${salesStats(d)}
     <div class="dmFilters">
       <div class="dmTags">${tags}</div>
-      <div class="opsSync"><span>${esc(name||'表示')}　${chosen.length} ／ 全${rows.length}品</span>
-      ${(d.filter||d.group!=='all'||d.only)?'<button class="link" onclick="salesFilter(S.daily.filter)">絞り込みを解除 ×</button>':
-        d.st.today===d.date?'<label><input type="checkbox" onchange="S.daily.only=true;render()">販売中のみ</label>':''}</div></div>
+      ${d.filter||d.group!=='all'?`<div class="opsSync"><span>${esc(name||'表示')}　${chosen.length} ／ 全${rows.length}品</span><button class="link" onclick="salesFilter(S.daily.filter)">絞り込みを解除 ×</button></div>`:''}</div>
       ${list||'<div class="empty">該当する商品はありません</div>'}`;
 }
 function salesNav(d,stats){
   const icons={
     record:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
     recv:'M3 8l4-5h10l4 5v12H3zM3 8h18M12 3v5M8.5 14l2.5 2.5 5-5',
-    carry:'M4 8h15l-4-4m4 12H4l4 4M19 8l-4 4M4 16l4-4',
     history:'M3 5v5h5M3 10a9 9 0 1 1 2 8M12 7v6l4 2'
   };
   const alert=d.rows.filter(r=>r.warn).length;
-  const tabs=[['record','販売管理',alert],['recv','受取',stats.batches],['carry','繰越',stats.carry.length],['history','履歴',0]];
+  const tabs=[['record','販売管理',alert],['recv','買い出し・受取',stats.batches],['history','履歴',0]];
   return `<nav class="saleNav" aria-label="現場業務">${tabs.map(([k,label,n])=>`<button type="button" onclick="salesTab('${k}')" aria-pressed="${S.tab===k}">
     <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="${icons[k]}"/></svg>
     <span>${label}</span>${n?`<b>${n}</b>`:''}</button>`).join('')}</nav>`;
 }
 function salesHistory(st){
-  return `<h2>記録履歴 <small>直近の${st.history.length}件</small></h2><div class="card">${st.history.map(r=>`<div class="opsLine saleLog"><b>${esc(r.at.slice(11))}</b><div>${esc(r.text)}<small>${esc(r.by)}　${esc(r.at.slice(0,10))}</small></div></div>`).join('')||'この営業日の記録はありません'}</div>`;
+  return shiftSummary(st)+`<h2>記録履歴 <small>直近の${st.history.length}件</small></h2><div class="card">${st.history.map(r=>`<div class="opsLine saleLog"><b>${esc(r.at.slice(11))}</b><div>${esc(r.text)}<small>${esc(r.by)}　${esc(r.at.slice(0,10))}</small></div></div>`).join('')||'この営業日の記録はありません'}</div>`;
 }
 function salesTools(d){
   if(d.admin||!d.tools)return '';
@@ -2748,13 +2927,13 @@ function salesPanel(d){
   if(S.tab==='record')return salesCatalog(d);
   if(S.tab==='history')return salesHistory(d.st);
   if(S.tab==='settings'&&d.admin)return salesSettings(d);
-  const heading={recv:'受取・販売開始',carry:'繰越確認',close:'期限入力・通知',bulk:'まとめて売り切れ'}[S.tab];
+  const heading={recv:'買い出し・受取',close:'期限入力・通知',bulk:'まとめて売り切れ'}[S.tab];
   const extra=S.tab==='close'||S.tab==='bulk';
-  const contents=S.tab==='recv'?recvHtml(d.st):S.tab==='carry'?carryHtml(d.st):
+  const contents=S.tab==='recv'?recvHtml(d.st):
     d.admin?'':S.tab==='close'?closeHtml():bulkLots(d);
   return `<div class="opsTop"><h2>${heading}</h2>${extra?`<button class="link" onclick="salesTab('record')">販売管理へ</button>`:''}</div>
     <fieldset class="opsPanel" ${d.date>d.st.today||S.busy||d.board?.busy||d.admin&&!d.t.active?'disabled':''}>${contents}</fieldset>
-    ${S.tab==='close'&&!d.admin?pushHtml():''}`;
+    ${['recv','close'].includes(S.tab)&&!d.admin?pushHtml():''}`;
 }
 function renderSales(){
   const d=salesContext();
@@ -2772,19 +2951,20 @@ function renderSales(){
   const note=admin&&!d.t.active?'非表示のイベントです。販売記録は閲覧のみです。':future?'未来日は閲覧のみです。':st&&d.date<st.today?'過去の営業日です。記録前に日付を確認してください。':'';
   const locked=tab==='bulk'||tab==='close';
   const info=loading?'更新中…':pending?'送信中…':st?esc(st.now.slice(11))+' 更新':'';
-  app.innerHTML=`<section class="ops dm sales">${title}${salesTools(d)}${dayButtons(d.days,d.date,'salesDay')}
-    <div class="opsSync ${error?'stale':''}"><span>${esc(md(d.date))}　${info}</span><button class="link" onclick="reloadSales()" ${loading?'disabled':''}>更新</button></div>
-    ${error?`<div class="opsWarn" role="alert">${esc(error)}</div>`:''}${!admin?jobsHtml():''}
+  app.innerHTML=`<section class="ops dm sales">${title}${salesTools(d)}${clockRow(d,info,loading)}
+    ${error?`<div class="opsWarn" role="alert">${esc(error)}</div>`:''}<div id="pendingJobs">${!admin?jobsHtml():''}</div>
+    ${d.attention?`<div class="fieldWarning" role="alert">${esc(d.attention)}<button onclick="checkLatest()">最新の状態を確認</button></div>`:
+      !admin&&!pending&&myJobs().length?`<div class="fieldWarning" role="status">未送信 ${myJobs().length}件<button onclick="focusPending()">送信内容を確認</button></div>`:''}
+    ${tab==='record'&&st?`<div id="nextPickup">${shopAlert(st)}</div>`:''}
     ${note?`<div class="salesNote">${note}</div>`:''}
     ${d.notice?`<div class="opsSummary" role="status">${esc(d.notice)}</div>`:''}
     ${!st?`<div class="empty">${error?'更新して再度お試しください':'販売状況を確認しています…'}</div>${admin?'<button class="btn-sub" onclick="salesExit()">イベント設定へ</button>':''}`:
       salesPanel(d)+(locked?'':salesNav(d,stats))}</section>`;
-  positionDay();
   if(!st)return;
   if(tab==='record'){shiftPhotos(st.items);salesPrices(d)}
   if(admin||future)return;
-  if(tab==='bulk'&&S.sel.size)showBar(lateHtml()+`<div class="opsRow"><button onclick="S.sel.clear();render()">解除</button><button class="btn-danger" ${S.busy?'disabled':''} onclick="shiftSold()">売り切れを記録（${S.sel.size}件）</button></div>`);
-  if(tab==='close'&&st.items.some(i=>i.exp&&i.stock>0&&(!i.soldOut&&i.remain!=null||i.exp<=st.now&&(!i.soldOut||i.remain==null))))showBar(`<button class="btn" ${S.busy?'disabled':''} onclick="shiftClose()">期限切れ数を送信</button>`);
+  if(tab==='bulk'&&S.sel.size)showBar(lateHtml()+`<div class="opsRow"><button onclick="clearBatch();render()">解除</button><button class="btn-danger" ${S.busy?'disabled':''} onclick="shiftSold()">売り切れを記録（${S.sel.size}件）</button></div>`);
+  if(tab==='close'&&st.items.some(i=>i.exp&&i.stock>0&&!i.soldOut&&(i.remain!=null||dayInstant(i.exp)<=shiftNow(st))))showBar(`<button class="btn" ${S.busy?'disabled':''} onclick="shiftClose()">期限切れ数を送信</button>`);
 }
 function bulkLots(d){
   const list=d.st.items.map((it,i)=>({it,i})).filter(({it})=>dailyActions(d.st,it).includes('sold')&&!dailyPending(d,it));
@@ -2805,9 +2985,9 @@ function dailyCard(d,r,index){
   const src=shiftImages.get(r.base);
   const open=r.lots.filter(i=>i.stock>0&&!i.soldOut&&i.remain==null&&i.exp).map(i=>i.exp).sort()[0];
   return `<button type="button" class="opsItem dmCard ${r.state} ${warnClass(r.warn)}" aria-haspopup="dialog" onclick="dailyPick(${index})">
-    <span class="opsPhoto" data-shift-photo="${esc(r.base)}">${shiftImages.has(r.base)?productPhoto(r.base,src):'写真を読み込み中'}</span>
+    <strong class="itemName">${esc(r.base)}</strong><span class="opsPhoto" data-shift-photo="${esc(r.base)}">${shiftImages.has(r.base)?productPhoto(r.base,src):'写真を読み込み中'}</span>
     <span class="opsItemBody"><span class="opsPill">${esc(r.label)}</span>
-    <strong>${esc(r.base)}</strong>${warnTag(r.warn)}${warnTag(r.nextWarn)}
+    ${warnTag(r.warn)}${warnTag(r.nextWarn)}
     ${!r.warn&&open?`<small>期限 ${esc(fmtExp(open))}</small>`:''}
     ${r.lots.some(i=>dailyPending(d,i))?'<small>未送信あり</small>':''}
     <span class="dmPrice"><span data-sale-price="${esc(r.base)}">${esc(priceText(d,r.base))}</span>${r.lots.length>1?' ・ 入荷'+r.lots.length+'回':''} <b aria-hidden="true">›</b></span></span></button>`;
@@ -2816,26 +2996,27 @@ function dailyActions(st,it,now=shiftNow(st)){
   if(st.date>st.today||it.remain!=null||!it.stock)return [];
   if(it.soldOut)return ['undo'];
   if(dayInstant(it.exp)<=now)return ['close'];
-  return it.ready&&['active','low'].includes(it.state)?['sold','low']:[];
+  return it.ready&&['active','low'].includes(it.state)?['sold']:[];
 }
 function lotText(it){
-  return md(it.origin)+' '+(it.recv?it.recv+' 受取':'事前搬入')+(it.carry?'（繰越）':'')+'　'+it.store;
+  return md(it.origin)+' '+(it.recv?it.recv+' 受取':'事前搬入')+(it.carry?'（継続販売）':'')+'　'+it.store;
 }
 function dailyLot(d,it,i){
   const blocked=d.admin&&!d.t.active;
   const acts=blocked||d.problem||dailyPending(d,it)?[]:dailyActions(d.st,it);
   const w=itemWarning(it,d.st);
   const state=it.remain!=null?'期限切れ数 '+it.remain+'個・登録済み':it.soldOut?'売り切れ':w?.due?'販売終了':shiftLabel(it);
-  const note=blocked?'非表示のため閲覧のみです':d.problem?'更新してから操作してください':dailyPending(d,it)?'送信待ち':d.date>d.st.today?'未来日は閲覧のみです':it.remain!=null?(d.admin?'記録済みです。':'記録の変更は「期限入力・通知」で確認してください'):!it.ready?'先に受取・販売開始を記録してください':it.state==='carry'?'先に繰越数を確定してください':'';
-  return `<section class="dmLot"><b>${esc(lotText(it))}</b>
-    <p>${esc(state)}　${it.carry?(it.checked?'確認数 ':'繰越上限 '):'入荷数 '}${it.stock}個　${it.exp?'期限 '+esc(fmtExp(it.exp)):'期限管理対象外'}</p>${warnTag(w)}
-    ${acts.includes('sold')?`<button class="dmLow" onclick="dailySave(${i},'low')">${it.low?'通常に戻す':'残りわずか'}</button><button class="dmSell" onclick="dailySave(${i},'sold')">売り切れを記録</button>`:
+  const note=blocked?'非表示のため閲覧のみです':d.problem?'更新してから操作してください':dailyPending(d,it)?'送信待ち':d.date>d.st.today?'未来日は閲覧のみです':it.remain!=null?(d.admin?'記録済みです。':'記録の変更は「期限入力・通知」で確認してください'):!it.ready?'先に受取・販売開始を記録してください':'';
+  const multi=d.focusLots?.length>1;
+  return `<section class="dmLot">${multi?`<details ${w?'open':''}><summary>${esc(lotText(it))}<small>${esc(state)}　${it.exp?'期限 '+esc(fmtExp(it.exp)):'期限管理対象外'}</small></summary>`:`<b>${esc(lotText(it))}</b>`}
+    <p>${esc(state)}　入荷数 ${it.stock}個　${it.exp?'期限 '+esc(fmtExp(it.exp)):'期限管理対象外'}</p>${warnTag(w)}
+    ${acts.includes('sold')?`<button class="dmSell" onclick="dailySave(${i},'sold')">売り切れを記録</button>`:
         acts.includes('undo')?`<button class="btn-sub" onclick="dailySave(${i},'undo')">売り切れを取り消す</button>`:
         acts.includes('close')?`<label>期限切れ数（0〜${it.stock}個）<input type="number" required min="0" max="${it.stock}" step="1" inputmode="numeric" id="dmCount${i}" placeholder="残った個数" oninput="this.removeAttribute('aria-invalid')"></label>
         <button class="btn" onclick="dailySave(${i},'close')">期限切れ数を登録</button>`:
         `<div class="small">${esc(note)}</div>
-        ${!blocked&&!d.problem&&!dailyPending(d,it)&&d.date===d.st.today&&!it.soldOut&&it.remain==null&&!w?.due&&(!it.ready||it.state==='carry')?`<button class="dmGo" onclick="dailyDismiss();salesTab('${it.state==='carry'?'carry':'recv'}')">${it.state==='carry'?'繰越数を確認':'受取を確認'}</button>`:''}`}
-    ${it.exp&&it.remain==null&&!it.soldOut&&!w?.due&&d.date===d.st.today?'<small>期限を過ぎると、ここで期限切れ数を入力できます。</small>':''}</section>`;
+        ${!blocked&&!d.problem&&!dailyPending(d,it)&&d.date===d.st.today&&!it.soldOut&&it.remain==null&&!w?.due&&!it.ready?`<button class="dmGo" onclick="dailyDismiss();goReceive(${d.st.items.indexOf(it)})">受取を確認</button>`:''}`}
+    ${it.exp&&it.remain==null&&!it.soldOut&&!w?.due&&d.date===d.st.today?'<small>期限を過ぎると、ここで期限切れ数を入力できます。</small>':''}${multi?'</details>':''}</section>`;
 }
 function dailyPick(n){
   const d=S.daily;if(!currentDaily(d)||d.dialog||!d.st)return;
@@ -2864,7 +3045,7 @@ function dailyFeedback(d,msg){
   if(p){p.textContent=msg;p.scrollIntoView({block:'nearest'})}
 }
 function dailyOperation(it,kind,value){
-  if(kind==='low')return {kind,key:it.key,value:!it.low};
+
   if(kind==='undo')return {kind,key:it.key};
   if(kind==='sold')return {kind,entries:[{key:it.key}]};
   if(kind!=='close'||!/^\d+$/.test(value)||Number(value)>it.stock)return null;
@@ -2873,7 +3054,7 @@ function dailyOperation(it,kind,value){
 function dailyCheck(st,it,kind){
   const found=st.items.find(x=>x.key===it.key);
   return !!found&&found.stock===it.stock&&found.exp===it.exp&&found.recv===it.recv&&found.store===it.store&&
-    (kind!=='low'||!!found.low===!!it.low)&&dailyActions(st,found).includes(kind);
+    dailyActions(st,found).includes(kind);
 }
 async function dailySave(i,kind){
   const d=S.daily;
@@ -2887,7 +3068,7 @@ async function dailySave(i,kind){
     return dailyFeedback(d,'期限切れ数は0〜'+it.stock+'の整数で入力してください。');
   }
   if(dailyPending(d,it)||flush.running)return dailyFeedback(d,'未送信の記録を確認してから操作してください。');
-  const label=kind==='low'?(op.value?'残りわずかに変更':'通常販売に変更'):kind==='sold'?'売り切れを記録':kind==='undo'?'売り切れを取り消し':'期限切れ数 '+op.entries[0].n+'個を登録';
+  const label=kind==='sold'?'売り切れを記録':kind==='undo'?'売り切れを取り消し':'期限切れ数 '+op.entries[0].n+'個を登録';
   const actor=d.admin?'管理者':d.login.staff;
   if(!confirm((d.st.date<d.st.today?'【過去日】':'')+d.date+'　'+it.base+'\n'+lotText(it)+'\n'+actor+' として'+label+'しますか？'))return;
   if(!d.admin&&!navigator.onLine){
@@ -2904,7 +3085,7 @@ async function dailySave(i,kind){
     if(!currentDaily(d)||d.dialog!==win)return;
     if(fresh.today!==d.st.today||!dailyCheck(fresh,it,kind)||dailyPending(d,it)){
       if(d.admin)d.board.st=fresh;else S.day=fresh;
-      d.st=fresh;d.notice='入荷分の状況が変わったため送信しませんでした。内容を確認してください。';return;
+      d.st=fresh;visibleProblem(d,'入荷分の状況が変わったため送信しませんでした。内容を確認してください。');return;
     }
     dailyFeedback(d,'送信しています…');
     // 管理者は認証済みのイベント一覧の値をメモリ内だけで利用する。
@@ -2920,19 +3101,19 @@ async function dailySave(i,kind){
     if(!currentDaily(d))return;
     if(result?.opsVersion!==2||result.date!==d.date)throw Error('記録結果を確認してください');
     d.st=alignDay(result);
-    if(d.admin)d.board.st=alignDay({...result,policy:fresh.policy});
+    if(d.admin)d.board.st=alignDay(result);
     else{
       LS.set(dayKey(d.id,d.date),result);
       if(S.date===d.date){
         S.day=result;S.sel.delete(it.key);S.loadedAt=new Date();S.offline=false;
-        if(S.draft[d.date])delete S.draft[d.date][it.name];
+        if(S.closeDrafts?.[d.date])delete S.closeDrafts[d.date][it.key];
       }
     }
     d.notice=it.base+'　'+label+(kind==='undo'?'ました。':'しました。');
     toast(d.notice);d.notice='';
   }catch(e){
     if(!currentDaily(d))return;
-    d.problem=(submitted?'送信結果を確認できません。再度記録する前に更新してください。':'送信していません。')+' '+netMsg(e);
+    d.problem=(submitted?'送信結果を確認できません。再度記録する前に更新してください。':'送信していません。')+' '+netMsg(e);visibleProblem(d,it.base+'　'+d.problem);
     if(!isNetErr(e)&&/PIN|イベントが見つかりません/.test(errMsg(e))){
       if(d.admin)d.board.st=null;else S.day=null;
     }
@@ -2949,7 +3130,7 @@ function dailyClock(){
   if(d?.dialog){
     if(d.busy||minute===d.dialogMinute)return;
     d.dialogMinute=minute;
-    const box=d.dialog.querySelector('#dmLots');
+    const box=d.dialog.querySelector('#dmLots');if(!box)return;
     for(const [i,it] of d.focusLots.entries()){
       const lot=box.children[i];
       if(lot.querySelector('input'))continue;
@@ -2998,6 +3179,7 @@ setInterval(() => { if (S.view === 'main' && !salesBusy() && !typingNow() && doc
   else loadDay(true);
 } }, 30000);
 setInterval(() => { const a = document.activeElement; if (S.view === 'main' && !salesBusy() && !(a && a.tagName === 'INPUT')) render(); }, 60000);
+setInterval(()=>{if(!document.hidden)updateTrips()},10000);
 setInterval(checkExpiry, 10000); // 賞味期限の判定とバナーの残り分数。画面を見ていなくても進む
 // 幅が変わるとバナーの折り返し行数が変わる。測り直さないと本文が隠れたままになる
 let alResizeT = null;
