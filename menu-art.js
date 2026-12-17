@@ -17,7 +17,29 @@ window.TokyoMenuArt = (() => {
     if(waffle.has(name)&&src?.length===19747&&hash(src)===-1568753605)return 'waffle';
     return '';
   }
+  // 在庫と売り切れは味別のまま、売り場とモニターはサイズ単位にまとめる。
+  const order=['サワークリーム','キャラメル','チーズ','BBQ','トマト','ココアモルト'];
+  const variants=new RegExp('^(ポップコーン (小 30g|大 70g)) ('+order.join('|')+')$');
+  function bySize(rows){
+    const other=[],sizes=new Map(),rank=['active','waiting','upcoming','ended'];
+    for(const r of rows){
+      const m=r.group==='popcorn'&&variants.exec(r.base);
+      if(!m){other.push(r);continue}
+      if(!sizes.has(m[1]))sizes.set(m[1],[]);
+      sizes.get(m[1]).push({...r,flavor:m[3]});
+    }
+    for(const [base,flavors] of sizes){
+      flavors.sort((a,b)=>order.indexOf(a.flavor)-order.indexOf(b.flavor));
+      const best=flavors.reduce((a,b)=>rank.indexOf(a.state)<=rank.indexOf(b.state)?a:b);
+      const sold=flavors.every(f=>f.detail==='売り切れ'||f.label==='売り切れ');
+      other.push({...best,base,flavors,lots:flavors.flatMap(f=>f.lots||[]),
+        label:sold?'売り切れ':best.state==='ended'?'販売終了':best.label,detail:sold?'売り切れ':''});
+    }
+    return other;
+  }
   function shared(a,b,src){
+    const left=variants.exec(a),right=variants.exec(b);
+    if(left&&right&&a!==b&&left[3]===right[3])return true;
     const k=family(a,src);
     return !!k&&a!==b&&k===family(b,src);
   }
@@ -32,5 +54,5 @@ window.TokyoMenuArt = (() => {
         <text x="${name==='チーズワッフル'?91:120}" y="53" font-size="31" font-weight="800">${waffle.get(name)}</text>`;
     return `<svg class="flavor" viewBox="0 0 480 360" aria-hidden="true" style="pointer-events:none;position:absolute;inset:0;width:100%;height:100%;font-family:'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif" text-anchor="middle" fill="white">${graphic}</svg>`;
   }
-  return {label,shared,placeholder};
+  return {label,shared,placeholder,bySize};
 })();
