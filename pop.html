@@ -324,7 +324,7 @@ function tiles() {
       const live=valid.filter(r=>['low','active'].includes(r.state));
       const st=live.length?'on':valid.length?'soon':'sold';
       if(st==='soon'&&P.mode==='now')return;
-      out.push({base,st,low:live.length&&live.every(r=>r.state==='low'),info:d.info[base]||{}});
+      out.push({base,st,info:d.info[base]||{}});
       return;
     }
     const cur = rs.filter(r => (!r.recv || recvAt(d.date, r.recv) <= now) && (!r.exp || now < r.exp));
@@ -449,7 +449,7 @@ function render() {
       const img = S.imgs[t.base]||(!t.info.img&&window.TokyoMenuArt?.placeholder);
       // 値段はドリンクチケットの枚数で示す（現金販売ではないため）。保存している数値はそのまま、見せ方だけを変えている
       const price = t.info.price !== '' && t.info.price != null ? 'ドリチケ' + Number(t.info.price).toLocaleString('ja-JP') + '枚' : '';
-      const badge = t.st === 'on' ? `<span class="st on">${t.low?'残りわずか':'販売中'}</span>` : t.st === 'soon' ? `<span class="st soon">準備中</span>` : '';
+      const badge = t.st === 'on' ? `<span class="st on">販売中</span>` : t.st === 'soon' ? `<span class="st soon">準備中</span>` : '';
       return `<div class="tile ${t.st === 'sold' || t.st === 'ended' ? 'sold' : t.st}">
         <div class="ph">${img ? `<img src="${img}" alt="">${window.TokyoMenuArt?.label(t.base,S.cache?.[t.base]?.d)||""}` : `<span class="ini">${esc(Array.from(t.base)[0] || '')}</span>`}${t.st === 'sold' || t.st === 'ended' ? '<div class="band">SOLD OUT</div>' : ''}</div>
         <div class="cap"><div class="nm">${esc(t.base)}</div><div class="row"><span class="pr">${price}</span>${badge}</div></div></div>`;
