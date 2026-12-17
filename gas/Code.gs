@@ -2471,9 +2471,12 @@ function tokyoRows_(id){
 }
 function tokyoWhen_(d){return Utilities.formatDate(d||new Date(),TZ,'yyyy-MM-dd HH:mm')}
 function tokyoKey_(day,name){return JSON.stringify([day,name])}
+function tokyoJelly_(base,store){
+  return /ゼリー|ウ[ィイ]ダーイン/i.test((base+store).normalize('NFKC'));
+}
 function tokyoMode_(it){
   const n=popBase_(it.name).normalize('NFKC');
-  const jelly=/ゼリー|ウ[ィイ]ダーイン/i.test(n+it.store);
+  const jelly=tokyoJelly_(n,it.store);
   const baked=/yatsudoki|ヤツドキ/i.test(n+it.store)&&/バウム|バーム|フィナンシェ|どら焼|どらやき|焼き?菓子|マドレーヌ|クッキー|サブレ|ガレット|パウンド|ラスク/.test(n);
   return jelly||baked?'event':'day';
 }
@@ -2512,16 +2515,18 @@ function tokyoData_(t){
   return {cfg,days,ops,counts,sold,received,closed,history};
 }
 function tokyoBiz_(d){return Utilities.formatDate(new Date(d.getTime()-18000000),TZ,'yyyy-MM-dd')}
-// イベント中ずっと掲示する4品。実在する入荷分から表示だけを補い、
+// ゼリーとYATSUDOKIの4品をイベント中ずっと掲示する。実在する入荷分から表示だけを補い、
 // 受取・売り切れ・期限・集計の対象となる items には架空の在庫を足さない。
 function tokyoShowcase_(m,date,today,now,items){
   const byName=new Map();
   for(const origin of m.days){
     for(const it of m.cfg[origin]){
-      if(!/^(YATSUDOKI|ヤツドキ)$/i.test(it.store))continue;
       const base=popBase_(it.name);
-      const name=base.normalize('NFKC').replace(/\s/g,'').replace(/^(YATSUDOKI|ヤツドキ)/i,'');
-      if(!/^(バターバウム(プレーン|ショコラ)|フィナンシェ|バターどら焼き)$/.test(name))continue;
+      if(!tokyoJelly_(base,it.store)){
+        if(!/^(YATSUDOKI|ヤツドキ)$/i.test(it.store))continue;
+        const name=base.normalize('NFKC').replace(/\s/g,'').replace(/^(YATSUDOKI|ヤツドキ)/i,'');
+        if(!/^(バターバウム(プレーン|ショコラ)|フィナンシェ|バターどら焼き)$/.test(name))continue;
+      }
       if(!byName.has(base))byName.set(base,{base,store:it.store});
       if(origin>date)continue;
       const card=byName.get(base),key=tokyoKey_(origin,it.name);
