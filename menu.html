@@ -159,7 +159,6 @@ body.tv{background:#f1f5fa;overflow:hidden;--pad:clamp(14px,3vw,70px);height:100
 .tv .grid.one .photo img{object-fit:contain}
 .tv .grid.one .photo{background:#fff}
 .tv .grid.one .product{max-height:100%}
-@media (min-aspect-ratio: 6/5){.tv .grid:not(.one) .detail{grid-column:2;grid-row:1;white-space:nowrap}}
 .tv #tvBar{display:flex;align-items:center;justify-content:space-between;flex:none;gap:12px;height:clamp(48px,8vh,145px)}
 .tv #tvPages,.tv .controls{display:flex;gap:clamp(5px,1vw,14px);align-items:center}
 .tv #tvPages{overflow-x:auto;scrollbar-width:none}
@@ -308,8 +307,17 @@ body.tv{background:#f1f5fa;overflow:hidden;--pad:clamp(14px,3vw,70px);height:100
 @container(max-width:178px){
  .tv.overview .grid .enState{display:none}
 }
-@media(min-aspect-ratio:6/5){
- .tv:not(.overview) .grid.one .detail{grid-column:2;grid-row:1;white-space:nowrap}
+/* カテゴリ巡回では日英の境目だけで改行し、4列でも表示幅に合わせて枚数と並べる。 */
+.tv:not(.overview) .status{white-space:nowrap;flex-wrap:wrap;justify-content:center;gap:0 .22em;line-height:1.35;padding-inline:.45em}
+@media (aspect-ratio > 1/1){
+ .tv:not(.overview) .info{container-type:inline-size}
+ .tv:not(.overview) .grid .info{column-gap:.65vw;padding-inline:1.2vw}
+ .tv:not(.overview) .grid .detail{grid-column:2;grid-row:1;white-space:nowrap}
+ .tv:not(.overview) .grid :is(.status,.detail){font-size:clamp(12px,min(5.5cqw,2vh),42px)}
+ .tv:not(.overview) .grid.one :is(.status,.detail){font-size:clamp(12px,min(5.5cqw,2.4vh),48px)}
+ @container (max-width:220px){
+  .tv:not(.overview) .priceWord{display:none}
+ }
 }
 </style>
 </head>
