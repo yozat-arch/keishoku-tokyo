@@ -414,6 +414,23 @@ body:has(.dmDialog[open]){overflow:hidden}
 @media(max-width:360px){.sales>.opsTop button,.sales>.opsTop .staffActions button{font-size:12px;padding:6px}.saleStat{font-size:12px}.saleStat b{font-size:19px}.sales .dmTags button{padding:6px 8px}.saleTotals{gap:5px}}
 @media(min-width:640px){.sales .dmCard .opsPhoto{aspect-ratio:4/3}.saleStat{justify-content:space-between;font-size:16px;padding:12px 20px}.clockRow{max-width:550px}}
 
+.saleNav.mealNav{grid-template-columns:repeat(4,minmax(0,1fr))}
+.saleNav.mealNav button{font-size:clamp(10px,2.9vw,12px)}
+.saleNav.mealNav button:nth-child(2) b{background:#b5283f}
+.mealIntro{margin:14px 2px;font-size:13px;line-height:1.65;color:#3d5471}
+.mealIntro h2{margin:0 0 5px;color:#16354d}
+.mealBatch{background:white;border:1px solid #d1deea;border-radius:16px;padding:15px;margin-bottom:14px}
+.mealBatch.finished{background:#f2f5f8;color:#546478}
+.mealBatch.expNear{border:2px solid #cc8405;background:#fffaf0}
+.mealBatch.expLate{border:2px solid #c93a47;background:#fff4f4}
+.mealTop,.mealDue{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.mealTop strong{font-size:18px}
+.mealTop b{color:#075786;font-size:13px;background:#e1f1ff;border-radius:7px;padding:4px 8px}
+.mealDue,.mealBatch p{font-size:13px;margin:8px 0;color:#385069}
+.mealFood{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:8px;border-top:1px solid #dbe3ed;padding:10px 0;font-weight:650;font-size:15px}
+.mealFood span{border-radius:7px;background:#e9eff5;color:#345471;padding:5px;text-align:center;font-size:13px}
+.mealFood small{display:block;margin-top:4px;font-weight:400;color:#556379;font-size:13px}
+.mealBatch button{width:100%;margin-top:9px;min-height:46px}
 </style>
 </head>
 <body>
@@ -585,7 +602,7 @@ async function login(tid, pin, staff) {
   S.date = r.days.includes(r.today) ? r.today : (r.days.find(d => d >= r.today) || r.days[r.days.length - 1] || null);
   const link=takeSalesLink();
   if(link&&(!link.id||link.id===tid)&&r.days.includes(link.date))S.date=link.date;
-  S.tab = /[?&]tab=recv\b/.test(location.search)?'recv':/[?&]tab=(?:order|close)\b/.test(location.search)?'close':'record';
+  S.tab = /[?&]tab=meals\b/.test(location.search)?'meals':/[?&]tab=recv\b/.test(location.search)?'recv':/[?&]tab=(?:order|close)\b/.test(location.search)?'close':'record';
   S.sel = new Set(); S.draft = {};S.closeDrafts={};clearBatch();
   S.day = S.date ? LS.get(dayKey(tid, S.date), null) : null;
   LS.set('kSession', { tid, pin, staff }); LS.set('kStaffName', staff);
@@ -752,7 +769,7 @@ function expLive() {
   if(inShift()&&S.date>S.day.today)return [];
   if (!S.day || !S.date) return [];
   const pend = pendingOut(), out = [];
-  groupByReceipt(S.day.items).forEach(g => {
+  groupByReceipt(S.day.items.concat(S.day.staffMeals||[])).forEach(g => {
     const d = parseExp(g.exp); if (!d) return;                 // 賞味期限が未設定なら何も出せない
     const live = g.list.filter(([it]) => it.stock>0 && !it.soldOut && !pend.has(it.name) && it.remain == null);
     if (!live.length) return;                                  // 在庫切れ・入力済みだけなら知らせない
@@ -995,7 +1012,7 @@ async function disablePush() {
 function recvHtml(d=S.day) {
   if (!d.items.length) return '<div class="card empty">この日の軽食が設定されていません</div>';
   const groups = [];
-  groupByReceipt(d.items.filter(it=>!it.carry)).forEach(x => { const y = groups.find(z => z.recv === x.recv && z.store === x.store); if (y) { y.list.push(...x.list); if (!y.method) y.method = x.method; if (!y.addr) y.addr = x.addr; if (!y.tel) y.tel = x.tel; if (!y.pay) y.pay = x.pay; if (!y.amt) y.amt = x.amt; } else groups.push({ ...x, list: [...x.list] }); });
+  groupByReceipt(d.items.filter(it=>!it.carry&&!it.meal)).forEach(x => { const y = groups.find(z => z.recv === x.recv && z.store === x.store); if (y) { y.list.push(...x.list); if (!y.method) y.method = x.method; if (!y.addr) y.addr = x.addr; if (!y.tel) y.tel = x.tel; if (!y.pay) y.pay = x.pay; if (!y.amt) y.amt = x.amt; } else groups.push({ ...x, list: [...x.list] }); });
   const got=g=>!!d.received?.[g.store+'|'+g.recv];
   groups.sort((a,b)=>Number(got(a))-Number(got(b))||(shopTime(d.date,a.recv)||Infinity)-(shopTime(d.date,b.recv)||Infinity));
   groups.forEach(g => { const es = [...new Set(g.list.map(([it]) => it.exp || ''))]; g.mixed = es.length > 1; g.exp = es.length === 1 ? es[0] : ''; });
@@ -2336,7 +2353,7 @@ function shiftPhotos(items){
 }
 function safeImage(src){return typeof src==='string'&&/^data:image\/(jpeg|webp|png);base64,[a-zA-Z0-9+/=]+$/.test(src)&&!tokyoPlaceholder_(src)}
 function shiftStats(st){
-  const waiting=st.items.filter(i=>!i.carry&&!i.ready&&i.state!=='ended');
+  const waiting=st.items.filter(i=>!i.meal&&!i.carry&&!i.ready&&i.state!=='ended');
   const batches=new Set(waiting.map(i=>JSON.stringify([i.store,i.recv])));
   const now=shiftNow(st);
   const urgent=st.items.filter(i=>itemWarning(i,st,now));
@@ -2361,7 +2378,7 @@ function shopAlert(st){
   if(st.date!==st.today)return '';
   const at=shiftNow(st),times=new Map();
   for(const i of st.items){
-    if(i.ready||i.carry||!i.recv||i.state==='ended')continue;
+    if(i.meal||i.ready||i.carry||!i.recv||i.state==='ended')continue;
     const min=Math.ceil((shopTime(st.date,i.recv)-at)/60000);
     if(min<=30)times.set(i.store+'|'+i.recv,{store:i.store,time:i.recv,min});
   }
@@ -2372,7 +2389,7 @@ function shopAlert(st){
     <b>${esc(first.store)}　${esc(first.time)} 受取</b><span>${when}${times.size>1?' ほか'+(times.size-1)+'件':''} ›</span></button>`;
 }
 function goReceive(i){
-  const d=S.daily,it=d?.st?.items[i];if(!it||salesBusy())return;
+  const d=S.daily,it=d?.st?.items[i];if(!it||it.meal||salesBusy())return;
   d.focusReceipt=JSON.stringify([it.store,it.recv]);salesTab('recv');
   document.querySelector('.rcv.target')?.scrollIntoView({block:'center'});
 }
@@ -2390,7 +2407,7 @@ function updateTrips(){
   const noted=new Set(LS.get(key,[]));let changed=false;
   for(const it of d.st.items){
     const ref=JSON.stringify([it.store,it.recv]),delta=shopTime(d.date,it.recv)-at;
-    if(!it.carry&&!it.ready&&it.state!=='ended'&&delta>0&&delta<=1800000&&!noted.has(ref)){
+    if(!it.meal&&!it.carry&&!it.ready&&it.state!=='ended'&&delta>0&&delta<=1800000&&!noted.has(ref)){
       noted.add(ref);changed=true;
     }
   }
@@ -2437,7 +2454,9 @@ function fieldCloseHtml(){
      <div role="alert">${msg}</div>${conflict?`<button class="link" onclick="delete closeDraft()[S.day.items[${i}].key];render()">最新の数を使う</button>`:''}</div>`;
     (sent?done:locked?later:todo).push(html);
   }
-  return `<p class="small">期限が切れたときの残数を入力します。残りがなければ0。入力した分だけ送信します。</p>
+  const meals=(d.staffMeals||[]).filter(it=>itemWarning(it,d));
+  return `${meals.length?`<button class="btn-sub" onclick="salesTab('meals')">スタッフ弁当の期限を確認（${meals.length}便）</button>`:''}
+    <p class="small">期限が切れたときの残数を入力します。残りがなければ0。入力した分だけ送信します。</p>
     <h2>未入力 ${todo.length}件</h2>${todo.length?'<div class="card">'+todo.join('')+'</div>':'<p>期限切れの未入力はありません。</p>'}
     ${done.length?`<details class="card" ${Object.keys(draft).length?'open':''}><summary>登録済み・修正（${done.length}件）</summary>${done.join('')}</details>`:''}
     ${later.length?`<details class="card"><summary>期限前（${later.length}件）</summary>${later.join('')}</details>`:''}`;
@@ -2770,11 +2789,12 @@ function warnTag(w){
 }
 // 写真と同じ商品名でまとめる。登録時には必ず元の入荷分のキーに戻す。
 const groups=[
-  ['rice','おにぎり'],['bread','パン'],['sweet','甘味'],['jelly','ゼリー'],['popcorn','ポップコーン'],['other','その他']
+  ['rice','おにぎり'],['bento','お弁当'],['bread','パン'],['sweet','甘味'],['jelly','ゼリー'],['popcorn','ポップコーン'],['other','その他']
 ];
 function category(item){
   const store=String(item.store||'').normalize('NFKC').replace(/\s/g,'');
   const name=String(item.base||'').normalize('NFKC').replace(/\s/g,'');
+  if(store==='プレイヤー弁当')return 'bento';
   if(store==='myEureka'&&name.startsWith('ポップコーン'))return 'popcorn';
   if(/ゼリー|inゼリー|ウ[ィイ]ダーイン/i.test(name+store))return 'jelly';
   if(/おにまる|おにぎり|おむすび|ピーコック|peacock/i.test(store)||/おにぎり|おむすび|ツナマヨ|ちりめん柚子|とびことたくあん/.test(name))return 'rice';
@@ -2852,7 +2872,7 @@ function priceText(d,base){
 }
 function salesTab(key){
   const d=S.daily;if(!currentDaily(d)||salesBusy())return;
-  if(!['record','recv','history',...(d.admin?['settings']:['close','bulk'])].includes(key))return;
+  if(!['record','meals','recv','history',...(d.admin?['settings']:['close','bulk'])].includes(key))return;
   if(S.tab==='bulk'&&key!=='bulk'&&S.sel.size){
     if(!confirm('まとめて記録の選択を解除しますか？'))return;
     clearBatch();
@@ -2928,15 +2948,52 @@ function salesCatalog(d){
       ${d.filter||d.group!=='all'?`<div class="opsSync"><span>${esc(name||'表示')}　${chosen.length} ／ 全${rows.length}品</span><button class="link" onclick="salesFilter(S.daily.filter)">絞り込みを解除 ×</button></div>`:''}</div>
       ${list||'<div class="empty">該当する商品はありません</div>'}`;
 }
+function mealState(it,w){
+  if(it.remain!=null)return '廃棄 '+it.remain+'食・記録済み';
+  if(it.soldOut)return '配布終了 '+it.soldOut.time;
+  if(w?.due)return '配布停止';
+  return it.ready?'配布中':'配布予定';
+}
+function staffMealsHtml(d){
+  const list=d.st.staffMeals||[];
+  if(!list.length)return '<div class="empty">この営業日にスタッフ弁当の予定はありません。</div>';
+  const total=list.filter(it=>!it.carry).reduce((n,it)=>n+it.stock,0);
+  return `<div class="mealIntro"><h2>スタッフ弁当 <small>当日分 ${total}食</small></h2>
+    業者納品・各便の規定時刻から8時間<br>配布終了と廃棄数は4種類まとめて記録します。</div>`+
+    list.map((it,i)=>{
+      const w=itemWarning(it,d.st),state=mealState(it,w);
+      const action=it.soldOut?'配布終了を取り消す':it.remain!=null?'廃棄数を修正':w?.due?'廃棄数を入力':it.ready?'配布終了を記録':'';
+      const pending=dailyPending(d,it);
+      return `<section class="mealBatch ${warnClass(w)} ${it.soldOut||it.remain!=null?'finished':''}">
+        <div class="mealTop"><strong>${it.carry?'前日 ':''}${esc(it.recv)}便　${it.stock}食</strong><b>${esc(state)}</b></div>
+        <div class="mealDue">消費期限　${esc(fmtExp(it.exp))}${warnTag(w)}</div>
+        ${it.dishes.map(x=>`<div class="mealFood"><span>${esc(x.kind)}</span><div>${esc(x.title)}${x.side?`<small>副菜　${esc(x.side)}</small>`:''}</div><b>${x.n}食</b></div>`).join('')}
+        ${pending?'<p>送信待ち</p>':action&&!(d.admin&&!d.t.active)?`<button class="${it.soldOut||it.remain!=null?'btn-sub':'btn'}" aria-haspopup="dialog" onclick="dailyPick(${i},true)">${action}</button>`:!it.ready?'<p>規定時刻に自動で配布開始</p>':''}
+      </section>`;
+    }).join('');
+}
+function staffMealLot(d,it,i,acts,w){
+  return `<section class="dmLot"><b>${esc(lotText(it))}</b>
+    <p>${esc(mealState(it,w))}　計 ${it.stock}食<br>消費期限 ${esc(fmtExp(it.exp))}</p>${warnTag(w)}
+    ${acts.includes('sold')?`<p>4種類すべて配り終えたら記録してください。</p><button class="dmSell" onclick="dailySave(${i},'sold')">配布終了を記録</button>`:
+      acts.includes('undo')?`<button class="btn-sub" onclick="dailySave(${i},'undo')">配布終了を取り消す</button>`:
+      acts.includes('close')?`<label>4種類の廃棄数の合計（0〜${it.stock}食）<input type="number" required min="0" max="${it.stock}" step="1" inputmode="numeric" id="dmCount${i}" value="${it.remain??''}" placeholder="残った食数" oninput="this.removeAttribute('aria-invalid')"></label>
+      <button class="btn" onclick="dailySave(${i},'close')">廃棄数を登録</button>`:'最新の状態に更新してください。'}
+    </section>`;
+}
+
 function salesNav(d,stats){
   const icons={
+    meals:'M3 6h18v14H3zM3 11h18M12 11v9M8 3h8',
     record:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
     recv:'M3 8l4-5h10l4 5v12H3zM3 8h18M12 3v5M8.5 14l2.5 2.5 5-5',
     history:'M3 5v5h5M3 10a9 9 0 1 1 2 8M12 7v6l4 2'
   };
   const alert=d.rows.filter(r=>r.warn).length;
   const tabs=[['record','販売管理',alert],['recv','買い出し・受取',stats.batches],['history','履歴',0]];
-  return `<nav class="saleNav" aria-label="現場業務">${tabs.map(([k,label,n])=>`<button type="button" onclick="salesTab('${k}')" aria-pressed="${S.tab===k}">
+  const meals=d.st?.staffMeals||[];
+  if(meals.length)tabs.splice(1,0,['meals','スタッフ弁当',meals.filter(it=>itemWarning(it,d.st)).length]);
+  return `<nav class="saleNav${meals.length?' mealNav':''}" aria-label="現場業務">${tabs.map(([k,label,n])=>`<button type="button" onclick="salesTab('${k}')" aria-pressed="${S.tab===k}">
     <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="${icons[k]}"/></svg>
     <span>${label}</span>${n?`<b>${n}</b>`:''}</button>`).join('')}</nav>`;
 }
@@ -2949,6 +3006,7 @@ function salesTools(d){
 }
 function salesPanel(d){
   if(S.tab==='record')return salesCatalog(d);
+  if(S.tab==='meals')return staffMealsHtml(d);
   if(S.tab==='history')return salesHistory(d.st);
   if(S.tab==='settings'&&d.admin)return salesSettings(d);
   const heading={recv:'買い出し・受取',close:'期限入力・通知',bulk:'まとめて売り切れ'}[S.tab];
@@ -3043,34 +3101,38 @@ function dailyCard(d,r,index){
     <span class="dmPrice"><span data-sale-price="${esc(r.base)}">${esc(priceText(d,r.base))}</span>${r.lots.length>1?' ・ 入荷'+r.lots.length+'回':''}${r.lots.length?' <b aria-hidden="true">›</b>':''}</span></span></button>`;
 }
 function dailyActions(st,it,now=shiftNow(st)){
+  if(it.meal&&it.remain!=null&&st.date<=st.today&&dayInstant(it.exp)<=now)return ['close'];
   if(st.date>st.today||it.remain!=null||(!it.stock&&!it.untracked))return [];
   if(it.soldOut)return ['undo'];
   if(dayInstant(it.exp)<=now)return ['close'];
   return it.ready&&['active','low'].includes(it.state)?['sold']:[];
 }
 function lotText(it){
+  if(it.meal)return md(it.origin)+' '+it.recv+'便　業者納品';
   return md(it.origin)+' '+(it.recv?it.recv+' 受取':'事前搬入')+(it.carry?'（継続販売）':'')+'　'+it.store;
 }
 function dailyLot(d,it,i){
   const blocked=d.admin&&!d.t.active;
   const acts=blocked||d.problem||dailyPending(d,it)?[]:dailyActions(d.st,it);
   const w=itemWarning(it,d.st);
+  if(it.meal==='staff')return staffMealLot(d,it,i,acts,w);
   const state=it.remain!=null?'期限切れ数 '+it.remain+'個・登録済み':it.soldOut?'売り切れ':w?.due?'販売終了':shiftLabel(it);
-  const note=blocked?'非表示のため閲覧のみです':d.problem?'更新してから操作してください':dailyPending(d,it)?'送信待ち':d.date>d.st.today?'未来日は閲覧のみです':it.remain!=null?(d.admin?'記録済みです。':'記録の変更は「期限入力・通知」で確認してください'):!it.ready?'先に受取・販売開始を記録してください':'';
+  const note=blocked?'非表示のため閲覧のみです':d.problem?'更新してから操作してください':dailyPending(d,it)?'送信待ち':d.date>d.st.today?'未来日は閲覧のみです':it.remain!=null?(d.admin?'記録済みです。':'記録の変更は「期限入力・通知」で確認してください'):!it.ready?(it.meal?'規定時刻に自動で販売開始します':'先に受取・販売開始を記録してください'):'';
   const multi=d.focusLots?.length>1;
-  return `<section class="dmLot">${multi?`<details ${w?'open':''}><summary>${esc(lotText(it))}<small>${esc(state)}　${it.exp?'期限 '+esc(fmtExp(it.exp)):'期限管理対象外'}</small></summary>`:`<b>${esc(lotText(it))}</b>`}
+  return `<section class="dmLot">${multi?`<details ${w||it.meal&&it.state==='active'?'open':''}><summary>${esc(lotText(it))}<small>${esc(state)}　${it.exp?'期限 '+esc(fmtExp(it.exp)):'期限管理対象外'}</small></summary>`:`<b>${esc(lotText(it))}</b>`}
     <p>${esc(state)}　${it.untracked?'数量未設定':'入荷数 '+it.stock+'個'}　${it.exp?'期限 '+esc(fmtExp(it.exp)):'期限管理対象外'}</p>${warnTag(w)}
     ${acts.includes('sold')?`<button class="dmSell" onclick="dailySave(${i},'sold')">売り切れを記録</button>`:
         acts.includes('undo')?`<button class="btn-sub" onclick="dailySave(${i},'undo')">売り切れを取り消す</button>`:
         acts.includes('close')?`<label>期限切れ数（0〜${it.stock}個）<input type="number" required min="0" max="${it.stock}" step="1" inputmode="numeric" id="dmCount${i}" placeholder="残った個数" oninput="this.removeAttribute('aria-invalid')"></label>
         <button class="btn" onclick="dailySave(${i},'close')">期限切れ数を登録</button>`:
         `<div class="small">${esc(note)}</div>
-        ${!blocked&&!d.problem&&!dailyPending(d,it)&&d.date===d.st.today&&!it.soldOut&&it.remain==null&&!w?.due&&!it.ready?`<button class="dmGo" onclick="dailyDismiss();goReceive(${d.st.items.indexOf(it)})">受取を確認</button>`:''}`}
+        ${!blocked&&!d.problem&&!dailyPending(d,it)&&d.date===d.st.today&&!it.soldOut&&it.remain==null&&!w?.due&&!it.ready&&!it.meal?`<button class="dmGo" onclick="dailyDismiss();goReceive(${d.st.items.indexOf(it)})">受取を確認</button>`:''}`}
     ${it.exp&&it.remain==null&&!it.soldOut&&!w?.due&&d.date===d.st.today?'<small>期限を過ぎると、ここで期限切れ数を入力できます。</small>':''}${multi?'</details>':''}</section>`;
 }
-function dailyPick(n){
+function dailyPick(n,staffMeal=false){
   const d=S.daily;if(!currentDaily(d)||d.dialog||!d.st)return;
-  const r=d.rows[n];if(!r?.lots.length)return;
+  const it=d.st.staffMeals?.[n];
+  const r=staffMeal?(it&&{base:it.base+' '+it.recv+'便',lots:[it]}):d.rows[n];if(!r?.lots.length)return;
   if(S.busy||d.board?.busy)return;
   if(d.admin){d.board.seq++;d.board.loading=false}else{fetchNumber++;S.loading=false}
   const win=d.dialog=document.createElement('dialog');
@@ -3099,11 +3161,11 @@ function dailyOperation(it,kind,value){
   if(kind==='undo')return {kind,key:it.key};
   if(kind==='sold')return {kind,entries:[{key:it.key}]};
   if(kind!=='close'||!/^\d+$/.test(value)||Number(value)>it.stock)return null;
-  return {kind,entries:[{key:it.key,n:Number(value)}]};
+  return {kind,entries:[{key:it.key,n:Number(value),was:it.remain??null}]};
 }
 function dailyCheck(st,it,kind){
-  const found=st.items.find(x=>x.key===it.key);
-  return !!found&&found.stock===it.stock&&found.exp===it.exp&&found.recv===it.recv&&found.store===it.store&&
+  const found=st.items.concat(st.staffMeals||[]).find(x=>x.key===it.key);
+  return !!found&&found.remain===it.remain&&found.stock===it.stock&&found.exp===it.exp&&found.recv===it.recv&&found.store===it.store&&
     dailyActions(st,found).includes(kind);
 }
 async function dailySave(i,kind){
@@ -3115,10 +3177,12 @@ async function dailySave(i,kind){
   const op=dailyOperation(it,kind,input?.value);
   if(!op){
     input?.setAttribute('aria-invalid','true');input?.focus();
-    return dailyFeedback(d,'期限切れ数は0〜'+it.stock+'の整数で入力してください。');
+    return dailyFeedback(d,(it.meal==='staff'?'廃棄数':'期限切れ数')+'は0〜'+it.stock+'の整数で入力してください。');
   }
   if(dailyPending(d,it)||flush.running)return dailyFeedback(d,'未送信の記録を確認してから操作してください。');
-  const label=kind==='sold'?'売り切れを記録':kind==='undo'?'売り切れを取り消し':'期限切れ数 '+op.entries[0].n+'個を登録';
+  const label=it.meal==='staff'?
+    (kind==='sold'?'配布終了を記録':kind==='undo'?'配布終了を取り消し':'廃棄数 '+op.entries[0].n+'食を登録'):
+    kind==='sold'?'売り切れを記録':kind==='undo'?'売り切れを取り消し':'期限切れ数 '+op.entries[0].n+'個を登録';
   const actor=d.admin?'管理者':d.login.staff;
   if(!confirm((d.st.date<d.st.today?'【過去日】':'')+d.date+'　'+it.base+'\n'+lotText(it)+'\n'+actor+' として'+label+'しますか？'))return;
   if(!d.admin&&!navigator.onLine){
@@ -3194,7 +3258,7 @@ function dailyClock(){
   const changed=st===dailyClock.last;
   dailyClock.last=st;dailyClock.minute=minute;
   if(!changed)return;
-  if(S.view!=='main'||['record','bulk','close'].includes(S.tab))render();
+  if(S.view!=='main'||['record','meals','bulk','close'].includes(S.tab))render();
 }
 function forgetDaily(){
   const d=S.daily;
