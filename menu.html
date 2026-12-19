@@ -483,12 +483,16 @@ const translations={
   'チーズワッフル':'Cheese Waffle','カスタードワッフル':'Custard Waffle','ベルギーワッフル':'Belgian Waffle',
   'かえし醤油の定番ツナマヨ':'Tuna Mayo & Soy Sauce','プチプチとびことたくあん':'Flying Fish Roe & Pickles',
   'ちりめん柚子山椒':'Whitebait, Yuzu & Sansho',
-  'ウィダーイン エネルギー':'Energy Jelly','ウィダーイン ブドウ糖':'Glucose Jelly',
-  'ウィダーイン プロテインタンパク質15g':'Protein Jelly 15 g','ウィダーイン ヨーグルトプロテイン':'Yogurt Protein Jelly',
+  'inゼリー エネルギー':'Energy Jelly','inゼリー ブドウ糖':'Glucose Jelly',
+  'inゼリー プロテインタンパク質15g':'Protein Jelly 15 g','inゼリー ヨーグルトプロテイン':'Yogurt Protein Jelly',
   '肉弁当':'Meat Bento','魚弁当':'Fish Bento',
-  'ウィダーイン マルチビタミンパイナップル':'Pineapple Multivitamin Jelly','キレートレモンゼリー':'Lemon Jelly',
+  'inゼリー マルチビタミンパイナップル':'Pineapple Multivitamin Jelly','キレートレモンゼリー':'Lemon Jelly',
   '明太子':'Spicy Cod Roe','シャケ':'Salmon','昆布':'Kelp','梅':'Pickled Plum'
 };
+// 過去のイベントでは旧名を使うため、英語表示だけは両方の品名で引けるようにする。
+for(const [name,label] of Object.entries(translations)){
+  if(name.startsWith('inゼリー '))translations[name.replace(/^inゼリー /,'ウィダーイン ')]=label;
+}
 const categoryEn={rice:'Rice balls',bento:'Bento',bread:'Bakery',sweet:'Sweets',jelly:'Jelly',popcorn:'Popcorn',other:'Other'};
 const stateEn={active:'Available',ended:'Sold out',waiting:'Coming soon',upcoming:'Scheduled'};
 let overview=params.get('layout')!=='rotate';
