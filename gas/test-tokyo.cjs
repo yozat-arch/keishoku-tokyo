@@ -286,7 +286,12 @@ assert.match(view.dailyMenuLink('T1',[today],today,true),/monitor=1/);
   const {ctx:app,DB:db,X:s,PROPS:props}=fixture.data;
   props.ADMIN_PIN=admin;
   const names=['YATSUDOKI バターバウム プレーン','YATSUDOKI バターバウム ショコラ','フィナンシェ','YATSUDOKI バターどら焼き'];
-  const jellies=['ウィダーイン エネルギー','ウィダーイン ブドウ糖','ウィダーイン プロテインタンパク質15g','ウィダーイン ヨーグルトプロテイン','ウィダーイン マルチビタミンパイナップル','キレートレモンゼリー'];
+  const labels=vm.runInNewContext(m.slice(m.indexOf('const translations='),m.indexOf('const categoryEn='))+';translations');
+  const jellies=['inゼリー エネルギー','inゼリー ブドウ糖','inゼリー プロテインタンパク質15g','inゼリー ヨーグルトプロテイン','inゼリー マルチビタミンパイナップル','キレートレモンゼリー'];
+  for(const name of jellies.filter(x=>x.startsWith('inゼリー '))){
+    assert.ok(labels[name]);
+    assert.equal(labels[name],labels[name.replace(/^inゼリー /,'ウィダーイン ')]);
+  }
   const days=Array.from({length:11},(_,i)=>s.addDay_(today,i-3));
   db[s.SH.TOURN]=[['T2','軽食',k,'有効',new Date()]];
   db[s.SH.STOCK]=days.map(d=>['T2','軽食',d,1,'朝食',8,'パン','10:00',d+' 16:00']);
