@@ -152,7 +152,7 @@ const view=vm.runInNewContext(front+`
     d.dialog=modal(num);d.focusLots=[d.st.items.find(x=>x.key===k)];
     await dailySave(0,kind);
   }
-  ;({S,trace,dayInstant,alignDay,itemWarning,warnTag,boardOpen,salesContext,salesMatch,salesStats,salesCatalog,salesHistory,salesSettings,salesPanel,staffMealsHtml,recvHtml,salesFilter,salesNav,dailyRows,dailyActions,dailyOperation,dailyCheck,operate,dailyRead,refreshBoard,loadDay,recordAsAdmin,forgetDaily,dailyMenuLink,shiftStats})
+  ;({S,trace,dayInstant,alignDay,itemWarning,warnTag,boardOpen,salesContext,salesMatch,salesStats,salesCatalog,salesPhoto,salesHistory,salesSettings,salesPanel,staffMealsHtml,recvHtml,salesFilter,salesNav,dailyRows,dailyActions,dailyOperation,dailyCheck,operate,dailyRead,refreshBoard,loadDay,recordAsAdmin,forgetDaily,dailyMenuLink,shiftStats})
 `,{...env,backend:g,window:{...scope.window,addEventListener(){},scrollTo(){}},localStorage:{getItem:()=>null,setItem:()=>{}}});
 const vday={date:today,today,now:today+' 10:00'};
 const vi={base:'商品',exp:today+' 10:30',stock:5,ready:true,state:'active',key:'A'};
@@ -164,6 +164,28 @@ assert.equal(warning({},29*60000+59000).min,1);
 assert.equal(warning({},30*60000).due,true);
 assert.match(view.warnTag(warning()),/expNear.*あと30分/);
 assert.match(view.warnTag(warning({},30*60000)),/expLate.*未入力/);
+{
+  const meal={meal:'player',recv:'11:00'};
+  assert.match(view.warnTag(warning(meal)),/あと30分.*11時便/);
+  assert.match(view.warnTag(warning(meal,30*60000)),/期限切れ・未入力.*11時便/);
+  const morning={...vi,...meal,store:'プレイヤー弁当',base:'肉弁当',exp:today+' 19:00'};
+  const evening={...morning,key:'B',recv:'17:00',exp:after+' 01:00'};
+  const atExpiry=items=>view.dailyRows(view.alignDay({...vday,now:today+' 19:00',items}))[0];
+  assert.equal(atExpiry([morning,evening]).label,'17時便を販売中');
+  assert.equal(atExpiry([morning,evening]).warn.batch,'11:00');
+  assert.equal(atExpiry([morning,{...evening,soldOut:{}}]).state,'ended');
+  const row=(base,group,state)=>({base,group,state,label:'状態',lots:[{base,stock:8,key:base,origin:today}]});
+  for(const state of ['upcoming','active','ended']){
+    const rows=[row('おにぎり','rice','active'),row('肉弁当','bento',state),row('魚弁当','bento',state)];
+    const html=view.salesCatalog({rows,info:{},filter:'',group:'all'});
+    assert.match(html,/>お弁当<\/button>.*>おにぎり<\/button>/);
+    assert.match(html,/<h2>お弁当.*日替わり.*dailyPick\(1\).*assets\/bento-meat\.jpg.*assets\/bento-fish\.jpg.*<h2>おにぎり/s);
+    assert.doesNotMatch(view.salesCatalog({rows,info:{},filter:'',group:'rice'}),/bento-meat/);
+  }
+  assert.match(view.salesPhoto('肉弁当','','bento'),/bento-meat/);
+  assert.doesNotMatch(view.salesPhoto('肉弁当','','other'),/bento-meat/);
+  assert.match(view.salesPhoto('魚弁当','original','bento'),/src="original"/);
+}
 assert.equal(view.itemWarning({...vi,exp:after+' 00:10'},vday,view.dayInstant(today+' 23:40')).min,30);
 for(const bad of [{stock:0},{soldOut:{}},{remain:0},{remain:1},{exp:''},{exp:'invalid'}])assert.equal(warning(bad),null);
 const state=view.alignDay({...vday,items:[vi,{...vi,exp:today+' 10:50',key:'B'}]});
