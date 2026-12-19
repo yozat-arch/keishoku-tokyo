@@ -27,6 +27,24 @@ const put=(op,date=today,id='item-test-'+(++ix))=>g.tokyoRecord('T1',k,date,'検
 const rec=(store,recv,value=true)=>({kind:'receive',store,recv,value});
 const pub=(date=today)=>g.getPopState('T1',date);
 const item=(n,origin=today,date=today)=>shift(date).items.find(it=>it.original===n&&it.origin===origin);
+{
+  let reads=0;
+  const books=Object.fromEntries(['quick','staff','admin'].map(key=>[key,{pdf:['JVBERi0',key],sections:[[key]]}]));
+  g.HtmlService={createHtmlOutputFromFile(name){
+    assert.equal(name,'TokyoGuides');reads++;return {getContent:()=>JSON.stringify(books)};
+  }};
+  const open=(key,id,code)=>JSON.parse(g.doPost({postData:{contents:JSON.stringify({fn:'tokyoManual',args:[key,id,code]})}}));
+  for(const [key,id,code] of [['admin','T1',k],['admin',null,k],['staff',null,k],['quick','T1',admin],['quick','missing',k],['staff','',''],['admin',null,''],['toString','T1',k],[['admin'],'T1',k]]){
+    assert.equal(open(key,id,code).ok,false);
+  }
+  assert.equal(reads,0);
+  for(const [id,code,keys] of [['T1',k,['quick','staff']],[null,admin,['quick','staff','admin']]]){
+    for(const key of keys)assert.deepEqual(open(key,id,code).result,{pdf:'JVBERi0'+key,sections:[[key]]});
+  }
+  assert.doesNotMatch(text('menu.html')+text('pop.html'),/tokyoManual|guideLaunch/);
+  assert.match(text('menu.html'),/#bentoNote\{color:#bd1832/);
+  assert.match(text('index.html'),/\.mealNote\{[^}]*color:#bd1832/);
+}
 const m=text('menu.html').split('<script>')[1];
 const u=vm.runInNewContext(m.split('// 描画と更新')[0]+m.slice(m.indexOf('function screenPages'),m.indexOf('const translations'))+';({catalogOf,businessDay,rangeOf,receipt,screenPages})');
 const cats=()=>{const p=pub();return u.catalogOf(p,p.now)};
@@ -152,7 +170,7 @@ const view=vm.runInNewContext(front+`
     d.dialog=modal(num);d.focusLots=[d.st.items.find(x=>x.key===k)];
     await dailySave(0,kind);
   }
-  ;({S,trace,dayInstant,alignDay,itemWarning,warnTag,boardOpen,salesContext,salesMatch,salesStats,salesCatalog,salesPhoto,salesHistory,salesSettings,salesPanel,staffMealsHtml,recvHtml,salesFilter,salesNav,dailyRows,dailyActions,dailyOperation,dailyCheck,operate,dailyRead,refreshBoard,loadDay,recordAsAdmin,forgetDaily,dailyMenuLink,shiftStats})
+  ;({S,trace,dayInstant,alignDay,itemWarning,warnTag,guideChoices,guideButton,boardOpen,salesContext,salesMatch,salesStats,salesCatalog,salesPhoto,salesHistory,salesSettings,salesPanel,staffMealsHtml,recvHtml,salesFilter,salesNav,dailyRows,dailyActions,dailyOperation,dailyCheck,operate,dailyRead,refreshBoard,loadDay,recordAsAdmin,forgetDaily,dailyMenuLink,shiftStats})
 `,{...env,backend:g,window:{...scope.window,addEventListener(){},scrollTo(){}},localStorage:{getItem:()=>null,setItem:()=>{}}});
 const vday={date:today,today,now:today+' 10:00'};
 const vi={base:'商品',exp:today+' 10:30',stock:5,ready:true,state:'active',key:'A'};
@@ -179,7 +197,7 @@ assert.match(view.warnTag(warning({},30*60000)),/expLate.*未入力/);
     const rows=[row('おにぎり','rice','active'),row('肉弁当','bento',state),row('魚弁当','bento',state)];
     const html=view.salesCatalog({rows,info:{},filter:'',group:'all'});
     assert.match(html,/>お弁当<\/button>.*>おにぎり<\/button>/);
-    assert.match(html,/<h2>お弁当.*日替わり.*dailyPick\(1\).*assets\/bento-meat\.jpg.*assets\/bento-fish\.jpg.*<h2>おにぎり/s);
+    assert.match(html,/<h2 class="hasMealNote">お弁当.*日替わり.*dailyPick\(1\).*assets\/bento-meat\.jpg.*assets\/bento-fish\.jpg.*<h2>おにぎり/s);
     assert.doesNotMatch(view.salesCatalog({rows,info:{},filter:'',group:'rice'}),/bento-meat/);
   }
   assert.match(view.salesPhoto('肉弁当','','bento'),/bento-meat/);
@@ -229,7 +247,7 @@ assert.equal(clock.S.sel.size,0);assert.equal(clock.S.outAt+clock.S.outNote,'');
 assert.match(view.dailyMenuLink('T1',[today],today,true),/monitor=1/);
 (async()=>{
   const {S,trace}=view;
-  S.view='login';assert.equal(view.salesContext(),null);assert.equal(trace.length,0);
+  S.view='login';assert.equal(view.guideButton(),'');assert.equal(view.salesContext(),null);assert.equal(trace.length,0);
   S.date=today;S.view='main';S.session={tid:'T1',days:[today,after],staff:'検証担当',pin:admin};
   const d=view.salesContext();assert.equal(d.st,null);
   await assert.rejects(view.dailyRead(d),/正しく/);assert.equal(trace.join(),'tokyoShift');
@@ -237,6 +255,8 @@ assert.match(view.dailyMenuLink('T1',[today],today,true),/monitor=1/);
   d.rows=view.dailyRows(d.st);
   assert.equal(d.rows.filter(r=>r.base==='YATSUDOKI バターバウム').length,1);
   assert.equal(view.salesSettings(d),'');
+  assert.equal(view.guideChoices().map(x=>x[0]).join(),'quick,staff');
+  assert.match(view.guideButton(),/マニュアル/);
   assert.doesNotMatch(view.salesPanel(d),/管理者設定|販売期間を保存|商品・入荷分の編集/);
   assert.match(view.salesNav(d,view.shiftStats(d.st)),/販売管理.*買い出し・受取.*履歴/s);
   view.salesFilter('ended');assert.equal(d.filter,'ended');
@@ -258,6 +278,7 @@ assert.match(view.dailyMenuLink('T1',[today],today,true),/monitor=1/);
   await view.boardOpen(0,today);assert.equal(trace.includes('tokyoBoard'),true);
   assert.equal(S.tab,'record');
   assert.equal(S.daily.admin,true);
+  assert.equal(view.guideChoices().map(x=>x[0]).join(),'quick,staff,admin');
   assert.match(view.salesSettings(S.daily),/商品・入荷分の編集/);
   assert.match(view.salesSettings(S.daily),/商品を簡単登録/);
   assert.equal(await view.recordAsAdmin(rec('ゼリー2',''),'受取'),true);
