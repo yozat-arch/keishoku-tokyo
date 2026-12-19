@@ -337,11 +337,12 @@ function rangeOf(start,end){
 }
 function dateChoice(days,today){return days.find(d=>d>=today)||days[days.length-1]||today}
 const groups=[
-  ['rice','おにぎり'],['bread','パン'],['sweet','甘味'],['jelly','ゼリー'],['popcorn','ポップコーン'],['other','その他']
+  ['rice','おにぎり'],['bento','お弁当'],['bread','パン'],['sweet','甘味'],['jelly','ゼリー'],['popcorn','ポップコーン'],['other','その他']
 ];
 function category(item){
   const store=String(item.store||'').normalize('NFKC').replace(/\s/g,'');
   const name=String(item.base||'').normalize('NFKC').replace(/\s/g,'');
+  if(store==='プレイヤー弁当')return 'bento';
   if(store==='myEureka'&&name.startsWith('ポップコーン'))return 'popcorn';
   if(/ゼリー|inゼリー|ウ[ィイ]ダーイン/i.test(name+store))return 'jelly';
   if(/おにまる|おにぎり|おむすび|ピーコック|peacock/i.test(store)||/おにぎり|おむすび|ツナマヨ|ちりめん柚子|とびことたくあん/.test(name))return 'rice';
@@ -353,9 +354,10 @@ function category(item){
 function catalogOf(data,now){
   const today=businessDay(now),date=data.date,byName=new Map();
   for(const item of data.items){
-    if(!item.base)continue;
+    if(!item.base||/スタッフ弁当/.test(item.store+item.base))continue;
     if(!byName.has(item.base))byName.set(item.base,[]);
-    byName.get(item.base).push(item);
+    const start=item.store==='プレイヤー弁当'&&item.state==='upcoming'&&date===today&&item.recv&&receipt(date,item.recv)<=now;
+    byName.get(item.base).push(start?{...item,state:'active'}:item);
   }
   const result=[];
   for(const [base,items] of byName){
@@ -408,6 +410,7 @@ const drawings={
   bread:'M5 12C.5 10.5 1.8 3 12 3s11.5 7.5 7 9v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM8 10c0-2 1.2-3 4-3',
   sweet:'M3 11h18v9H3zM3 11l11-6 7 6M3 15c3-3 6 3 9 0s6 3 9 0M9 7c-3-3 1-6 3-3l.5 1',
   popcorn:'M4 9h16l-2 12H6L4 9zm5 0 1 12m5-12-1 12M5 9a3 3 0 0 1 2-5 3 3 0 0 1 5 0 3 3 0 0 1 5 0 3 3 0 0 1 2 5',
+  bento:'M3 6h18v14H3zM3 11h18M12 11v9M8 3h8',
   jelly:'M7 6h10l3 12c.4 2-15.9 2-16 0zM2 19c4 3 16 3 20 0M10 10l-1 5M12 6c-3-4 3-6 3 0',
   other:'M3 16a9 9 0 0 1 18 0H3ZM2 20h20M12 7V4M10 4h4',
   ticket:'M3 6h18v4a2 2 0 1 0 0 4v4H3v-4a2 2 0 1 0 0-4zM15 6v2m0 3v2m0 3v2'
@@ -455,10 +458,11 @@ const translations={
   'ちりめん柚子山椒':'Whitebait, Yuzu & Sansho',
   'ウィダーイン エネルギー':'Energy Jelly','ウィダーイン ブドウ糖':'Glucose Jelly',
   'ウィダーイン プロテインタンパク質15g':'Protein Jelly 15 g','ウィダーイン ヨーグルトプロテイン':'Yogurt Protein Jelly',
+  '肉弁当':'Meat Bento','魚弁当':'Fish Bento',
   'ウィダーイン マルチビタミンパイナップル':'Pineapple Multivitamin Jelly','キレートレモンゼリー':'Lemon Jelly',
   '明太子':'Spicy Cod Roe','シャケ':'Salmon','昆布':'Kelp','梅':'Pickled Plum'
 };
-const categoryEn={rice:'Rice balls',bread:'Bakery',sweet:'Sweets',jelly:'Jelly',popcorn:'Popcorn',other:'Other'};
+const categoryEn={rice:'Rice balls',bento:'Bento',bread:'Bakery',sweet:'Sweets',jelly:'Jelly',popcorn:'Popcorn',other:'Other'};
 const stateEn={active:'Available',ended:'Sold out',waiting:'Coming soon',upcoming:'Scheduled'};
 let overview=params.get('layout')!=='rotate';
 function allProducts(items){
