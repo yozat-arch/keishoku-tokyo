@@ -168,6 +168,24 @@ body.tv{background:#f1f5fa;overflow:hidden;--pad:clamp(14px,3vw,70px);height:100
 .tv .controls :is(button,a):hover{background:#dfe8f5}
 .tv #count{min-width:3em;text-align:center;font-weight:600;color:#4a617d;font-size:clamp(13px,1.7vh,29px)}
 .tv .controls svg{width:clamp(18px,2.4vh,44px);height:clamp(18px,2.4vh,44px)}
+.tv #slideTime{display:flex;gap:.35em;align-items:center;padding:.32em .6em;color:#04599d;background:white;white-space:nowrap;font-size:clamp(13px,1.8vh,36px);font-variant-numeric:tabular-nums}
+.tv #slideTime:hover{background:#e1efff}
+.tv #slideTime svg{width:1.13em;height:1.13em}
+.tv #slideTime span{min-width:2.4em}
+.tv .controls{flex-shrink:0}
+#timeDialog{width:min(23em,calc(100% - 24px));max-height:calc(100dvh - 24px);border:0;border-radius:18px;padding:0;color:var(--ink);background:white;font-size:clamp(16px,1.85vh,32px);box-shadow:0 12px 50px #10294436}
+#timeDialog::backdrop{background:#10294440}
+#timeForm{display:grid;gap:.9em;padding:1.25em}
+#timeForm h2{font-size:1.2em;margin:0}
+#timeForm p{margin:.2em 0 0;font-size:.86em;color:var(--mute)}
+#timeForm button,#timeForm input{border:1px solid #cad7e6;border-radius:.55em;min-height:2.7em;min-width:0;background:white}
+#timeChoices{display:grid;grid-template-columns:repeat(3,1fr);gap:.5em}
+#timeChoices button[aria-pressed=true]{color:#004c93;background:#e8f3ff;border-color:var(--blue)}
+#timeForm label{display:flex;align-items:center;gap:.45em}
+#timeForm input{margin-left:auto;width:5em;font-weight:700;text-align:center}
+#timeForm .actions{display:grid;grid-template-columns:1fr 1fr;gap:.6em}
+#timeForm button[type=submit]{background:var(--blue);color:white;border-color:var(--blue)}
+@media(max-width:380px){.tv #slideTime{padding-inline:.3em}.tv #slideTime svg{display:none}}
 @media (max-aspect-ratio:1/1){
  .tv .grid.one h3,.tv .grid h3{font-size:clamp(14px,2.95vw,38px)}
  .tv .grid .status,.tv .grid .detail,.tv .grid.one .status,.tv .grid.one .detail{font-size:clamp(11px,2.15vw,30px)}
@@ -340,11 +358,24 @@ body.tv{background:#f1f5fa;overflow:hidden;--pad:clamp(14px,3vw,70px);height:100
       <button id="backPage" aria-label="前のページ" title="前のページ"></button>
       <span id="count"></span>
       <button id="forwardPage" aria-label="次のページ" title="次のページ"></button>
+      <button id="slideTime" type="button" hidden aria-haspopup="dialog" aria-controls="timeDialog" title="スライドの表示時間を変更"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="slideValue"></span></button>
       <button id="pause" aria-label="自動切替を一時停止" title="自動切替を一時停止"></button>
       <button id="full" aria-label="全画面表示" title="全画面表示"></button>
     </div>
   </div>
 </main>
+<dialog id="timeDialog" aria-labelledby="timeHeading" aria-describedby="timeHint">
+  <form id="timeForm" method="dialog">
+    <div><h2 id="timeHeading">スライドの表示時間</h2>
+      <p id="timeHint">全カテゴリ共通です。変更後のURLを開くと、同じ秒数で巡回します。</p></div>
+    <div id="timeChoices" role="group" aria-label="秒数を選択">
+      <button type="button" value="5">5秒</button><button type="button" value="10">10秒</button><button type="button" value="15">15秒</button>
+      <button type="button" value="20">20秒</button><button type="button" value="30">30秒</button><button type="button" value="60">60秒</button>
+    </div>
+    <label>手入力（1〜300秒）<input id="timeInput" type="number" inputmode="numeric" min="1" max="300" step="1" required>秒</label>
+    <div class="actions"><button type="button" id="cancelTime">キャンセル</button><button type="submit">適用</button></div>
+  </form>
+</dialog>
 <script src="menu-art.js?v=popcorn1"></script>
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwbuCymSV0WbzKCi6hzz4CR_AdddWjIoewO0BmC3D5Dhqa3M5ERJGxFZFKe7BLuw55GQg/exec';
@@ -527,6 +558,7 @@ function allProducts(items){
 }
 function monitorMode(){
   document.body.classList.toggle('overview',overview);
+  byId('slideTime').hidden=overview;
   const btn=byId('layoutButton');
   btn.textContent=overview?'カテゴリ巡回':'全品一覧';
   btn.onclick=()=>{
@@ -614,8 +646,41 @@ function goPage(page){
   screenState.last=Date.now();
   draw(direction);
 }
+// 表示時間はモニターURLだけに保持し、業務画面の保存領域には触れない。
+function setupSlideTime(){
+  const dialog=byId('timeDialog'),input=byId('timeInput'),button=byId('slideTime');
+  const choices=byId('timeChoices').querySelectorAll('button');
+  input.value=params.get('seconds')||'';
+  let seconds=input.validity.valid?input.valueAsNumber:10;
+  function label(){
+    byId('slideValue').textContent=seconds+'秒';
+    button.setAttribute('aria-label','スライドの表示時間を変更（現在'+seconds+'秒）');
+  }
+  function highlight(){
+    for(const option of choices)option.setAttribute('aria-pressed',String(Number(option.value)===input.valueAsNumber));
+  }
+  label();
+  button.onclick=()=>{
+    input.value=seconds;
+    highlight();
+    dialog.showModal();
+  };
+  for(const option of choices)option.onclick=()=>{input.value=option.value;highlight()};
+  input.oninput=highlight;
+  byId('cancelTime').onclick=()=>dialog.close();
+  byId('timeForm').onsubmit=()=>{
+    seconds=input.valueAsNumber;
+    label();
+    const url=new URL(location.href);
+    url.searchParams.set('seconds',seconds);
+    history.replaceState(null,'',url);
+  };
+  dialog.onclose=()=>{screenState.last=Date.now()};
+  return ()=>dialog.open?Infinity:overview?10000:seconds*1000;
+}
 function tvControls(){
   document.body.classList.add('tv');monitorMode();
+  const slideDelay=setupSlideTime();
   byId('backPage').innerHTML=icon('prev');byId('forwardPage').innerHTML=icon('next');
   byId('pause').innerHTML=icon('pause');byId('full').innerHTML=icon('full');
   byId('backPage').onclick=()=>goPage(screenState.page-1);
@@ -637,7 +702,7 @@ function tvControls(){
     byId('full').setAttribute('aria-label',txt);byId('full').title=txt;
   });
   window.addEventListener('resize',()=>{lastRender='';draw()});
-  setInterval(()=>{if(!document.hidden&&data&&!screenState.paused&&screenState.total>1&&Date.now()-screenState.last>=10000)goPage(screenState.page+1)},500);
+  setInterval(()=>{if(!document.hidden&&data&&!screenState.paused&&screenState.total>1&&Date.now()-screenState.last>=slideDelay())goPage(screenState.page+1)},100);
 }
 
 function calendar(){
