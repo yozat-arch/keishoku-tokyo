@@ -253,8 +253,8 @@ textarea{margin-top:10px;font-size:14px;resize:vertical}
 .expTag small,.opsItem .expTag small,.opsLine .expTag small{display:block;font-size:12px;font-weight:550;color:inherit}
 .expTag.expNear,.dmAlert{color:#754100;background:#ffebae}
 .expTag.expLate{color:#9c1930;background:#ffe0e5}
-.opsItem.expNear,.opsItem.expLate{box-shadow:inset 0 0 0 2px #edac2f;border-color:#edac2f}
-.opsItem.expLate{box-shadow:inset 0 0 0 2px #cf465b;border-color:#cf465b}
+.opsItem.expNear{box-shadow:0 0 0 2px #edac2f;border-color:#edac2f}
+.opsItem.expLate{box-shadow:0 0 0 2px #cf465b;border-color:#cf465b}
 .opsItem.marked{outline:3px solid #93334a}
 .opsLine.expNear,.opsLine.expLate{border-left:4px solid #e8a426;padding-left:10px}
 .opsLine.expLate{border-left-color:#c63953}
@@ -2340,6 +2340,13 @@ function productPhoto(name,src){
   if(src)return `<img alt="" src="${src}">${art?.label(name,src)||''}`;
   return art?`<img class="noPhoto" src="${art.placeholder}" alt="写真なし">`:'写真準備中';
 }
+function salesPhoto(name,src,group){
+  if(!src&&group==='bento'){
+    const kind=name==='肉弁当'?'meat':name==='魚弁当'?'fish':'';
+    if(kind)return `<img src="assets/bento-${kind}.jpg" alt="${esc(name)}のイメージ">`;
+  }
+  return src===undefined?'写真を読み込み中':productPhoto(name,src);
+}
 function shiftPhotos(items){
   const names=[...new Set(items.map(i=>i.base))].filter(n=>!shiftImages.has(n)&&!imageRequests.has(n));
   if(!names.length)return;
@@ -2347,7 +2354,10 @@ function shiftPhotos(items){
   batch.forEach(n=>imageRequests.add(n));
   call('getPopImages',batch).then(r=>{
     for(const name of batch)shiftImages.set(name,safeImage(r[name])?r[name]:'');
-    document.querySelectorAll('[data-shift-photo]').forEach(el=>{const src=shiftImages.get(el.dataset.shiftPhoto);if(shiftImages.has(el.dataset.shiftPhoto))el.innerHTML=productPhoto(el.dataset.shiftPhoto,src)});
+    document.querySelectorAll('[data-shift-photo]').forEach(el=>{
+      const {shiftPhoto,photoGroup}=el.dataset;
+      if(shiftImages.has(shiftPhoto))el.innerHTML=salesPhoto(shiftPhoto,shiftImages.get(shiftPhoto),photoGroup);
+    });
     if(names.length>100)shiftPhotos(items);
   }).catch(()=>{}).finally(()=>batch.forEach(n=>imageRequests.delete(n)));
 }
@@ -2777,19 +2787,23 @@ function itemWarning(it,st,now=shiftNow(st)){
   const ms=dayInstant(it.exp)-now;
   if(!Number.isFinite(ms)||ms>EXP_WARN_MIN*60000)return null;
   if(ms>0&&(st.date!==st.today||it.state==='ended'))return null;
-  return {due:ms<=0,min:Math.ceil(ms/60000),end:it.exp};
+  return {due:ms<=0,min:Math.ceil(ms/60000),end:it.exp,batch:it.meal==='player'?it.recv:''};
 }
 function firstWarning(lots,st,now=shiftNow(st)){
   return lots.map(i=>itemWarning(i,st,now)).filter(Boolean).sort((a,b)=>a.end.localeCompare(b.end))[0];
 }
 function warnText(w){return w.due?'期限切れ・未入力':'期限まであと'+w.min+'分'}
 function warnClass(w){return w?w.due?'expLate':'expNear':''}
+function mealBatchLabel(recv){return recv.replace(/:00$/,'時')+'便'}
 function warnTag(w){
-  return w?`<span class="expTag ${warnClass(w)}">${warnText(w)}<small>${esc(fmtExp(w.end))} 期限</small></span>`:'';
+  if(!w)return '';
+  const end=fmtExp(w.end);
+  const detail=w.batch?mealBatchLabel(w.batch)+'・'+end:end+' 期限';
+  return `<span class="expTag ${warnClass(w)}">${warnText(w)}<small>${esc(detail)}</small></span>`;
 }
 // 写真と同じ商品名でまとめる。登録時には必ず元の入荷分のキーに戻す。
 const groups=[
-  ['rice','おにぎり'],['bento','お弁当'],['bread','パン'],['sweet','甘味'],['jelly','ゼリー'],['popcorn','ポップコーン'],['other','その他']
+  ['bento','お弁当'],['rice','おにぎり'],['bread','パン'],['sweet','甘味'],['jelly','ゼリー'],['popcorn','ポップコーン'],['other','その他']
 ];
 function category(item){
   const store=String(item.store||'').normalize('NFKC').replace(/\s/g,'');
@@ -2816,6 +2830,10 @@ function dailyRows(st){
     r.warn=firstWarning(r.lots,st,now);
     if(r.warn?.due)r.nextWarn=firstWarning(r.lots.filter(i=>dayInstant(i.exp)>now),st,now);
     r.label=r.lots.every(i=>i.soldOut)?'売り切れ':opsLabels[r.state];
+    if(r.warn?.due&&r.group==='bento'&&r.state==='active'){
+      const live=r.lots.filter(i=>dailyActions(st,i,now).includes('sold'));
+      r.label=live.length===1&&live[0].recv?mealBatchLabel(live[0].recv)+'を販売中':'別便を販売中';
+    }
   }
   // 全日掲示の商品は、実際の入荷分がある時だけ操作できる。
   for(const c of st.showcase||[]){
@@ -2938,9 +2956,11 @@ function salesCatalog(d){
   const tags=[['all','すべて'],...visible].map(([k,v])=>`<button type="button" aria-pressed="${d.group===k}" onclick="dailyGroup('${k}')">${v}</button>`).join('');
   const name=[...saleModes,...saleAlerts].find(([k])=>d.filter===k)?.[1];
   const selling=k=>chosen.some(r=>r.group===k&&salesMatch(r,'selling'));
-  const list=visible.slice().sort(([a],[b])=>Number(selling(b))-Number(selling(a))).map(([k,label])=>{
+  const rank=k=>k==='bento'?0:selling(k)?1:2;
+  const list=visible.slice().sort(([a],[b])=>rank(a)-rank(b)).map(([k,label])=>{
     const items=chosen.filter(r=>r.group===k);
-    return items.length?`<section><h2>${label}<small>${items.length}品</small></h2><div class="opsGrid">${items.map(r=>dailyCard(d,r,rows.indexOf(r))).join('')}</div></section>`:'';
+    const note=k==='bento'?'　※写真はイメージ。内容は日替わりです。':'';
+    return items.length?`<section><h2>${label}<small>${items.length}品${note}</small></h2><div class="opsGrid">${items.map(r=>dailyCard(d,r,rows.indexOf(r))).join('')}</div></section>`:'';
   }).join('');
   return `${salesStats(d)}
     <div class="dmFilters">
@@ -3093,7 +3113,7 @@ function dailyCard(d,r,index){
   const open=r.lots.filter(i=>i.stock>0&&!i.soldOut&&i.remain==null&&i.exp).map(i=>i.exp).sort()[0];
   const action=r.lots.length?`aria-haspopup="dialog" onclick="dailyPick(${index})"`:'disabled';
   return `<button type="button" class="opsItem dmCard ${r.state} ${warnClass(r.warn)}" ${action}>
-    <strong class="itemName">${esc(r.base)}</strong><span class="opsPhoto" data-shift-photo="${esc(r.base)}">${shiftImages.has(r.base)?productPhoto(r.base,src):'写真を読み込み中'}</span>
+    <strong class="itemName">${esc(r.base)}</strong><span class="opsPhoto" data-shift-photo="${esc(r.base)}" data-photo-group="${esc(r.group)}">${salesPhoto(r.base,src,r.group)}</span>
     <span class="opsItemBody"><span class="opsPill">${esc(r.label)}</span>
     ${warnTag(r.warn)}${warnTag(r.nextWarn)}
     ${!r.warn&&open?`<small>期限 ${esc(fmtExp(open))}</small>`:''}
