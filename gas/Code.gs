@@ -66,7 +66,7 @@ function doGet() {
 
 /** 外部に置いた画面（GitHub Pages など）からの API 呼び出し。本文は {"fn": 関数名, "args": [...]} の JSON */
 const API = {
-  tokyoShift, tokyoRecord, tokyoBoard, tokyoQuickAdd, tokyoPhotoSearch,
+  tokyoShift, tokyoRecord, tokyoBoard, tokyoQuickAdd, tokyoPhotoSearch, tokyoManual,
   adminSnackTarget: adminSnackTarget, adminSnackRead: adminSnackRead, adminSnackSearch: adminSnackSearch, adminSnackImage: adminSnackImage, adminSnackAnswer: adminSnackAnswer, adminSnackSave: adminSnackSave,
   getTournaments: getTournaments, staffLogin: staffLogin, getDayState: getDayState,
   markSoldOut: markSoldOut, cancelSoldOut: cancelSoldOut, submitClose: submitClose, markReceived: markReceived,
@@ -2633,6 +2633,24 @@ function tokyoPublic_(t,d){
   });
   return {name:t.name,date:d,days:st.days,now:st.now,items,info,opsVersion:2};
 }
+// 公開リポジトリには資料本体を置かない。東京の非公開HTMLリソースだけを読み出す。
+function tokyoManual(key,tid,pin){
+  if(!['quick','staff','admin'].includes(key))throw Error('資料を選び直してください');
+  if(tid===null)admin_(pin);
+  else{
+    if(key==='admin'||typeof tid!=='string'||!tid)throw Error('この資料は管理者専用です');
+    staff_(tid,pin);
+  }
+  try{
+    const html=HtmlService.createHtmlOutputFromFile('TokyoGuides').getContent();
+    const start=html.indexOf('{'),end=html.lastIndexOf('}');
+    const doc=JSON.parse(html.slice(start,end+1))[key];
+    const pdf=doc.pdf.join('');
+    if(!pdf.startsWith('JVBERi0')||!doc.sections.length)throw Error();
+    return {pdf,sections:doc.sections};
+  }catch(_){throw Error('資料を取得できませんでした。管理者にお知らせください。')}
+}
+
 function tokyoShift(tid,pin,date){
   const t=staff_(tid,pin),st=tokyoView_(t,date);
   st.alerts=dayAlerts_(st,date);
