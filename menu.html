@@ -220,7 +220,6 @@ body.tv{background:#f1f5fa;overflow:hidden;--pad:clamp(14px,3vw,70px);height:100
 .tv.overview .grid .product .english{font-size:clamp(11px,min(1.06vw,1.68vh),34px);line-height:1.12}
 .tv.overview .photo .placeholder svg{width:3.9vh;height:3.9vh}
 .tv.overview .photo .placeholder span{font-size:clamp(11px,1.5vh,34px)}
-.tv.overview .grid .ended .info{padding-block:.55vh}
 .tv.overview #tvPages button{background:transparent;color:#153655;font-size:clamp(13px,2vh,36px)}
 .tv.overview .enState{font-size:.76em;white-space:nowrap}
 .tv.overview .grid .status{flex-wrap:wrap;white-space:nowrap}
@@ -287,6 +286,31 @@ body.tv{background:#f1f5fa;overflow:hidden;--pad:clamp(14px,3vw,70px);height:100
   .popOption.gone{gap:.12em;padding-inline:.15em}
   .popOption.gone em{font-size:.76em}
 }
+/* 写真の下端をそろえたまま、長い商品名は全文を折り返す。 */
+.tv .grid .product .info,.tv .grid .popBody{min-height:var(--caption,0px);align-content:start}
+.tv .grid .prodName{display:block;text-wrap:balance;overflow-wrap:anywhere;min-height:var(--name,0px)}
+.tv .grid .product .popBody{display:flex;flex-direction:column;justify-content:center;border-top:1px solid var(--rule)}
+.tv .grid .popOptions{padding-bottom:0}
+.tv #bentoNote{color:#39536c;line-height:1.4;text-align:center;font-size:clamp(13px,min(1.42vw,2.1vh),42px);font-weight:600;text-wrap:balance}
+.tv #bentoNote:not([hidden])+#tvDate{margin-left:0}
+@media(max-width:820px){
+ .tv .top:has(#bentoNote:not([hidden])){flex-wrap:wrap;row-gap:4px}
+ .tv #bentoNote{order:3;flex:0 0 100%;font-size:clamp(11px,2.3vw,16px)}
+}
+/* 全品一覧はカードの大きさに合わせて文字を調整し、写真の面積を確保する。 */
+.tv.overview .grid:not(.quartet) .product{container-type:size}
+.tv.overview .grid:not(.quartet) .info{padding:3cqh 4cqw 3.5cqh;gap:2cqh 1px}
+.tv.overview .grid:not(.quartet) .status{font-size:clamp(10px,min(6.05cqw,7.4cqh),40px);line-height:1.2;padding:.28em .42em;flex-wrap:nowrap}
+.tv.overview .grid:not(.quartet) .detail{font-size:clamp(12px,min(7.5cqw,8.7cqh),46px)}
+.tv.overview .grid:not(.quartet) h3{font-size:clamp(12px,min(8.25cqw,9.4cqh),50px);line-height:1.18}
+.tv.overview .grid:not(.quartet) h3.long{font-size:clamp(12px,min(7.8cqw,8.7cqh),46px)}
+.tv.overview .grid:not(.quartet) .product .english{font-size:clamp(10px,min(5.95cqw,6.8cqh),34px);line-height:1.12;margin-top:.12em}
+@container(max-width:178px){
+ .tv.overview .grid .enState{display:none}
+}
+@media(min-aspect-ratio:6/5){
+ .tv:not(.overview) .grid.one .detail{grid-column:2;grid-row:1;white-space:nowrap}
+}
 </style>
 </head>
 <body>
@@ -295,6 +319,7 @@ body.tv{background:#f1f5fa;overflow:hidden;--pad:clamp(14px,3vw,70px);height:100
     <div class="title"><img class="badge-logo" src="assets/icon-192.png" alt="JOPT">
       <div><div class="brand" id="eventName">東京</div><h1>軽食メニュー</h1></div>
     </div>
+    <p id="bentoNote" hidden>※お弁当の写真はイメージです。内容は日替わりです。</p>
     <div id="tvDate" hidden></div>
     <div class="update"><button class="refresh" id="refresh" type="button">更新</button><span id="sync" role="status"></span></div>
   </div>
@@ -337,7 +362,7 @@ function rangeOf(start,end){
 }
 function dateChoice(days,today){return days.find(d=>d>=today)||days[days.length-1]||today}
 const groups=[
-  ['rice','おにぎり'],['bento','お弁当'],['bread','パン'],['sweet','甘味'],['jelly','ゼリー'],['popcorn','ポップコーン'],['other','その他']
+  ['bento','お弁当'],['rice','おにぎり'],['bread','パン'],['sweet','甘味'],['jelly','ゼリー'],['popcorn','ポップコーン'],['other','その他']
 ];
 function category(item){
   const store=String(item.store||'').normalize('NFKC').replace(/\s/g,'');
@@ -386,7 +411,9 @@ function byFlavor(rows){
   }
   const order=['サワークリーム','キャラメル','チーズ','BBQ','トマト','ココアモルト'];
   const rank=['active','waiting','upcoming','ended'];
-  normal.sort((a,b)=>rank.indexOf(a.state)-rank.indexOf(b.state));
+  // 全品一覧では主力の2カテゴリを先頭に固定。ほかの並びは従来どおり。
+  const priority=p=>p.group==='bento'?0:p.group==='rice'?1:2;
+  normal.sort((a,b)=>priority(a)-priority(b)||rank.indexOf(a.state)-rank.indexOf(b.state));
   for(const flavor of [...flavors.keys()].sort((a,b)=>order.indexOf(a)-order.indexOf(b))){
     const sizes=flavors.get(flavor).sort((a,b)=>Number(a.size.startsWith('大'))-Number(b.size.startsWith('大')));
     const best=sizes.reduce((a,b)=>rank.indexOf(a.state)<=rank.indexOf(b.state)?a:b);
@@ -531,6 +558,18 @@ function showPage(html,direction,across){
     enter(el,(overview?220:255)+order*32+Math.floor(i/across)*18,travel);
   });
 }
+// 商品名の折り返しや英語、ポップコーンの2サイズ表示を実寸で比較する。
+// 写真は絶対配置のため、画像の取得前に高さを確定できる。
+function alignCaptions(frame){
+  const grid=frame.querySelector('.grid');
+  if(!grid||grid.classList.contains('quartet'))return;
+  const fit=(selector,variable)=>{
+    const heights=Array.from(grid.querySelectorAll(selector),el=>el.getBoundingClientRect().height);
+    if(heights.length)grid.style.setProperty(variable,Math.ceil(Math.max(...heights))+'px');
+  };
+  fit('.prodName','--name');
+  fit('.info,.popBody','--caption');
+}
 function screenRender(items,now,direction){
   const today=businessDay(now),pages=overview?allProducts(items):screenPages(items,innerWidth,innerHeight);
   const view=screenState;
@@ -538,6 +577,7 @@ function screenRender(items,now,direction){
   if(view.page>=pages.length)view.page=0;
   if(!view.last)view.last=Date.now();
   const page=pages[view.page];
+  byId('bentoNote').hidden=!page?.entries.some(p=>p.group==='bento');
   const mode=selected<today?'販売終了':selected>today?'販売予定':'本日のメニュー';
   tvDate.innerHTML=fullDate(selected)+'<small>'+mode+'</small>';
   tvBar.hidden=false;
@@ -552,6 +592,7 @@ function screenRender(items,now,direction){
   if(selectedTab)pageLinks.scrollLeft+=selectedTab.getBoundingClientRect().left-pageLinks.getBoundingClientRect().left+(selectedTab.offsetWidth-pageLinks.clientWidth)/2;
   showPage(`<h2 class="category">${icon(page.group,26)}${page.label} <span class="menuEn">${categoryEn[page.group]||'Menu'}</span><small>${page.entries.length}品</small></h2>
     <div class="grid ${page.entries.length===4&&page.rows===2&&page.across===2&&page.entries.every(p=>['シャケ','明太子','昆布','梅'].includes(p.base))?'quartet':''} ${page.rows===1?'one':''}" style="--cols:${page.across};--rows:${page.rows}">${page.entries.map(card).join('')}</div>`,direction,page.across);
+  alignCaptions(byId('catalog').lastElementChild);
   displayImages();
 }
 function goPage(page){
@@ -609,15 +650,17 @@ function popcornCard(p){
   }).join('');
   return `<article class="product popFlavor ${p.state}" data-pop-photo="${esc(p.photo)}" aria-label="${esc(p.base)}">
     <div class="photo"><div class="placeholder" aria-hidden="true">${icon('popcorn')}<span>写真を読み込み中</span></div></div>
-    <div class="popLabel"><small>ポップコーン</small>${esc(p.flavor)}</div>
-    <div class="popOptions">${options}</div></article>`;
+    <div class="popBody"><div class="popLabel"><small>ポップコーン</small>${esc(p.flavor)}</div>
+    <div class="popOptions">${options}</div></div></article>`;
 }
 function card(p){
   if(p.sizes)return popcornCard(p);
   const price=Number(p.info.price);
   const status=p.state==='ended'&&p.detail?p.detail:p.label;
+  // 後日、実物写真を登録した場合はそちらを優先する。
+  const example=p.group==='bento'&&!p.info.img&&({'肉弁当':'meat','魚弁当':'fish'})[p.base];
   return `<article class="product ${p.state}${status==='売り切れ'?' soldOut':''}" aria-label="${esc(p.base)}　${status}"><div class="photo">
-    <div class="placeholder" aria-hidden="true">${icon(p.group)}<span>${p.info.img?'写真を読み込み中':'写真準備中'}</span></div>${!p.info.img&&window.TokyoMenuArt?`<img class="noPhoto" alt="写真なし" src="${window.TokyoMenuArt.placeholder}">`:''}</div>
+    <div class="placeholder" aria-hidden="true">${icon(p.group)}<span>${p.info.img?'写真を読み込み中':'写真準備中'}</span></div>${example?`<img src="assets/bento-${example}.jpg" alt="${esc(p.base)}のイメージ" decoding="async">`:!p.info.img&&window.TokyoMenuArt?`<img class="noPhoto" alt="写真なし" src="${window.TokyoMenuArt.placeholder}">`:''}</div>
     <div class="info"><span class="status">${status} <span class="enState">${p.state==='ended'&&!p.detail?'Ended':stateEn[p.state]}</span></span><h3 class="${Array.from(p.base).length>16?'long':''}"><span class="prodName">${esc(p.base)}</span>${translations[p.base]?`<span class="english" lang="en">${esc(translations[p.base])}</span>`:''}</h3>
     ${price>0?`<div class="detail">${icon('ticket',16)} <span class="priceWord">ドリチケ </span>${price}枚</div>`:'<div class="detail">枚数確認中</div>'}</div></article>`;
 }
