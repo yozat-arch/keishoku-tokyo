@@ -582,3 +582,29 @@ assert.match(view.dailyMenuLink('T1',[today],today,true),/monitor=1/);
   assert.equal(staff().staffMeals[2].remain,3);
   console.log('納品弁当の表示分離・8時間の期限・便別記録・営業日の切替を確認');
 }
+
+// 会場は弁当・おにぎりを先頭にする。残りの順と既存の画像を保つ。
+{
+  const items=[
+    {base:'フィナンシェ',state:'active'},
+    {base:'魚弁当',store:'プレイヤー弁当',state:'ended',sold:true},
+    {base:'ゼリー',state:'upcoming',recv:'18:00'},
+    {base:'梅',store:'おにぎり',state:'ended',sold:true},
+    {base:'肉弁当',store:'プレイヤー弁当',state:'active'},
+    {base:'パン',state:'active'}
+  ];
+  const list=u.catalogOf({date:today,items},today+' 12:00');
+  assert.equal(list.map(p=>p.base).join(','),'肉弁当,魚弁当,梅,フィナンシェ,パン,ゼリー');
+  assert.equal(u.screenPages(list,1920,1080).map(p=>p.group).join(','),'bento,rice,bread,sweet,jelly');
+  const card=vm.runInNewContext(m.slice(m.indexOf('function card('),m.indexOf('async function photoSource('))+';card',
+    {esc:String,translations:{},icon:()=>'',window:{},stateEn:{}});
+  for(const [idx,kind] of ['meat','fish'].entries()){
+    const p=list[idx],image='assets/bento-'+kind+'.jpg';
+    assert.ok(fs.existsSync(path.join(root,image)));
+    assert.ok(card(p).includes(image));
+    assert.ok(!card({...p,info:{img:true}}).includes(image));
+  }
+  assert.ok(!card(list[2]).includes('assets/bento-'));
+  assert.match(text('menu.html'),/お弁当の写真はイメージです。内容は日替わりです/);
+  console.log('会場の表示順、弁当の参考画像と日替わり注記を確認');
+}
