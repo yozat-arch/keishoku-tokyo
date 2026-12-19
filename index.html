@@ -431,6 +431,50 @@ body:has(.dmDialog[open]){overflow:hidden}
 .mealFood span{border-radius:7px;background:#e9eff5;color:#345471;padding:5px;text-align:center;font-size:13px}
 .mealFood small{display:block;margin-top:4px;font-weight:400;color:#556379;font-size:13px}
 .mealBatch button{width:100%;margin-top:9px;min-height:46px}
+.dm h2.hasMealNote{flex-wrap:wrap;row-gap:3px}
+.dm h2 .mealNote{font-size:13px;line-height:1.45;color:#bd1832;font-weight:700;text-wrap:balance}
+@media(max-width:520px){.dm h2 .mealNote{flex-basis:100%;font-size:12px}}
+.guideLaunch{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #ccdae8;color:#125587;font-size:14px;white-space:nowrap}
+.guideLaunch svg{width:16px;height:16px}
+.sales>.opsTop .staffActions .guideLaunch{background:#e8f4ff;color:#064b80;border-color:#bcd6ec}
+@media(max-width:430px){
+ .sales>.opsTop .staffActions button{padding:7px 6px}
+ .sales>.opsTop .staffActions{gap:4px}
+ .sales>.opsTop .guideLaunch svg{display:none}
+}
+@media(max-width:354px){
+ .sales>.opsTop:has(.guideLaunch){flex-wrap:wrap}
+ .sales>.opsTop:has(.guideLaunch)>div:first-child{display:flex;align-items:center;gap:8px;flex-direction:row-reverse}
+ .sales>.opsTop .staffActions:has(.guideLaunch){width:100%;margin-bottom:4px}
+ .sales>.opsTop .staffActions:has(.guideLaunch) button{flex:1}
+}
+.guideBox{width:min(96%,600px);padding:0 16px 18px;max-height:92dvh;border-radius:17px;color:#102e46}
+.guideBar{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:0;background:white;border-bottom:1px solid #e0eaf2;z-index:2;padding:10px 0}
+.guideBar h2{font-size:18px;margin:0;line-height:1.4}
+.guideBar button,.guideBox a,.guideRetry{padding:10px 12px;font-size:14px;background:#eaf4ff;color:#064d85;border-radius:9px;white-space:nowrap;text-decoration:none;font-weight:650}
+.guideList{display:grid;gap:10px;margin-top:14px}
+.guideList button{display:flex;align-items:center;gap:12px;text-align:left;color:#123958;background:#f6f9fc;border:1px solid #dce5ef;padding:14px 11px}
+.guideList button:after{content:'›';margin-left:auto;font-size:23px;color:#125587}
+.guideList small{display:block;font-size:13px;color:#4a6277;font-weight:500;margin-top:4px}
+.guideList b{background:#006b63;color:white;border-radius:8px;min-width:45px;text-align:center;padding:8px 3px;font-size:13px}
+.guideList button:last-child[data-key=admin] b{background:#125587}
+.guideTools{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin:14px 0}
+.guideTools button{color:#125587;background:white;padding:10px 0;font-size:14px}
+.guideBox .guideTools a{background:#075ca9;color:white}
+.guideText details,.guideText section{font-size:15px;line-height:1.65;border:1px solid #d9e4ed;border-radius:10px;margin:9px 0;overflow:hidden;overflow-wrap:anywhere}
+.guideText summary,.guideText h3{font-size:16px;line-height:1.5;font-weight:700;background:#f2f6fa;padding:13px 12px;cursor:pointer;margin:0}
+.guideText h3{background:#e1f5ef;color:#00635a;cursor:auto}
+.guideText section:nth-child(even) h3{color:#aa1735;background:#ffecf0}
+.guideText section:last-child h3{background:#fff3d4;color:#834400}
+.guideText p{margin:10px 13px}
+.guideText section p:first-of-type{font-weight:700}
+.guideBox [role=status]{padding:18px 0;line-height:1.6}
+@media(min-width:355px) and (max-width:520px){
+ .sales>.opsTop:has(.guideLaunch){display:grid;grid-template-columns:1fr auto;row-gap:2px}
+ .sales>.opsTop:has(.guideLaunch)>div:first-child{display:contents}
+ .sales>.opsTop:has(.guideLaunch) small{grid-column:1/-1;line-height:1.4}
+ .sales>.opsTop:has(.guideLaunch) h1{white-space:nowrap}
+}
 </style>
 </head>
 <body>
@@ -612,8 +656,86 @@ async function login(tid, pin, staff) {
   await loadDay();
 }
 
+// 一覧はログイン中の役割だけで構成し、本文・PDFは資料ごとにサーバーでも認証する。
+const guideBooks=[
+  ['quick','入力早見表','売り切れ・廃棄の判断と入力手順','1枚'],
+  ['staff','スタッフ用','販売管理・スタッフ弁当・訂正・受取','10頁'],
+  ['admin','管理者用','商品追加・モニター・実績確認','3頁']
+];
+let guidePane=null;
+function guideUser(){
+  if(S.view==='main'&&S.session)return S.session;
+  if((S.view==='board'||S.view==='adminList')&&S.admin)return S.admin;
+  return null;
+}
+function guideChoices(){
+  const user=guideUser();
+  return user?guideBooks.filter(([key])=>key!=='admin'||user===S.admin):[];
+}
+function guideButton(){
+  return guideUser()?`<button class="guideLaunch" type="button" aria-haspopup="dialog" onclick="openGuides()"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 5Q6 2 1 4V16Q6 14 10 17Q14 14 19 16V4Q14 2 10 5V17"/></svg>マニュアル</button>`:'';
+}
+function closeGuides(){
+  const v=guidePane;if(!v)return;
+  guidePane=null;
+  if(v.href)URL.revokeObjectURL(v.href);
+  v.win.close();v.win.remove();
+}
+function openGuides(){
+  const user=guideUser();if(!user||guidePane||S.daily?.dialog)return;
+  const win=document.createElement('dialog');
+  win.className='dmDialog guideBox';win.setAttribute('aria-labelledby','guideTitle');
+  const v=guidePane={win,user,seq:0};
+  win.innerHTML=`<div class="guideBar"><h2 id="guideTitle">マニュアル</h2><button type="button" autofocus>閉じる</button></div><div class="guideBody"></div>`;
+  win.querySelector('button').onclick=closeGuides;
+  win.addEventListener('cancel',e=>{e.preventDefault();closeGuides()});
+  win.addEventListener('close',()=>{if(guidePane===v)closeGuides()});
+  document.body.append(win);
+  const body=win.querySelector('.guideBody'),title=win.querySelector('h2');
+  function list(){
+    v.seq++;
+    if(v.href){URL.revokeObjectURL(v.href);v.href=null}
+    title.textContent='マニュアル';
+    body.innerHTML='<div class="guideList">'+guideChoices().map(([key,name,sub,count])=>
+      `<button type="button" data-key="${key}"><b>${count}</b><span>${name}<small>${sub}</small></span></button>`).join('')+'</div>';
+    body.querySelectorAll('button').forEach(b=>b.onclick=()=>show(b.dataset.key));
+    win.scrollTop=0;
+  }
+  async function show(key){
+    const book=guideChoices().find(([k])=>k===key);
+    if(!book||guideUser()!==user)return closeGuides();
+    const seq=++v.seq,valid=()=>guidePane===v&&user===guideUser()&&v.seq===seq;
+    title.textContent=book[1];
+    body.innerHTML='<div class="guideTools"><button type="button">‹ 一覧へ戻る</button></div><div role="status">読み込み中…</div>';
+    body.querySelector('button').onclick=list;win.scrollTop=0;
+    try{
+      const doc=await call('tokyoManual',key,user===S.admin?null:user.tid,user.pin);
+      if(!valid())return;
+      const bytes=Uint8Array.from(atob(doc.pdf),s=>s.charCodeAt(0));
+      v.href=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+      const a=document.createElement('a');a.href=v.href;a.target='_blank';a.rel='noopener noreferrer';
+      a.textContent='PDFを開く（'+book[3]+'）';
+      body.querySelector('.guideTools').append(a);
+      const quick=key==='quick';
+      const area=document.createElement('div');area.className='guideText';
+      area.innerHTML=doc.sections.map(([name,...paras])=>{
+        const p=paras.map(t=>'<p>'+esc(t)+'</p>').join('');
+        return quick?`<section><h3>${esc(name)}</h3>${p}</section>`:`<details><summary>${esc(name)}</summary>${p}</details>`;
+      }).join('');
+      body.querySelector('[role=status]').replaceWith(area);
+    }catch(e){
+      if(!valid())return;
+      body.querySelector('[role=status]').textContent=isNetErr(e)?'通信環境を確認してください。':
+        errMsg(e).includes('不明な操作')?'マニュアルを更新中です。しばらくしてから再読み込みしてください。':'資料を開けませんでした。ログイン状態を確認してください。';
+      const retry=document.createElement('button');retry.type='button';retry.className='guideRetry';retry.textContent='再読み込み';retry.onclick=()=>show(key);body.append(retry);
+    }
+  }
+  list();win.showModal();
+}
+
 /* ===== 描画 ===== */
 function render() {
+  if(guidePane&&guidePane.user!==guideUser())closeGuides();
   renderView();
   renderAlerts();   // 状態が変わるたびにバナーも作り直す。登録した瞬間に赤を消すため
 }
@@ -677,7 +799,7 @@ function renderMain() {
   if(inShift())return renderSales();
   if(!S.day&&S.session?.days.length){
     hideBar();
-    app.innerHTML=`<div class="opsTop"><h1>販売管理</h1><button class="link" onclick="logout()">切替</button></div>
+    app.innerHTML=`<div class="opsTop"><h1>販売管理</h1>${guideButton()}<button class="link" onclick="logout()">切替</button></div>
       <div class="empty">${S.loading?'販売状況を確認しています…':'営業日の情報を取得できませんでした。'}</div>
       ${S.loading?'':'<button class="btn" onclick="loadDay()">再読み込み</button>'}`;
     return;
@@ -1677,7 +1799,7 @@ function renderSnack(){
 function renderAdminList() {
   hideBar();
   const list = S.admin.list;
-  app.innerHTML = `<div class="header"><h1>イベント設定</h1><button class="link" onclick="backToLogin()">終了</button></div>
+  app.innerHTML = `<div class="header"><h1>イベント設定</h1>${guideButton()}<button class="link" onclick="backToLogin()">終了</button></div>
     <button class="btn" style="margin-bottom:10px" onclick="snackOpen()">スプレッドシートから新規作成</button><button class="btn" onclick="editT(-1)">＋ 新しいイベントを作成</button><div style="margin-top:12px">` +
     '<div class="small" style="margin-top:8px">「表示」にすると、会場モニターとスタッフの画面に反映されます。終わったイベントや準備中のイベントは「非表示」にしてください。</div>' +
     (list.length ? list.map((t, i) => `<div class="card ${t.active ? '' : 'hiddenT'}"><div class="trow"><div style="font-weight:700">${esc(t.name)}</div>
@@ -2959,8 +3081,8 @@ function salesCatalog(d){
   const rank=k=>k==='bento'?0:selling(k)?1:2;
   const list=visible.slice().sort(([a],[b])=>rank(a)-rank(b)).map(([k,label])=>{
     const items=chosen.filter(r=>r.group===k);
-    const note=k==='bento'?'　※写真はイメージ。内容は日替わりです。':'';
-    return items.length?`<section><h2>${label}<small>${items.length}品${note}</small></h2><div class="opsGrid">${items.map(r=>dailyCard(d,r,rows.indexOf(r))).join('')}</div></section>`:'';
+    const note=k==='bento'?'<span class="mealNote">※お弁当の写真はイメージです。内容は日替わりです。</span>':'';
+    return items.length?`<section><h2${note?' class="hasMealNote"':''}>${label}<small>${items.length}品</small>${note}</h2><div class="opsGrid">${items.map(r=>dailyCard(d,r,rows.indexOf(r))).join('')}</div></section>`:'';
   }).join('');
   return `${salesStats(d)}
     <div class="dmFilters">
@@ -3046,7 +3168,7 @@ function renderSales(){
   const error=d.problem||(admin?d.board.error:S.offline?'通信を確認してください。保存済みの内容です。':'');
   const loading=admin?d.board.loading:S.loading;
   const title=`<div class="opsTop"><div><small>${esc(d.t.name)}　／　${admin?'管理者':esc(d.login.staff)}</small><h1>販売管理</h1></div>
-    ${admin?`<button class="saleSetup" onclick="salesTab('${tab==='settings'?'record':'settings'}')">${tab==='settings'?'販売管理へ':'管理者設定'}</button>`:`<div class="staffActions">${tab==='record'&&st?`<button aria-expanded="${!!d.tools}" onclick="S.daily.tools=!S.daily.tools;render()">一括・通知</button>`:''}<button class="link" onclick="logout()">切替</button></div>`}</div>`;
+    <div class="staffActions">${guideButton()}${admin?`<button class="saleSetup" onclick="salesTab('${tab==='settings'?'record':'settings'}')">${tab==='settings'?'販売管理へ':'管理者設定'}</button>`:`${tab==='record'&&st?`<button aria-expanded="${!!d.tools}" onclick="S.daily.tools=!S.daily.tools;render()">一括・通知</button>`:''}<button class="link" onclick="logout()">切替</button>`}</div></div>`;
   d.rows=st?dailyRows(st):[];
   const stats=st?shiftStats(st):null;
   const future=st&&d.date>st.today;
@@ -3293,6 +3415,7 @@ window.addEventListener('storage',e=>{
   }
 });
 window.addEventListener('pagehide',e=>{
+  closeGuides();
   if(e.persisted&&['main','board'].includes(S.view)){forgetDaily();app.innerHTML='';document.getElementById('alerts').innerHTML=''}
 });
 window.addEventListener('pageshow',e=>{if(e.persisted&&['main','board'].includes(S.view))location.reload()});
