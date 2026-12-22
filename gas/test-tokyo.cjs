@@ -656,3 +656,63 @@ assert.match(view.dailyMenuLink('T1',[today],today,true),/monitor=1/);
   assert.match(text('menu.html'),/お弁当の写真はイメージです。内容は日替わりです/);
   console.log('会場の表示順、弁当の参考画像と日替わり注記を確認');
 }
+
+// 事前仕入れ済みの年越しそばは営業日ごとに販売。翌日には売り切れを引き継がない。
+{
+  const dates=['2026-12-30','2026-12-31','2027-01-01','2027-01-02'];
+  let now=Date.parse(dates[1]+'T15:00:00+09:00');
+  class Clock extends Date{constructor(...a){super(...(a.length?a:[now]))}static now(){return now}}
+  const box={process:{argv:['','',path.join(root,'gas/Code.gs')]},require,console,Date:Clock,Math,JSON};
+  vm.runInNewContext(stub+'\nthis.data={ctx,DB,X,PROPS}',box);
+  const {ctx:app,DB:db,X:s,PROPS:props}=box.data;
+  props.ADMIN_PIN=admin;
+  const name='【くじ付】年越しそば',store='年末年始限定';
+  db[s.SH.TOURN]=[['T4','軽食',k,'有効',new Clock()]];
+  db[s.SH.STOCK]=dates.map(d=>['T4','軽食',d,1,'肉弁当',10,'プレイヤー弁当','','']);
+  for(const d of dates.slice(1,3))db[s.SH.STOCK].push(['T4','軽食',d,2,name,'',store,'','']);
+  db[s.SH.POP]=[[name,2,'',new Clock()]];
+  const shift=d=>app.tokyoShift('T4',k,d);
+  const menu=d=>{const p=app.getPopState('T4',d);return u.catalogOf(p,p.now)};
+  const record=(d,op)=>app.tokyoRecord('T4',k,d,'検証担当','soba-test-'+(++ix),op);
+  for(const d of [dates[0],dates[3]]){
+    assert.ok(!menu(d).some(p=>p.base===name));
+    assert.equal(menu(d)[0].group,'bento');
+    assert.ok(!shift(d).items.some(it=>it.base===name));
+  }
+  for(const d of dates.slice(1,3)){
+    const st=shift(d),lot=st.items.find(it=>it.base===name);
+    assert.ok(lot.ready&&lot.untracked&&lot.stock===''&&!lot.recv&&!lot.exp&&!lot.carry&&lot.mode==='day');
+    assert.ok(!st.alerts.some(a=>a.store===store));
+    assert.doesNotMatch(view.recvHtml(st),/年越しそば/);
+    const list=menu(d);
+    assert.equal(list[0].base,name);
+    assert.equal(list[0].info.price,2);
+    assert.equal(u.screenPages(list,1920,1080)[0].group,'soba');
+    for(const data of [st,app.tokyoBoard(admin,'T4',d)]){
+      const html=view.salesCatalog({rows:view.dailyRows(data),info:{},filter:'',group:'all'});
+      assert.match(html,/<h2>年末年始限定.*年越しそば.*<h2 class="hasMealNote">お弁当/s);
+    }
+  }
+  assert.equal(menu(dates[1])[0].state,'active');
+  assert.equal(menu(dates[2])[0].state,'upcoming');
+  assert.throws(()=>record(dates[1],rec(store,'',false)),/受取/);
+  for(const d of dates.slice(1,3)){
+    if(d===dates[2]){
+      now=Date.parse(d+'T04:59:00+09:00');
+      assert.equal(menu(dates[1])[0].detail,'売り切れ');
+      now+=60000;
+    }
+    assert.equal(menu(d)[0].state,'active');
+    const key=shift(d).items.find(it=>it.base===name).key;
+    record(d,{kind:'sold',entries:[{key}]});
+    assert.equal(menu(d)[0].detail,'売り切れ');
+    assert.equal(menu(d)[0].base,name);
+    if(d===dates[2])record(d,{kind:'undo',key});
+  }
+  assert.equal(menu(dates[2])[0].state,'active');
+  assert.equal(menu(dates[1])[0].detail,'売り切れ');
+  assert.equal(app.tokyoUntracked_(name,store,0,'',''),false);
+  assert.equal(app.tokyoUntracked_('別商品',store,'','',''),false);
+  assert.equal(app.tokyoUntracked_(name,store,'','10:00',''),false);
+  console.log('年越しそばの2日限定・事前仕入れ・先頭表示・日別完売・翌営業日の再開を確認');
+}
