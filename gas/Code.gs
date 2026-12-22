@@ -394,8 +394,8 @@ function adminSave(pin, f) {
       const names = new Set();
       items.forEach(function (i, k) {
         const n = str_(i.name);
-        // 期限なしのポップコーンだけは数量を数えず、売り切れを記録できる。0個とは区別する。
-        const noCount = !str_(i.stock) && !str_(i.exp) && tokyoPopcorn_(popBase_(n), str_(i.store));
+        // 数量管理の対象外だけ空欄を認め、明示的な0個と区別する。
+        const noCount = tokyoUntracked_(n, i.store, i.stock, i.recv, i.exp);
         const s = noCount ? '' : Number(i.stock);
         if (!n) throw new Error(date + ' に品目名が空の行があります');
         if (names.has(n)) throw new Error(date + ' の「' + n + '」が重複しています');
@@ -1474,7 +1474,7 @@ function config_(tid,withMeals) {
     if (str_(r[0]) !== tid) return;
     const d = ds_(r[2]);
     (map[d] = map[d] || []).push({ name: str_(r[4]),
-      stock: !str_(r[5]) && !r[8] && tokyoPopcorn_(popBase_(r[4]),str_(r[6])) ? '' : Number(r[5]) || 0, order: Number(r[3]) || 0,
+      stock: tokyoUntracked_(r[4],r[6],r[5],r[7],r[8]) ? '' : Number(r[5]) || 0, order: Number(r[3]) || 0,
       store: str_(r[6]), recv: r[7] instanceof Date ? hm_(r[7]) : str_(r[7]), exp: r[8] instanceof Date ? Utilities.formatDate(r[8], TZ, 'yyyy-MM-dd HH:mm') : str_(r[8]),
       method: str_(r[9]), addr: str_(r[10]), tel: str_(r[11]), pay: str_(r[12]), amt: str_(r[13]) });
   });
@@ -2508,6 +2508,14 @@ function tokyoJelly_(base,store){
 function tokyoPopcorn_(base,store){
   return store==='myEureka'&&/^ポップコーン (小 30g|大 70g) (サワークリーム|キャラメル|チーズ|BBQ|トマト|ココアモルト)$/.test(base);
 }
+// そばは営業日ごとに独立。受取や翌日への繰越は発生しない。
+function tokyoSoba_(name,store){
+  return str_(store)==='年末年始限定'&&popBase_(name)==='【くじ付】年越しそば';
+}
+function tokyoUntracked_(name,store,stock,recv,exp){
+  return !str_(stock)&&!str_(exp)&&(tokyoPopcorn_(popBase_(name),str_(store))||
+    (!str_(recv)&&tokyoSoba_(name,store)));
+}
 function tokyoMode_(it){
   const n=popBase_(it.name).normalize('NFKC');
   const jelly=tokyoJelly_(n,it.store);
@@ -2596,7 +2604,8 @@ function tokyoView_(t,date,db){
       const base=popBase_(it.name),key=tokyoKey_(origin,it.name),carry=origin!==date;
       const mode=tokyoMode_(it),batch=it.store+'|'+it.recv;
       const actual=it.recv?recvAt_(origin,it.recv):'';
-      const got=it.meal?actual<=now:m.received[tokyoKey_(origin,batch)],out=m.sold[key],finish=m.closed[key];
+      const preStocked=!it.recv&&!it.exp&&tokyoSoba_(base,it.store);
+      const got=it.meal?actual<=now:preStocked||m.received[tokyoKey_(origin,batch)],out=m.sold[key],finish=m.closed[key];
       const counts=m.counts[key]||{},prior=Object.keys(counts).filter(d=>d<date).sort().pop();
       const limit=prior?counts[prior]:it.stock;
       const qty=counts[date]==null?limit:counts[date],untracked=qty==='';
@@ -2606,14 +2615,14 @@ function tokyoView_(t,date,db){
         if(date!==today||it.exp<=start||!got||(due&&(out||finish)))continue;
       }else if(carry&&(mode==='day'||!got||limit===0||(out&&out.day<date)||finish&&finish.at<start||
           it.exp&&it.exp<=start||date>today))continue;
-      if(!it.meal&&!carry&&got)received[batch]=got;
+      if(!it.meal&&!carry&&got&&!preStocked)received[batch]=got;
       const ended=qty===0||!!out||!!finish||due||date<today;
       let state=ended?'ended':date>today?'upcoming':!got?(actual>now?'upcoming':'waiting'):
         'active';
       if(finish&&(!closed||closed.at<finish.at))closed=finish;
       (privateMeal_(it)?staffMeals:items).push(Object.assign({},it,{name:carry?it.name+'（繰越 '+origin+'）':it.name,
         original:it.name,origin,key,base,mode,carry,limit,untracked,stock:qty,initial:it.stock,checked:counts[date]!=null,
-        state,ready:!!got,soldOut:out||null,remain:finish?finish.n:null}));
+        state,ready:!!got,preStocked,soldOut:out||null,remain:finish?finish.n:null}));
     }
   }
   const history=m.history.filter(h=>h.day===date).sort((a,b)=>b.ts-a.ts).slice(0,80);
@@ -2723,7 +2732,7 @@ function tokyoRecord(tid,pin,date,actor,id,op){
     const row={kind,key:str_(op.key),label:''},edits=[];
     const item=k=>{const it=st.items.concat(st.staffMeals).find(x=>x.key===k);if(!it)throw Error('品目が変更されました。再確認してください');return it};
     if(kind==='receive'){
-      const group=st.items.filter(it=>!it.meal&&!it.carry&&it.store===op.store&&it.recv===op.recv);
+      const group=st.items.filter(it=>!it.meal&&!it.carry&&!it.preStocked&&it.store===op.store&&it.recv===op.recv);
       if(!group.length||typeof op.value!=='boolean')throw Error('受取内容を確認してください');
       if(!op.value&&group.some(it=>it.soldOut||it.remain!=null))throw Error('販売記録のある入荷は取り消せません');
       if(group[0].ready!==op.value)tokyoReceiptWrite_(t,date,op.store,op.recv,by,op.value,stamp);
