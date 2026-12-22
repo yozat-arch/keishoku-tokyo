@@ -401,11 +401,12 @@ function rangeOf(start,end){
 }
 function dateChoice(days,today){return days.find(d=>d>=today)||days[days.length-1]||today}
 const groups=[
-  ['bento','お弁当'],['rice','おにぎり'],['bread','パン'],['sweet','甘味'],['jelly','ゼリー'],['popcorn','ポップコーン'],['other','その他']
+  ['soba','年末年始限定'],['bento','お弁当'],['rice','おにぎり'],['bread','パン'],['sweet','甘味'],['jelly','ゼリー'],['popcorn','ポップコーン'],['other','その他']
 ];
 function category(item){
   const store=String(item.store||'').normalize('NFKC').replace(/\s/g,'');
   const name=String(item.base||'').normalize('NFKC').replace(/\s/g,'');
+  if(name==='【くじ付】年越しそば')return 'soba';
   if(store==='プレイヤー弁当')return 'bento';
   if(store==='myEureka'&&name.startsWith('ポップコーン'))return 'popcorn';
   if(/ゼリー|inゼリー|ウ[ィイ]ダーイン/i.test(name+store))return 'jelly';
@@ -451,7 +452,7 @@ function byFlavor(rows){
   const order=['サワークリーム','キャラメル','チーズ','BBQ','トマト','ココアモルト'];
   const rank=['active','waiting','upcoming','ended'];
   // 全品一覧では主力の2カテゴリを先頭に固定。ほかの並びは従来どおり。
-  const priority=p=>p.group==='bento'?0:p.group==='rice'?1:2;
+  const priority=p=>p.group==='soba'?-1:p.group==='bento'?0:p.group==='rice'?1:2;
   normal.sort((a,b)=>priority(a)-priority(b)||rank.indexOf(a.state)-rank.indexOf(b.state));
   for(const flavor of [...flavors.keys()].sort((a,b)=>order.indexOf(a)-order.indexOf(b))){
     const sizes=flavors.get(flavor).sort((a,b)=>Number(a.size.startsWith('大'))-Number(b.size.startsWith('大')));
@@ -476,6 +477,7 @@ const drawings={
   bread:'M5 12C.5 10.5 1.8 3 12 3s11.5 7.5 7 9v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM8 10c0-2 1.2-3 4-3',
   sweet:'M3 11h18v9H3zM3 11l11-6 7 6M3 15c3-3 6 3 9 0s6 3 9 0M9 7c-3-3 1-6 3-3l.5 1',
   popcorn:'M4 9h16l-2 12H6L4 9zm5 0 1 12m5-12-1 12M5 9a3 3 0 0 1 2-5 3 3 0 0 1 5 0 3 3 0 0 1 5 0 3 3 0 0 1 2 5',
+  soba:'M2 11h20c-.8 5-4.3 9-10 9S2.8 16 2 11ZM8 21h8M5 7l15-5M6 9l15-4M10 6v5m3-6v6',
   bento:'M3 6h18v14H3zM3 11h18M12 11v9M8 3h8',
   jelly:'M7 6h10l3 12c.4 2-15.9 2-16 0zM2 19c4 3 16 3 20 0M10 10l-1 5M12 6c-3-4 3-6 3 0',
   other:'M3 16a9 9 0 0 1 18 0H3ZM2 20h20M12 7V4M10 4h4',
@@ -515,6 +517,7 @@ function screenPages(items,width,height){
 }
 
 const translations={
+  '【くじ付】年越しそば':'New Year’s Eve Soba with a Fortune Slip',
   'YATSUDOKI バターバウム プレーン':'Butter Baumkuchen',
   'YATSUDOKI バターバウム ショコラ':'Chocolate Baumkuchen',
   'フィナンシェ':'Financier','YATSUDOKI バターどら焼き':'Butter Dorayaki',
@@ -532,7 +535,7 @@ const translations={
 for(const [name,label] of Object.entries(translations)){
   if(name.startsWith('inゼリー '))translations[name.replace(/^inゼリー /,'ウィダーイン ')]=label;
 }
-const categoryEn={rice:'Rice balls',bento:'Bento',bread:'Bakery',sweet:'Sweets',jelly:'Jelly',popcorn:'Popcorn',other:'Other'};
+const categoryEn={soba:'New Year Special',rice:'Rice balls',bento:'Bento',bread:'Bakery',sweet:'Sweets',jelly:'Jelly',popcorn:'Popcorn',other:'Other'};
 const stateEn={active:'Available',ended:'Sold out',waiting:'Coming soon',upcoming:'Scheduled'};
 let overview=params.get('layout')!=='rotate';
 function allProducts(items){
