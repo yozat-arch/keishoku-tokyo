@@ -1134,7 +1134,7 @@ async function disablePush() {
 function recvHtml(d=S.day) {
   if (!d.items.length) return '<div class="card empty">この日の軽食が設定されていません</div>';
   const groups = [];
-  groupByReceipt(d.items.filter(it=>!it.carry&&!it.meal)).forEach(x => { const y = groups.find(z => z.recv === x.recv && z.store === x.store); if (y) { y.list.push(...x.list); if (!y.method) y.method = x.method; if (!y.addr) y.addr = x.addr; if (!y.tel) y.tel = x.tel; if (!y.pay) y.pay = x.pay; if (!y.amt) y.amt = x.amt; } else groups.push({ ...x, list: [...x.list] }); });
+  groupByReceipt(d.items.filter(it=>!it.carry&&!it.meal&&!it.preStocked)).forEach(x => { const y = groups.find(z => z.recv === x.recv && z.store === x.store); if (y) { y.list.push(...x.list); if (!y.method) y.method = x.method; if (!y.addr) y.addr = x.addr; if (!y.tel) y.tel = x.tel; if (!y.pay) y.pay = x.pay; if (!y.amt) y.amt = x.amt; } else groups.push({ ...x, list: [...x.list] }); });
   const got=g=>!!d.received?.[g.store+'|'+g.recv];
   groups.sort((a,b)=>Number(got(a))-Number(got(b))||(shopTime(d.date,a.recv)||Infinity)-(shopTime(d.date,b.recv)||Infinity));
   groups.forEach(g => { const es = [...new Set(g.list.map(([it]) => it.exp || ''))]; g.mixed = es.length > 1; g.exp = es.length === 1 ? es[0] : ''; });
@@ -2925,11 +2925,12 @@ function warnTag(w){
 }
 // 写真と同じ商品名でまとめる。登録時には必ず元の入荷分のキーに戻す。
 const groups=[
-  ['bento','お弁当'],['rice','おにぎり'],['bread','パン'],['sweet','甘味'],['jelly','ゼリー'],['popcorn','ポップコーン'],['other','その他']
+  ['soba','年末年始限定'],['bento','お弁当'],['rice','おにぎり'],['bread','パン'],['sweet','甘味'],['jelly','ゼリー'],['popcorn','ポップコーン'],['other','その他']
 ];
 function category(item){
   const store=String(item.store||'').normalize('NFKC').replace(/\s/g,'');
   const name=String(item.base||'').normalize('NFKC').replace(/\s/g,'');
+  if(name==='【くじ付】年越しそば')return 'soba';
   if(store==='プレイヤー弁当')return 'bento';
   if(store==='myEureka'&&name.startsWith('ポップコーン'))return 'popcorn';
   if(/ゼリー|inゼリー|ウ[ィイ]ダーイン/i.test(name+store))return 'jelly';
@@ -3078,7 +3079,7 @@ function salesCatalog(d){
   const tags=[['all','すべて'],...visible].map(([k,v])=>`<button type="button" aria-pressed="${d.group===k}" onclick="dailyGroup('${k}')">${v}</button>`).join('');
   const name=[...saleModes,...saleAlerts].find(([k])=>d.filter===k)?.[1];
   const selling=k=>chosen.some(r=>r.group===k&&salesMatch(r,'selling'));
-  const rank=k=>k==='bento'?0:selling(k)?1:2;
+  const rank=k=>k==='soba'?-1:k==='bento'?0:selling(k)?1:2;
   const list=visible.slice().sort(([a],[b])=>rank(a)-rank(b)).map(([k,label])=>{
     const items=chosen.filter(r=>r.group===k);
     const note=k==='bento'?'<span class="mealNote">※お弁当の写真はイメージです。内容は日替わりです。</span>':'';
@@ -3250,6 +3251,7 @@ function dailyActions(st,it,now=shiftNow(st)){
   return it.ready&&['active','low'].includes(it.state)?['sold']:[];
 }
 function lotText(it){
+  if(it.preStocked)return md(it.origin)+'　事前仕入れ済み';
   if(it.meal)return md(it.origin)+' '+it.recv+'便　業者納品';
   return md(it.origin)+' '+(it.recv?it.recv+' 受取':'事前搬入')+(it.carry?'（継続販売）':'')+'　'+it.store;
 }
