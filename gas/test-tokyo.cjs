@@ -130,6 +130,54 @@ vm.runInNewContext(front+`
   eq(audit.missing.length,1);eq(audit.price.length,1);eq(audit.same.length,1);
 })()`,env).then(()=>console.log(count+' 東京販売管理の検証が完了')).catch(e=>{console.error(e);process.exitCode=1});
 
+// 古い期限を表示したまま詳細を開くと、後から返った新しいデータが無視されていた。
+{
+  const cache=new Map();
+  const localStorage={getItem:k=>cache.get(k),setItem:(k,v)=>cache.set(k,v)};
+  const document={...env.document,body:{append(){}},createElement:()=>({
+    setAttribute(){},addEventListener(){},showModal(){},close(){},remove(){}
+  })};
+  vm.runInNewContext(front+`
+  ;(async()=>{
+    render=renderMain;hideBar=shiftPhotos=salesPrices=toast=saveSess=checkExpiry=()=>{};
+    const days=[today,after],session={tid:'T1',name:'東京',staff:'担当',days,today};
+    const meals=(date,end)=>({...sample,date,today,days,now:today+' 12:00',
+      items:['肉弁当','魚弁当'].map(base=>({key:base,base,origin:date,meal:'player',store:'プレイヤー弁当',
+        state:'active',stock:5,ready:true,recv:'11:00',exp:date+' '+end}))});
+    setQueue([{tid:'other',id:'pending'}]);
+    for(const date of days)LS.set('kDay:T1:'+date,meals(date,'19:00'));
+    LS.set('kSessInfo',{...session,date:today});
+    enterOffline(session);assert.equal(S.day,null);assert.doesNotMatch(app.innerHTML,/肉弁当/);
+    let answer;
+    call=async fn=>fn==='staffLogin'?session:new Promise(resolve=>{answer=resolve});
+    const waiting=()=>{
+      assert.match(app.innerHTML,/販売状況を確認しています/);
+      assert.doesNotMatch(app.innerHTML,/dailyPick|19:00/);
+      dailyPick(0);assert.equal(S.daily.dialog,null);
+    };
+    const fresh=()=>{
+      assert.match(app.innerHTML,/18:00/);
+      for(const name of ['肉弁当','魚弁当']){
+        dailyPick(S.daily.rows.findIndex(r=>r.base===name));
+        assert.match(S.daily.dialog.innerHTML,/18:00/);
+        assert.doesNotMatch(S.daily.dialog.innerHTML,/19:00/);
+        dailyDismiss();
+      }
+    };
+    const start=login(session.tid,undefined,session.staff);await Promise.resolve();
+    waiting();answer(meals(today,'18:00'));await start;fresh();
+    LS.set(dayKey('T1',after),meals(after,'19:00'));
+    const next=pickDate(after);waiting();answer(meals(after,'18:00'));await next;fresh();
+    const manual=reloadSales();waiting();answer(meals(after,'18:00'));await manual;fresh();
+    const first=pickDate(today),late=answer,second=pickDate(after);
+    answer(meals(after,'18:00'));await second;late(meals(today,'19:00'));await first;
+    assert.equal(S.day.date,after);fresh();
+    call=async()=>{throw Error('Failed to fetch')};
+    await pickDate(today);assert.equal(S.offline,true);fresh();
+    assert.equal(queue()[0].id,'pending');
+    console.log('ログイン・営業日切替・再読込・応答順逆転・通信断の一覧と弁当詳細を確認');
+  })()`,{...env,document,localStorage,location:{search:''},assert}).catch(e=>{console.error(e);process.exitCode=1});
+}
 
 // 会場に入荷時刻やスマホへの導線を出さない。業務画面の受取予定は維持する。
 assert.doesNotMatch(text('menu.html'),/nextStock|codeBox|qrMenu|qrcode|normalView|Scan for menu|次の入荷予定/i);
