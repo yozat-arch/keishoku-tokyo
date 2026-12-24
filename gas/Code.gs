@@ -1444,9 +1444,10 @@ function tournaments_() {
 }
 
 // 業者納品。通常の在庫編集や受取とは独立。表示名と期限は区分・規定時刻から確定する。
-function mealExpiry_(day,time){
+function mealExpiry_(day,time,type){
   if(!/^(11|17|22):00$/.test(time))throw Error('弁当の規定時刻を確認してください');
-  return tokyoWhen_(new Date(Date.parse(day+'T'+time+':00+09:00')+8*3600000));
+  const hours=type==='肉'||type==='魚'?7:8;
+  return tokyoWhen_(new Date(Date.parse(day+'T'+time+':00+09:00')+hours*3600000));
 }
 function includeMeals_(cfg,tid){
   if(!book_().getSheetByName(SH.MEAL))return;
@@ -1457,7 +1458,7 @@ function includeMeals_(cfg,tid){
     if(!cfg[day]||!Object.prototype.hasOwnProperty.call(names,type)||!Number.isInteger(stock)||stock<=0)continue;
     const staff=type==='スタッフ',name=names[type]+'（'+recv+'）';
     if(name!==str_(r[4])||str_(r[6])!==(staff?'スタッフ弁当':'プレイヤー弁当'))continue;
-    const exp=mealExpiry_(day,recv);
+    const exp=mealExpiry_(day,recv,type);
     const dishes=staff?[['肉',9],['魚',12],['丼',15],['丼',17]].map(([kind,j])=>({
       kind,title:str_(r[j]),n:Number(r[j+1]),side:j<15?str_(r[j+2]):''
     })):[];
@@ -2611,8 +2612,8 @@ function tokyoView_(t,date,db){
       const qty=counts[date]==null?limit:counts[date],untracked=qty==='';
       const due=!!it.exp&&it.exp<=now;
       if(carry&&it.meal){
-        // 22時便は営業日の切替後も6時まで有効。期限後は当日中の未処理分だけ残す。
-        if(date!==today||it.exp<=start||!got||(due&&(out||finish)))continue;
+        // 22時便は販売用が翌5時、スタッフ用が翌6時まで。5時ちょうどに切れる便も未入力なら残す。
+        if(date!==today||it.exp<start||!got||(due&&(out||finish)))continue;
       }else if(carry&&(mode==='day'||!got||limit===0||(out&&out.day<date)||finish&&finish.at<start||
           it.exp&&it.exp<=start||date>today))continue;
       if(!it.meal&&!carry&&got&&!preStocked)received[batch]=got;
