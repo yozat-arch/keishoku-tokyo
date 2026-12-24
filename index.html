@@ -362,7 +362,12 @@ body:has(.dmDialog[open]){overflow:hidden}
 @media(max-width:355px){.saleTotals{gap:4px}.saleStat{font-size:11px}.sales .dmCard .opsItemBody{padding:8px}.sales .dmCard .expTag{font-size:12px}.sales .dmTags button{padding:6px 7px}}
 
 
-.staffActions{display:flex;gap:6px;flex-shrink:0}
+.staffActions{display:flex;gap:6px;flex-shrink:0;margin-left:auto}
+.salesMonitor{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex-shrink:0;
+ min-height:42px;padding:8px 11px;font-size:14px;font-weight:700;white-space:nowrap;
+ background:#075ca9;color:#fff;border-radius:10px;text-decoration:none}
+.salesMonitor:hover{background:#044b8b}
+.salesMonitor:focus-visible{outline:3px solid #075ca9;outline-offset:2px}
 .sales>.opsTop .staffActions button{max-width:none;text-align:center;white-space:nowrap;padding:9px}
 .sales>.opsTop .staffActions button[aria-expanded=true]{background:#075ca9;color:white}
 .sales .opsTop small{overflow-wrap:anywhere}
@@ -442,11 +447,11 @@ body:has(.dmDialog[open]){overflow:hidden}
  .sales>.opsTop .staffActions{gap:4px}
  .sales>.opsTop .guideLaunch svg{display:none}
 }
-@media(max-width:354px){
- .sales>.opsTop:has(.guideLaunch){flex-wrap:wrap}
- .sales>.opsTop:has(.guideLaunch)>div:first-child{display:flex;align-items:center;gap:8px;flex-direction:row-reverse}
- .sales>.opsTop .staffActions:has(.guideLaunch){width:100%;margin-bottom:4px}
- .sales>.opsTop .staffActions:has(.guideLaunch) button{flex:1}
+@media(max-width:560px){
+ .sales>.opsTop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px}
+ .sales>.opsTop .salesMonitor{grid-area:1/2}
+ .sales>.opsTop .staffActions{grid-area:2/1/3/-1;margin-left:0}
+ .sales>.opsTop .staffActions button{flex:1;justify-content:center}
 }
 .guideBox{width:min(96%,600px);padding:0 16px 18px;max-height:92dvh;border-radius:17px;color:#102e46}
 .guideBar{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:0;background:white;border-bottom:1px solid #e0eaf2;z-index:2;padding:10px 0}
@@ -469,12 +474,6 @@ body:has(.dmDialog[open]){overflow:hidden}
 .guideText p{margin:10px 13px}
 .guideText section p:first-of-type{font-weight:700}
 .guideBox [role=status]{padding:18px 0;line-height:1.6}
-@media(min-width:355px) and (max-width:520px){
- .sales>.opsTop:has(.guideLaunch){display:grid;grid-template-columns:1fr auto;row-gap:2px}
- .sales>.opsTop:has(.guideLaunch)>div:first-child{display:contents}
- .sales>.opsTop:has(.guideLaunch) small{grid-column:1/-1;line-height:1.4}
- .sales>.opsTop:has(.guideLaunch) h1{white-space:nowrap}
-}
 </style>
 </head>
 <body>
@@ -3162,6 +3161,13 @@ function salesPanel(d){
     <fieldset class="opsPanel" ${d.date>d.st.today||S.busy||d.board?.busy||d.admin&&!d.t.active?'disabled':''}>${contents}</fieldset>
     ${['recv','close'].includes(S.tab)&&!d.admin?pushHtml():''}`;
 }
+function salesMonitorLink(d){
+  if(d.admin&&!d.t.active)return '';
+  // 販売管理で過去・未来の営業日を閲覧中でも、会場は当日のメニューを自動追従する。
+  const href=dailyMenuURL(d.id,d.days,null,true);
+  return `<a class="salesMonitor" href="${esc(href)}" target="_blank" rel="noopener noreferrer" title="プレイヤー用モニターを別タブで開く">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/></svg>モニター<span aria-hidden="true">↗</span></a>`;
+}
 function renderSales(){
   const d=salesContext();
   if(!d||d.dialog)return;
@@ -3172,7 +3178,8 @@ function renderSales(){
   const error=loading==='foreground'?'':d.problem||(admin?d.board.error:S.offline?
     (st?'通信を確認してください。保存済みの内容です。':'販売状況を取得できませんでした。通信を確認してください。'):'');
   const title=`<div class="opsTop"><div><small>${esc(d.t.name)}　／　${admin?'管理者':esc(d.login.staff)}</small><h1>販売管理</h1></div>
-    <div class="staffActions">${guideButton()}${admin?`<button class="saleSetup" onclick="salesTab('${tab==='settings'?'record':'settings'}')">${tab==='settings'?'販売管理へ':'管理者設定'}</button>`:`${tab==='record'&&st?`<button aria-expanded="${!!d.tools}" onclick="S.daily.tools=!S.daily.tools;render()">一括・通知</button>`:''}<button class="link" onclick="logout()">切替</button>`}</div></div>`;
+    <div class="staffActions">${guideButton()}${admin?`<button class="saleSetup" onclick="salesTab('${tab==='settings'?'record':'settings'}')">${tab==='settings'?'販売管理へ':'管理者設定'}</button>`:`${tab==='record'&&st?`<button aria-expanded="${!!d.tools}" onclick="S.daily.tools=!S.daily.tools;render()">一括・通知</button>`:''}<button class="link" onclick="logout()">切替</button>`}</div>
+    ${salesMonitorLink(d)}</div>`;
   d.rows=st?dailyRows(st):[];
   const stats=st?shiftStats(st):null;
   const future=st&&d.date>st.today;
