@@ -186,9 +186,9 @@ assert.match(view.warnTag(warning({},30*60000)),/expLate.*未入力/);
   const meal={meal:'player',recv:'11:00'};
   assert.match(view.warnTag(warning(meal)),/あと30分.*11時便/);
   assert.match(view.warnTag(warning(meal,30*60000)),/期限切れ・未入力.*11時便/);
-  const morning={...vi,...meal,store:'プレイヤー弁当',base:'肉弁当',exp:today+' 19:00'};
-  const evening={...morning,key:'B',recv:'17:00',exp:after+' 01:00'};
-  const atExpiry=items=>view.dailyRows(view.alignDay({...vday,now:today+' 19:00',items}))[0];
+  const morning={...vi,...meal,store:'プレイヤー弁当',base:'肉弁当',exp:today+' 18:00'};
+  const evening={...morning,key:'B',recv:'17:00',exp:after+' 00:00'};
+  const atExpiry=items=>view.dailyRows(view.alignDay({...vday,now:today+' 18:00',items}))[0];
   assert.equal(atExpiry([morning,evening]).label,'17時便を販売中');
   assert.equal(atExpiry([morning,evening]).warn.batch,'11:00');
   assert.equal(atExpiry([morning,{...evening,soldOut:{}}]).state,'ended');
@@ -580,6 +580,15 @@ assert.match(view.dailyMenuLink('T1',[today],today,true),/monitor=1/);
   assert.equal(early.items.filter(i=>i.meal).length,6);
   assert.equal(early.staffMeals.length,3);
   assert.equal(a.exp,day+' 19:00');assert.equal(b.exp,next+' 01:00');assert.equal(c.exp,next+' 06:00');
+  const expected={'11:00':day+' 18:00','17:00':next+' 00:00','22:00':next+' 05:00'};
+  for(const p of early.items.filter(i=>i.meal))assert.equal(p.exp,expected[p.recv]);
+  for(const p of pub().items.filter(i=>i.store==='プレイヤー弁当'))assert.equal(p.exp,expected[p.recv]);
+  const checkAlert=(state,store,at)=>{
+    assert.equal(state.alerts.length,1);
+    const alert=state.alerts[0];
+    assert.equal(alert.store,store);assert.equal(alert.kind,'exp');
+    assert.equal(alert.at,at);assert.equal(alert.min,30);
+  };
   assert.equal(a.dishes.length,4);assert.equal(a.dishes.reduce((n,it)=>n+it.n,0),a.stock);
   assert.equal(app.tokyoBoard(admin,'T4',day).staffMeals[0].dishes[1].side,'副菜B');
   assert.equal(early.alerts.length,0);
@@ -606,9 +615,16 @@ assert.match(view.dailyMenuLink('T1',[today],today,true),/monitor=1/);
   act(sold(meat.key));assert.equal(menu().filter(i=>i.state==='active').length,1);
   at('16:30');assert.equal(staff().alerts.length,0);
   at('17:00');assert.ok(menu().every(i=>i.state==='active'));
+  at('17:29');assert.equal(staff().alerts.length,0);
+  at('17:30');checkAlert(staff(),'プレイヤー弁当','18:00');
+  const fish=staff().items.find(i=>i.base==='魚弁当'&&i.recv==='11:00');
+  assert.equal(view.itemWarning(fish,staff(),now).min,30);
+  assert.throws(()=>act(close(fish.key,1)),/期限前/);
+  at('18:00');assert.equal(view.itemWarning(fish,staff(),now).due,true);
+  assert.throws(()=>act(sold(fish.key)),/消費期限/);
+  assert.ok(menu().every(i=>i.state==='active')); // 17時便は販売中
   at('18:29');assert.equal(staff().alerts.length,0);
-  at('18:30');assert.equal(staff().alerts.length,2);
-  assert.ok(staff().alerts.every(x=>x.kind==='exp'&&x.min===30));
+  at('18:30');checkAlert(staff(),'スタッフ弁当','19:00');
   assert.doesNotMatch(JSON.stringify(pub()),/スタッフ|主菜|alerts|期限/);
   at('19:00');assert.equal(staff().staffMeals[0].state,'ended');
   assert.throws(()=>act(sold(a.key)),/消費期限/);
@@ -618,17 +634,34 @@ assert.match(view.dailyMenuLink('T1',[today],today,true),/monitor=1/);
   assert.throws(()=>act(close(a.key,2)),/別の担当/);
   assert.equal(act(view.dailyOperation(done.staffMeals[0],'close','2')).staffMeals[0].remain,2);
   assert.equal(db[s.SH.CLOSE][0][5],2);
+  at('23:30');checkAlert(staff(),'プレイヤー弁当','00:00');
+  at('00:00',next);
+  assert.ok(staff().items.filter(i=>i.recv==='17:00').every(i=>i.state==='ended'));
+  assert.ok(menu().every(i=>i.state==='active')); // 22時便
   at('00:59',next);assert.equal(staff().staffMeals[1].state,'active');
   at('01:00',next);assert.equal(staff().staffMeals[1].state,'ended');
+  at('04:30',next);checkAlert(staff(),'プレイヤー弁当','05:00');
+  at('04:59',next);assert.equal(menu().filter(i=>i.state==='active').length,2);
+  at('05:00',next);
+  const switched=staff(next),pending=switched.items.filter(i=>i.meal);
+  assert.equal(pending.length,2);assert.equal(menu(next).length,0);
+  assert.equal(switched.staffMeals[0].state,'active');
+  for(const it of pending){
+    assert.equal(it.state,'ended');assert.equal(it.origin,day);
+    assert.equal(view.dailyActions(switched,it,now).join(','),'close');
+    assert.throws(()=>act(sold(it.key),next),/消費期限/);
+    act(close(it.key,1),next);assert.equal(db[s.SH.CLOSE].at(-1)[2],day);
+  }
+  assert.equal(staff(next).items.filter(i=>i.meal).length,0);
   at('05:30',next);assert.equal(staff(next).staffMeals[0].key,c.key);
-  assert.equal(staff(next).alerts.length,2);
-  assert.equal(menu(next).length,2);assert.ok(menu(next).every(i=>i.state==='active'));
+  checkAlert(staff(next),'スタッフ弁当','06:00');
+  assert.equal(menu(next).length,0);
   act(sold(c.key),next);assert.equal(db[s.SH.LOG].at(-1)[3],day);
   act({kind:'undo',key:c.key},next);
   at('06:00',next);assert.equal(menu(next).length,0);
   act(close(c.key,3),next);assert.equal(db[s.SH.CLOSE].at(-1)[2],day);
   assert.equal(staff().staffMeals[2].remain,3);
-  console.log('納品弁当の表示分離・8時間の期限・便別記録・営業日の切替を確認');
+  console.log('肉・魚7時間、スタッフ8時間、各便の30分前警告、翌5時の販売終了・廃棄記録を確認');
 }
 
 // 会場は弁当・おにぎりを先頭にする。残りの順と既存の画像を保つ。
