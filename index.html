@@ -593,7 +593,12 @@ function togglePin(id, btn) {
   btn.textContent = show ? '隠す' : '表示';
 }
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
-function dayKey(tid, date) { return 'kDay:' + tid + ':' + date; }
+// 旧期限で保存された営業日は再利用しない。認証と未送信の記録は従来のまま。
+function dayKey(tid, date) { return 'kDay:v2:' + tid + ':' + date; }
+function savedDay(tid,date){
+  const st=date&&LS.get(dayKey(tid,date),null);
+  return st&&st.date===date?st:null;
+}
 
 /* ===== 未送信キュー（電波が弱いときは端末に保存して自動再送） ===== */
 function queue() { return LS.get('kQueue', []); }
@@ -634,9 +639,9 @@ function enterOffline(saved) {
   const info = LS.get('kSessInfo');
   S.session = { tid: saved.tid, pin: saved.pin, staff: saved.staff, name: info.name, days: info.days };
   S.date = info.date || info.days[0] || null;
-  S.day = S.date ? LS.get(dayKey(saved.tid, S.date), null) : null;
+  S.day = savedDay(saved.tid,S.date); S.loadedAt=null;
   S.offline=true;S.view = 'main'; render();
-  toast('オフラインです。保存済みのデータで表示しています');
+  toast(S.day?'オフラインです。保存済みのデータで表示しています':'通信回復後に「更新」を押してください');
 }
 async function login(tid, pin, staff) {
   const r = await call('staffLogin', tid, pin);
@@ -648,7 +653,7 @@ async function login(tid, pin, staff) {
   if(link&&(!link.id||link.id===tid)&&r.days.includes(link.date))S.date=link.date;
   S.tab = /[?&]tab=meals\b/.test(location.search)?'meals':/[?&]tab=recv\b/.test(location.search)?'recv':/[?&]tab=(?:order|close)\b/.test(location.search)?'close':'record';
   S.sel = new Set(); S.draft = {};S.closeDrafts={};clearBatch();
-  S.day = S.date ? LS.get(dayKey(tid, S.date), null) : null;
+  S.day = null; S.loadedAt=null; S.offline=false;
   LS.set('kSession', { tid, pin, staff }); LS.set('kStaffName', staff);
   saveSess();
   LS.set('kSessInfo', { name: r.name, days: r.days, date: S.date });
@@ -796,14 +801,7 @@ function dailyMenuLink(id,days,date,monitor=false){
   return `<a class="dailyMenu" target="_blank" rel="noopener" href="${esc(dailyMenuURL(id,days,date,monitor))}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 10h18M8 2v5m8-5v5M7 14h4m2 0h4m-10 3h4"/></svg>モニター表示<span aria-hidden="true">↗</span></a>`;
 }
 function renderMain() {
-  if(inShift())return renderSales();
-  if(!S.day&&S.session?.days.length){
-    hideBar();
-    app.innerHTML=`<div class="opsTop"><h1>販売管理</h1>${guideButton()}<button class="link" onclick="logout()">切替</button></div>
-      <div class="empty">${S.loading?'販売状況を確認しています…':'営業日の情報を取得できませんでした。'}</div>
-      ${S.loading?'':'<button class="btn" onclick="loadDay()">再読み込み</button>'}`;
-    return;
-  }
+  if(inShift()||(!S.day&&S.date&&S.session?.days.length))return renderSales();
   const s = S.session;
   let h = `<div class="header"><div><h1 style="margin-bottom:4px">${esc(s.name)}</h1><div class="small">入力者：${esc(s.staff)}　<span style="color:${S.loadedAt && Date.now() - S.loadedAt.getTime() > 180000 ? 'var(--danger)' : 'var(--sub)'}">${esc(freshText())}</span></div></div><button class="link" onclick="logout()">切替</button></div>`;
   if (!s.days.length) { hideBar(); app.innerHTML = h + '<div class="card empty">開催日が設定されていません。管理者に連絡してください。</div>'; return; }
@@ -833,9 +831,9 @@ function pickDate(d) {
   forgetDaily();
   S.justSold=[];S.outAt=S.outNote='';S.offline=false;
   S.date = d; S.sel.clear();
-  S.day = LS.get(dayKey(S.session.tid, d), null); S.loadedAt = null;
+  S.day = null; S.loadedAt = null;
   const info = LS.get('kSessInfo', null); if (info) { info.date = d; LS.set('kSessInfo', info); }
-  loadDay();
+  return loadDay();
 }
 function pickTab(t) { if(inShift())return salesTab(t);if(S.busy)return;S.tab = t; render(); loadDay(true); }
 
@@ -2696,14 +2694,15 @@ async function loadDay(quiet){
   if(!s||!date){S.day=null;return render()}
   if(S.busy||S.daily?.dialog||quiet&&(typingNow()||S.loading))return;
   const seq=++fetchNumber;
-  S.loading=true;
+  S.loading=quiet?'background':'foreground';
   if(!quiet)render();
   const valid=()=>s===S.session&&date===S.date&&seq===fetchNumber&&S.view==='main'&&!S.daily?.dialog;
   try{
     let r;
     try{r=await call('tokyoShift',s.tid,s.pin,date)}
     catch(e){if(!/不明な操作/.test(errMsg(e)))throw e;r=await call('getDayState',s.tid,s.pin,date)}
-    if(!valid()||r.date!==date)return;
+    if(!valid())return;
+    if(r.date!==date)throw Error('営業日を確認してください');
     if(quiet&&typingNow())return;
     if(S.daily)S.daily.problem='';
     S.offline=false;S.day=alignDay(r);S.loadedAt=new Date();S.today=r.today||businessDate();
@@ -2716,6 +2715,7 @@ async function loadDay(quiet){
       LS.del('kSession');LS.del('kSessInfo');forgetDaily();S.session=null;S.day=null;S.loading=false;
       idbPut('sess',null);toast('ログインを確認してください');return backToLogin();
     }
+    if(!S.day&&isNetErr(e))S.day=savedDay(s.tid,date);
     S.offline=true;if(!quiet)toast(netMsg(e))
   }
   finally{if(valid())S.loading=false}
@@ -2803,7 +2803,7 @@ async function refreshBoard(quiet=false){
   const b=S.board;if(!b||b.busy||S.view!=='board'||!S.admin||S.daily?.dialog||quiet&&b.loading)return;
   const seq=++b.seq;
   const valid=()=>seq===b.seq&&S.board===b&&S.view==='board'&&!S.daily?.dialog;
-  b.loading=true;if(!quiet)render();
+  b.loading=quiet?'background':'foreground';if(!quiet)render();
   try{
     const st=await call('tokyoBoard',S.admin.pin,b.t.id,b.date);
     if(!valid()||st.date!==b.date)return;
@@ -2984,7 +2984,9 @@ function salesContext(){
       info:{},group:'all',filter:'',only:false,notice:'',problem:'',dialog:null,busy:false};
   }
   const d=S.daily;
-  d.st=admin?b.st:S.day;
+  // 手動更新中に古い商品の詳細を開くと取得結果が破棄される。定期更新では操作を妨げない。
+  const loading=admin?b.loading:S.loading;
+  d.st=loading==='foreground'?null:(admin?b.st:S.day);
   return d;
 }
 function salesBusy(){
@@ -3166,8 +3168,9 @@ function renderSales(){
   hideBar();
   const st=d.st,admin=d.admin,tab=S.tab;
   const pending=S.busy||d.board?.busy;
-  const error=d.problem||(admin?d.board.error:S.offline?'通信を確認してください。保存済みの内容です。':'');
   const loading=admin?d.board.loading:S.loading;
+  const error=loading==='foreground'?'':d.problem||(admin?d.board.error:S.offline?
+    (st?'通信を確認してください。保存済みの内容です。':'販売状況を取得できませんでした。通信を確認してください。'):'');
   const title=`<div class="opsTop"><div><small>${esc(d.t.name)}　／　${admin?'管理者':esc(d.login.staff)}</small><h1>販売管理</h1></div>
     <div class="staffActions">${guideButton()}${admin?`<button class="saleSetup" onclick="salesTab('${tab==='settings'?'record':'settings'}')">${tab==='settings'?'販売管理へ':'管理者設定'}</button>`:`${tab==='record'&&st?`<button aria-expanded="${!!d.tools}" onclick="S.daily.tools=!S.daily.tools;render()">一括・通知</button>`:''}<button class="link" onclick="logout()">切替</button>`}</div></div>`;
   d.rows=st?dailyRows(st):[];
