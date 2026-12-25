@@ -297,6 +297,10 @@ body:has(.dmDialog[open]){overflow:hidden}
 .dmLot button:disabled{opacity:.62}
 .dmLot small{display:block;color:#526780;margin-top:6px}
 .dmLot .expTag small{color:inherit;display:inline;margin-left:5px}
+.discardNow{margin:14px 0 0;border-top:1px solid #cdd9e6;padding-top:12px}
+.discardNow b,.closeLine .discardFlag{display:block;color:#8a4700;font-size:14px}
+.discardNow label{margin-top:8px}
+.discardNow .btn{background:#075ca9}
 .dmLot input[aria-invalid=true]{border:2px solid #bc293d}
 .dmSell{background:#ab263b;color:white}
 #dmFeedback:not(:empty){padding:9px;border-radius:8px;background:#ffebdf;color:#95260a}
@@ -2574,36 +2578,41 @@ function fieldCloseHtml(){
   const d=S.day,draft=closeDraft(),todo=[],done=[],later=[];
   for(const [i,it] of d.items.entries()){
     if(!it.exp||!it.stock||it.soldOut)continue;
-    const sent=it.remain!=null,locked=!sent&&dayInstant(it.exp)>shiftNow(d),edit=draft[it.key];
+    const sent=it.remain!=null,locked=!sent&&!dailyActions(d,it).includes('close'),edit=draft[it.key];
+    const early=!locked&&!sent&&dayInstant(it.exp)>shiftNow(d);
     const conflict=edit&&edit.was!==it.remain;
     const msg=conflict?'他の担当者が更新しました。現在は'+it.remain+'個です。':'';
     const html=`<div class="closeLine"><div class="opsRow"><label for="qty${i}">${esc(it.base)}
-     <small>${esc(lotText(it))}<br>期限 ${esc(fmtExp(it.exp))} ／ 入荷 ${it.stock}個${sent?'・登録 '+it.remain+'個':''}</small></label>
+     <small>${esc(lotText(it))}<br>期限 ${esc(fmtExp(it.exp))} ／ 入荷 ${it.stock}個${sent?'・登録 '+it.remain+'個':''}</small>
+     ${early?'<span class="discardFlag">期限前・送信でこの便の販売終了</span>':it.earlyDiscard?'<span class="discardFlag">期限前廃棄・販売終了済み</span>':''}</label>
      <input type="number" id="qty${i}" data-i="${i}" inputmode="numeric" placeholder="個数" value="${esc(edit?.value??it.remain??'')}" min="0" max="${it.stock}" step="1" ${locked?'disabled':''} ${conflict?'aria-invalid="true"':''} oninput="rememberClose(this)"></div>
      <div role="alert">${msg}</div>${conflict?`<button class="link" onclick="delete closeDraft()[S.day.items[${i}].key];render()">最新の数を使う</button>`:''}</div>`;
     (sent?done:locked?later:todo).push(html);
   }
   const meals=(d.staffMeals||[]).filter(it=>itemWarning(it,d));
   return `${meals.length?`<button class="btn-sub" onclick="salesTab('meals')">スタッフ弁当の期限を確認（${meals.length}便）</button>`:''}
-    <p class="small">期限が切れたときの残数を入力します。残りがなければ0。入力した分だけ送信します。</p>
-    <h2>未入力 ${todo.length}件</h2>${todo.length?'<div class="card">'+todo.join('')+'</div>':'<p>期限切れの未入力はありません。</p>'}
+    <p class="small">売り場から下げた分の廃棄数だけを入力します。空欄は送信しません。期限前の完売は「売り切れを記録」を使ってください。</p>
+    <h2>廃棄数の入力 ${todo.length}件</h2>${todo.length?'<div class="card">'+todo.join('')+'</div>':'<p>現在入力できる未登録の便はありません。</p>'}
     ${done.length?`<details class="card" ${Object.keys(draft).length?'open':''}><summary>登録済み・修正（${done.length}件）</summary>${done.join('')}</details>`:''}
     ${later.length?`<details class="card"><summary>期限前（${later.length}件）</summary>${later.join('')}</details>`:''}`;
 }
 async function shiftClose(){
-  const draft=closeDraft(),entries=[],labels=[];
+  const draft=closeDraft(),entries=[],labels=[];let early=false;
   for(const [i,it] of S.day.items.entries()){
     const edit=draft[it.key];if(!edit)continue;
     if(it.soldOut||!it.exp||!it.stock)return toast('販売状況が変わりました。更新してください');
     if(edit.was!==it.remain)return closeIssue(i,'別の担当者が登録済みです。最新の数を確認してください');
     if(!/^\d+$/.test(edit.value)||+edit.value>it.stock)return closeIssue(i,'0〜'+it.stock+'個で入力してください');
     if(+edit.value===it.remain)continue;
-    labels.push(it.base+' '+it.recv+'　'+(it.remain==null?'':it.remain+'個 → ')+edit.value+'個');
+    if(it.remain==null&&!dailyActions(S.day,it).includes('close'))return closeIssue(i,'入力できる時間と受取状況を確認してください');
+    const before=it.remain==null&&dayInstant(it.exp)>shiftNow(S.day);
+    if(before)early=true;
+    labels.push((before?'【期限前】':'')+it.base+' '+lotText(it)+'　'+(it.remain==null?'':it.remain+'個 → ')+edit.value+'個');
     entries.push({key:it.key,n:+edit.value,was:edit.was??null});
   }
   if(!entries.length)return toast('未入力または修正した数量を入力してください');
   if(S.day.fieldVersion!==3)return toast('最新の状態を確認してください');
-  if(confirm(md(S.date)+' の期限切れ数を送信しますか？\n'+labels.join('\n')))await updateShift({kind:'close',entries},'期限切れ数 '+entries.length+'件');
+  if(confirm(md(S.date)+' の廃棄数を送信しますか？\n'+labels.join('\n')+(early?'\n\n'+discardNotice():'')))await updateShift({kind:'close',entries},'廃棄数 '+entries.length+'件');
 }
 function shiftSummary(st){
   const ended=st.items.filter(it=>it.soldOut);
@@ -2611,7 +2620,7 @@ function shiftSummary(st){
   const sum=tracked.reduce((a,it)=>a+it.stock,0);
   const total=[tracked.length||!ended.length?'対象入荷数 '+sum+'個':'',ended.length>tracked.length?'数量未設定 '+(ended.length-tracked.length)+'件':''].filter(Boolean).join('・');
   const count=st.items.reduce((a,it)=>a+(it.remain||0),0);
-  return `<div class="card"><b>品切れ ${ended.length}件（${total}）</b><br>期限切れで残った数 ${count}個
+  return `<div class="card"><b>品切れ ${ended.length}件（${total}）</b><br>廃棄数 ${count}個（期限前の回収を含む）
     <p class="small">選択日の販売対象分。入荷数は実際に販売した個数とは異なる場合があります。</p></div>`;
 }
 
@@ -3199,7 +3208,7 @@ function renderSales(){
   if(tab==='record'){shiftPhotos(d.rows.flatMap(r=>r.flavors||[r]));salesPrices(d)}
   if(admin||future)return;
   if(tab==='bulk'&&S.sel.size)showBar(lateHtml()+`<div class="opsRow"><button onclick="clearBatch();render()">解除</button><button class="btn-danger" ${S.busy?'disabled':''} onclick="shiftSold()">売り切れを記録（${S.sel.size}件）</button></div>`);
-  if(tab==='close'&&st.items.some(i=>i.exp&&i.stock>0&&!i.soldOut&&(i.remain!=null||dayInstant(i.exp)<=shiftNow(st))))showBar(`<button class="btn" ${S.busy?'disabled':''} onclick="shiftClose()">期限切れ数を送信</button>`);
+  if(tab==='close'&&st.items.some(i=>i.exp&&i.stock>0&&!i.soldOut&&(i.remain!=null||dailyActions(st,i).includes('close'))))showBar(`<button class="btn" ${S.busy?'disabled':''} onclick="shiftClose()">廃棄数を送信</button>`);
 }
 function bulkLots(d){
   const list=d.st.items.map((it,i)=>({it,i})).filter(({it})=>dailyActions(d.st,it).includes('sold')&&!dailyPending(d,it));
@@ -3254,11 +3263,26 @@ function dailyCard(d,r,index){
     <span class="dmPrice"><span data-sale-price="${esc(r.base)}">${esc(priceText(d,r.base))}</span>${r.lots.length>1?' ・ 入荷'+r.lots.length+'回':''}${r.lots.length?' <b aria-hidden="true">›</b>':''}</span></span></button>`;
 }
 function dailyActions(st,it,now=shiftNow(st)){
+  if(it.earlyDiscard&&it.remain!=null&&!it.soldOut&&st.date<=st.today)return ['close'];
   if(it.meal&&it.remain!=null&&st.date<=st.today&&dayInstant(it.exp)<=now)return ['close'];
   if(st.date>st.today||it.remain!=null||(!it.stock&&!it.untracked))return [];
   if(it.soldOut)return ['undo'];
   if(dayInstant(it.exp)<=now)return ['close'];
-  return it.ready&&['active','low'].includes(it.state)?['sold']:[];
+  if(!it.ready||!['active','low'].includes(it.state))return [];
+  // 旧サーバーでは discardMin がないので、先に画面を更新しても早期入力を出さない。
+  const left=dayInstant(it.exp)-now;
+  return st.date===st.today&&it.stock>0&&left>0&&left<=it.discardMin*60000?['sold','close']:['sold'];
+}
+function discardNotice(){
+  return '売り場から下げたことを確認してください。0個でも該当する入荷分の販売が終了します。完売の場合は「売り切れを記録」を使ってください。';
+}
+function discardForm(it,i,early){
+  const edit=it.remain!=null;
+  const label=edit?'廃棄数を修正':early?'廃棄数を登録して販売終了':'期限切れ数を登録';
+  return `<div class="${early?'discardNow':'discardForm'}">
+    ${early?'<b>期限前に商品を下げた場合</b><small>この入荷分だけ販売を終了します。</small>':edit?'<small>正しい合計数を入力してください。修正後も販売は終了したままです。</small>':''}
+    <label>${early||edit?'廃棄数':'期限切れ数'}（0〜${it.stock}個）<input type="number" required min="0" max="${it.stock}" step="1" inputmode="numeric" id="dmCount${i}" value="${it.remain??''}" placeholder="残った個数" oninput="this.removeAttribute('aria-invalid')"></label>
+    <button class="btn" onclick="dailySave(${i},'close')">${label}</button></div>`;
 }
 function lotText(it){
   if(it.preStocked)return md(it.origin)+'　事前仕入れ済み';
@@ -3270,18 +3294,17 @@ function dailyLot(d,it,i){
   const acts=blocked||d.problem||dailyPending(d,it)?[]:dailyActions(d.st,it);
   const w=itemWarning(it,d.st);
   if(it.meal==='staff')return staffMealLot(d,it,i,acts,w);
-  const state=it.remain!=null?'期限切れ数 '+it.remain+'個・登録済み':it.soldOut?'売り切れ':w?.due?'販売終了':shiftLabel(it);
+  const state=it.remain!=null?(it.earlyDiscard?'期限前廃棄 ':'期限切れ数 ')+it.remain+'個・登録済み':it.soldOut?'売り切れ':w?.due?'販売終了':shiftLabel(it);
   const note=blocked?'非表示のため閲覧のみです':d.problem?'更新してから操作してください':dailyPending(d,it)?'送信待ち':d.date>d.st.today?'未来日は閲覧のみです':it.remain!=null?(d.admin?'記録済みです。':'記録の変更は「期限入力・通知」で確認してください'):!it.ready?(it.meal?'規定時刻に自動で販売開始します':'先に受取・販売開始を記録してください'):'';
   const multi=d.focusLots?.length>1;
   return `<section class="dmLot">${multi?`<details ${w||it.meal&&it.state==='active'?'open':''}><summary>${esc(lotText(it))}<small>${esc(state)}　${it.exp?'期限 '+esc(fmtExp(it.exp)):'期限管理対象外'}</small></summary>`:`<b>${esc(lotText(it))}</b>`}
     <p>${esc(state)}　${it.untracked?'数量未設定':'入荷数 '+it.stock+'個'}　${it.exp?'期限 '+esc(fmtExp(it.exp)):'期限管理対象外'}</p>${warnTag(w)}
-    ${acts.includes('sold')?`<button class="dmSell" onclick="dailySave(${i},'sold')">売り切れを記録</button>`:
-        acts.includes('undo')?`<button class="btn-sub" onclick="dailySave(${i},'undo')">売り切れを取り消す</button>`:
-        acts.includes('close')?`<label>期限切れ数（0〜${it.stock}個）<input type="number" required min="0" max="${it.stock}" step="1" inputmode="numeric" id="dmCount${i}" placeholder="残った個数" oninput="this.removeAttribute('aria-invalid')"></label>
-        <button class="btn" onclick="dailySave(${i},'close')">期限切れ数を登録</button>`:
-        `<div class="small">${esc(note)}</div>
+    ${acts.includes('sold')?`<button class="dmSell" onclick="dailySave(${i},'sold')">売り切れを記録</button>`:''}
+    ${acts.includes('undo')?`<button class="btn-sub" onclick="dailySave(${i},'undo')">売り切れを取り消す</button>`:''}
+    ${acts.includes('close')?discardForm(it,i,acts.includes('sold')):''}
+    ${acts.length?'':`<div class="small">${esc(note)}</div>
         ${!blocked&&!d.problem&&!dailyPending(d,it)&&d.date===d.st.today&&!it.soldOut&&it.remain==null&&!w?.due&&!it.ready&&!it.meal?`<button class="dmGo" onclick="dailyDismiss();goReceive(${d.st.items.indexOf(it)})">受取を確認</button>`:''}`}
-    ${it.exp&&it.remain==null&&!it.soldOut&&!w?.due&&d.date===d.st.today?'<small>期限を過ぎると、ここで期限切れ数を入力できます。</small>':''}${multi?'</details>':''}</section>`;
+    ${it.exp&&acts.includes('sold')&&!acts.includes('close')?`<small>${it.discardMin?'期限の'+it.discardMin+'分前から廃棄数を入力できます。':'期限を過ぎると、ここで期限切れ数を入力できます。'}</small>`:''}${multi?'</details>':''}</section>`;
 }
 function dailyPick(n,staffMeal=false){
   const d=S.daily;if(!currentDaily(d)||d.dialog||!d.st)return;
@@ -3334,11 +3357,12 @@ async function dailySave(i,kind){
     return dailyFeedback(d,(it.meal==='staff'?'廃棄数':'期限切れ数')+'は0〜'+it.stock+'の整数で入力してください。');
   }
   if(dailyPending(d,it)||flush.running)return dailyFeedback(d,'未送信の記録を確認してから操作してください。');
+  const early=kind==='close'&&it.remain==null&&dayInstant(it.exp)>shiftNow(d.st);
   const label=it.meal==='staff'?
     (kind==='sold'?'配布終了を記録':kind==='undo'?'配布終了を取り消し':'廃棄数 '+op.entries[0].n+'食を登録'):
-    kind==='sold'?'売り切れを記録':kind==='undo'?'売り切れを取り消し':'期限切れ数 '+op.entries[0].n+'個を登録';
+    kind==='sold'?'売り切れを記録':kind==='undo'?'売り切れを取り消し':(early||it.earlyDiscard?'廃棄数 ':'期限切れ数 ')+op.entries[0].n+'個を登録';
   const actor=d.admin?'管理者':d.login.staff;
-  if(!confirm((d.st.date<d.st.today?'【過去日】':'')+d.date+'　'+it.base+'\n'+lotText(it)+'\n'+actor+' として'+label+'しますか？'))return;
+  if(!confirm((d.st.date<d.st.today?'【過去日】':'')+d.date+'　'+it.base+'\n'+lotText(it)+'\n'+actor+' として'+label+'しますか？'+(early?'\n期限 '+fmtExp(it.exp)+'\n\n'+discardNotice():'')))return;
   if(!d.admin&&!navigator.onLine){
     dailyDismiss();
     return updateShift(op,it.base+' '+label);
@@ -3401,8 +3425,18 @@ function dailyClock(){
     const box=d.dialog.querySelector('#dmLots');if(!box||box.querySelector('.flavorChoice'))return;
     for(const [i,it] of d.focusLots.entries()){
       const lot=box.children[i];
-      if(lot.querySelector('input'))continue;
       const w=itemWarning(it,st);
+      const input=lot.querySelector('input');
+      if(input){
+        if(w?.due&&lot.querySelector('.discardNow')){
+          // 操作中に期限を迎えた場合も、入力済みの個数とフォーカスを保持する。
+          const oldValue=input.value,focused=document.activeElement===input;
+          lot.outerHTML=dailyLot(d,it,i);
+          const field=box.children[i].querySelector('input');
+          if(field){field.value=oldValue;if(focused)field.focus({preventScroll:true})}
+        }else if(w&&lot.querySelector('.expTag'))lot.querySelector('.expTag').outerHTML=warnTag(w);
+        continue;
+      }
       if(w&&(!lot.querySelector('.expTag')||w.due&&!lot.querySelector('.expLate')))lot.outerHTML=dailyLot(d,it,i);
       else if(w)lot.querySelector('.expTag').outerHTML=warnTag(w);
     }
