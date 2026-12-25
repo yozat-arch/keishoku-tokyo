@@ -1357,6 +1357,7 @@ function state_(t, date, cfg) {
 
 /* ---------- 30分前の知らせ（賞味期限・受取） ---------- */
 const ALERT_MIN = 30;   // 何分前から知らせるか
+const DISCARD_MIN = 30; // 期限前の回収を記録できる時間。消費期限や受取通知は変えない。
 
 /** 'yyyy-MM-dd' と 'HH:MM' から時刻を作る。24時超え（25:30 など）も読む */
 function alertAt_(date, hm) {
@@ -2528,9 +2529,10 @@ function tokyoData_(t){
   const ops=tokyoRows_(id),counts=Object.create(null);
   const sold=Object.create(null),received=Object.create(null),closed=Object.create(null),history=[];
   const note=(day,at,by,text)=>{if(at instanceof Date)history.push({day,at:tokyoWhen_(at),ts:at.getTime(),by:str_(by),text})};
-  const saleDays=new Map();
+  const saleDays=new Map(),earlyDiscards=new Set();
   ops.forEach(row=>{
     const p=row.op;
+    for(const entry of p.earlyDiscards||[])earlyDiscards.add(entry.key);
     if(p.kind==='sold')saleDays.set(row.id,row.day);
     if(p.kind==='count')(counts[p.key]||(counts[p.key]={}))[row.day]=p.value;
     if(!['receive','close','sold','undo','policy','low'].includes(p.kind))note(row.day,row.at,row.by,p.label);
@@ -2547,8 +2549,9 @@ function tokyoData_(t){
   rows_(SH.CLOSE).forEach(r=>{
     if(str_(r[0])!==id)return;
     const origin=ds_(r[2]),day=r[9] instanceof Date?tokyoBiz_(r[9]):origin;
-    closed[tokyoKey_(origin,str_(r[3]))]={n:Number(r[5]),by:str_(r[8]),at:r[9] instanceof Date?tokyoWhen_(r[9]):''};
-    note(day,r[9],r[8],r[3]+'　期限切れ '+Number(r[5])+'個');
+    const key=tokyoKey_(origin,str_(r[3])),early=earlyDiscards.has(key);
+    closed[key]={n:Number(r[5]),by:str_(r[8]),at:r[9] instanceof Date?tokyoWhen_(r[9]):'',early};
+    note(day,r[9],r[8],r[3]+(early?'　期限前廃棄 ':'　期限切れ ')+Number(r[5])+'個');
   });
   if(book_().getSheetByName(SH.RECV))rows_(SH.RECV).forEach(r=>{
     if(str_(r[0])!==id||str_(r[5])!=='受取済み')return;
@@ -2623,7 +2626,8 @@ function tokyoView_(t,date,db){
       if(finish&&(!closed||closed.at<finish.at))closed=finish;
       (privateMeal_(it)?staffMeals:items).push(Object.assign({},it,{name:carry?it.name+'（繰越 '+origin+'）':it.name,
         original:it.name,origin,key,base,mode,carry,limit,untracked,stock:qty,initial:it.stock,checked:counts[date]!=null,
-        state,ready:!!got,preStocked,soldOut:out||null,remain:finish?finish.n:null}));
+        state,ready:!!got,preStocked,soldOut:out||null,remain:finish?finish.n:null,
+        discardMin:it.exp&&!privateMeal_(it)?DISCARD_MIN:0,earlyDiscard:!!(finish&&finish.early)}));
     }
   }
   const history=m.history.filter(h=>h.day===date).sort((a,b)=>b.ts-a.ts).slice(0,80);
@@ -2748,7 +2752,14 @@ function tokyoRecord(tid,pin,date,actor,id,op){
           if(!it.exp||!Number.isInteger(entry.n)||entry.n<0||entry.n>it.stock||it.soldOut&&entry.n)throw Error('期限管理の対象と数量を確認してください');
           if((entry.was??null)!==it.remain)throw Error(it.base+' は別の担当者が更新しました。最新の数を確認してください');
           if(it.remain!=null&&entry.n!==it.remain)edits.push(it.base+' '+it.remain+'個 → '+entry.n+'個');
-          if(!it.soldOut&&it.exp>st.now&&it.remain==null)throw Error('期限前の商品は送信できません');
+          if(it.exp>st.now&&it.remain==null){
+            // 端末時刻や画面の表示状態を信用せず、ロック内の販売状況と日本時間で再判定する。
+            const left=expAt_(it.exp)-expAt_(st.now);
+            if(!(it.discardMin>0&&left>0&&left<=it.discardMin*60000))throw Error('期限前の廃棄入力はまだできません');
+            if(it.soldOut||!it.ready||it.state!=='active'||date!==st.today||!(it.stock>0))throw Error('販売中の入荷分だけ期限前に廃棄できます');
+            if(!row.earlyDiscards)row.earlyDiscards=[];
+            row.earlyDiscards.push({key:it.key,n:entry.n,expiry:it.exp});
+          }
         }else if(!it.soldOut){
           if(it.meal){
             const saleAt=op.time?recvAt_(date,op.time):tokyoWhen_(when_(stamp));
@@ -2765,7 +2776,7 @@ function tokyoRecord(tid,pin,date,actor,id,op){
         if(kind==='sold')tokyoSoldWrite_(t,origin,entries,by,id+'-'+origin,stamp,op.time,str_(op.note).replace(/^[=+@-]/,''),date,db.cfg);
         else tokyoCloseWrite_(t,origin,entries,by,stamp,db.cfg);
       }
-      row.label=kind==='sold'?'売り切れ':'期限切れ';
+      row.label=kind==='sold'?'売り切れ':row.earlyDiscards?'期限前廃棄':'期限切れ';
     }else{
       const it=item(row.key);
       if(kind==='undo'){
