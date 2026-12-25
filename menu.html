@@ -337,6 +337,16 @@ body.tv{background:#f1f5fa;overflow:hidden;--pad:clamp(14px,3vw,70px);height:100
   .tv:not(.overview) .priceWord{display:none}
  }
 }
+/* 1品だけのコラボ枠では、横長モニターの高さを写真に使う。 */
+@media (min-aspect-ratio: 6/5) and (min-height: 410px){
+ .tv:not(.overview) .grid.collab .product{display:grid;grid-template-columns:min(52%,74vh) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ .tv:not(.overview) .grid.collab .photo{background:#242424}
+ .tv:not(.overview) .grid.collab .info{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:3vh;border:0;padding:3vh 4vw}
+ .tv:not(.overview) .grid.collab .status{font-size:2.7vh}
+ .tv:not(.overview) .grid.collab h3{font-size:clamp(22px,min(3.5vw,6.5vh),120px);line-height:1.32}
+ .tv:not(.overview) .grid.collab .english{font-size:clamp(14px,min(1.85vw,3.1vh),64px);margin-top:1.4vh}
+ .tv:not(.overview) .grid.collab .detail{font-size:clamp(20px,min(3vw,5.4vh),100px)}
+}
 </style>
 </head>
 <body>
@@ -401,13 +411,14 @@ function rangeOf(start,end){
 }
 function dateChoice(days,today){return days.find(d=>d>=today)||days[days.length-1]||today}
 const groups=[
-  ['soba','年末年始限定'],['bento','お弁当'],['rice','おにぎり'],['bread','パン'],['sweet','甘味'],['jelly','ゼリー'],['popcorn','ポップコーン'],['other','その他']
+  ['soba','年末年始限定'],['bento','お弁当'],['rice','おにぎり'],['collab','コラボ商品'],['bread','パン'],['sweet','甘味'],['jelly','ゼリー'],['popcorn','ポップコーン'],['other','その他']
 ];
 function category(item){
   const store=String(item.store||'').normalize('NFKC').replace(/\s/g,'');
   const name=String(item.base||'').normalize('NFKC').replace(/\s/g,'');
   if(name==='【くじ付】年越しそば')return 'soba';
   if(store==='プレイヤー弁当')return 'bento';
+  if(store==='BLVCKPARIS'&&name==='BLVCKPARIS×JOPTオリジナルクッキー')return 'collab';
   if(store==='myEureka'&&name.startsWith('ポップコーン'))return 'popcorn';
   if(/ゼリー|inゼリー|ウ[ィイ]ダーイン/i.test(name+store))return 'jelly';
   if(/おにまる|おにぎり|おむすび|ピーコック|peacock/i.test(store)||/おにぎり|おむすび|ツナマヨ|ちりめん柚子|とびことたくあん/.test(name))return 'rice';
@@ -451,8 +462,8 @@ function byFlavor(rows){
   }
   const order=['サワークリーム','キャラメル','チーズ','BBQ','トマト','ココアモルト'];
   const rank=['active','waiting','upcoming','ended'];
-  // 全品一覧では主力の2カテゴリを先頭に固定。ほかの並びは従来どおり。
-  const priority=p=>p.group==='soba'?-1:p.group==='bento'?0:p.group==='rice'?1:2;
+  // 全品一覧も年越しそば、弁当、おにぎり、コラボ商品の順。
+  const priority=p=>p.group==='soba'?-1:p.group==='bento'?0:p.group==='rice'?1:p.group==='collab'?2:3;
   normal.sort((a,b)=>priority(a)-priority(b)||rank.indexOf(a.state)-rank.indexOf(b.state));
   for(const flavor of [...flavors.keys()].sort((a,b)=>order.indexOf(a)-order.indexOf(b))){
     const sizes=flavors.get(flavor).sort((a,b)=>Number(a.size.startsWith('大'))-Number(b.size.startsWith('大')));
@@ -477,6 +488,7 @@ const drawings={
   bread:'M5 12C.5 10.5 1.8 3 12 3s11.5 7.5 7 9v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM8 10c0-2 1.2-3 4-3',
   sweet:'M3 11h18v9H3zM3 11l11-6 7 6M3 15c3-3 6 3 9 0s6 3 9 0M9 7c-3-3 1-6 3-3l.5 1',
   popcorn:'M4 9h16l-2 12H6L4 9zm5 0 1 12m5-12-1 12M5 9a3 3 0 0 1 2-5 3 3 0 0 1 5 0 3 3 0 0 1 5 0 3 3 0 0 1 2 5',
+  collab:'M9 15l6-6M8 8l-2 2a5 5 0 0 0 7 7l2-2M16 16l2-2a5 5 0 0 0-7-7L9 9',
   soba:'M2 11h20c-.8 5-4.3 9-10 9S2.8 16 2 11ZM8 21h8M5 7l15-5M6 9l15-4M10 6v5m3-6v6',
   bento:'M3 6h18v14H3zM3 11h18M12 11v9M8 3h8',
   jelly:'M7 6h10l3 12c.4 2-15.9 2-16 0zM2 19c4 3 16 3 20 0M10 10l-1 5M12 6c-3-4 3-6 3 0',
@@ -517,6 +529,7 @@ function screenPages(items,width,height){
 }
 
 const translations={
+  'BLVCK PARIS × JOPT オリジナルクッキー':'BLVCK PARIS × JOPT Original Cookie',
   '【くじ付】年越しそば':'New Year’s Eve Soba with a Fortune Slip',
   'YATSUDOKI バターバウム プレーン':'Butter Baumkuchen',
   'YATSUDOKI バターバウム ショコラ':'Chocolate Baumkuchen',
@@ -535,7 +548,7 @@ const translations={
 for(const [name,label] of Object.entries(translations)){
   if(name.startsWith('inゼリー '))translations[name.replace(/^inゼリー /,'ウィダーイン ')]=label;
 }
-const categoryEn={soba:'New Year Special',rice:'Rice balls',bento:'Bento',bread:'Bakery',sweet:'Sweets',jelly:'Jelly',popcorn:'Popcorn',other:'Other'};
+const categoryEn={soba:'New Year Special',rice:'Rice balls',collab:'Collaboration',bento:'Bento',bread:'Bakery',sweet:'Sweets',jelly:'Jelly',popcorn:'Popcorn',other:'Other'};
 const stateEn={active:'Available',ended:'Sold out',waiting:'Coming soon',upcoming:'Scheduled'};
 let overview=params.get('layout')!=='rotate';
 function allProducts(items){
@@ -638,7 +651,7 @@ function screenRender(items,now,direction){
   const selectedTab=pageLinks.querySelector('[aria-current=true]');
   if(selectedTab)pageLinks.scrollLeft+=selectedTab.getBoundingClientRect().left-pageLinks.getBoundingClientRect().left+(selectedTab.offsetWidth-pageLinks.clientWidth)/2;
   showPage(`<h2 class="category">${icon(page.group,26)}${page.label} <span class="menuEn">${categoryEn[page.group]||'Menu'}</span><small>${page.entries.length}品</small></h2>
-    <div class="grid ${page.entries.length===4&&page.rows===2&&page.across===2&&page.entries.every(p=>['シャケ','明太子','昆布','梅'].includes(p.base))?'quartet':''} ${page.rows===1?'one':''}" style="--cols:${page.across};--rows:${page.rows}">${page.entries.map(card).join('')}</div>`,direction,page.across);
+    <div class="grid ${page.group==='collab'&&page.entries.length===1?'collab ':''}${page.entries.length===4&&page.rows===2&&page.across===2&&page.entries.every(p=>['シャケ','明太子','昆布','梅'].includes(p.base))?'quartet':''} ${page.rows===1?'one':''}" style="--cols:${page.across};--rows:${page.rows}">${page.entries.map(card).join('')}</div>`,direction,page.across);
   alignCaptions(byId('catalog').lastElementChild);
   displayImages();
 }
