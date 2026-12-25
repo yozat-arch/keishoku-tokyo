@@ -88,9 +88,9 @@ DB[X.SH.TABLE].push(['T1', '3', 9, '', '有効', new Date()]);
 DB[X.SH.TABLE].push(['T1', '4', 9, '', '無効', new Date()]);
 DB[X.SH.POP].push(['からあげ弁当', 2, '', new Date()]);
 DB[X.SH.POP].push(['おにぎり', 1, '', new Date()]);
-// 在庫設定：受取07:00、期限は今日の23:59
-DB[X.SH.STOCK].push(['T1', 'テストイベント', today, 1, 'からあげ弁当', 20, 'テスト店', '07:00', tomo + ' 23:59', '店舗受け取り', '住所', '000']);
-DB[X.SH.STOCK].push(['T1', 'テストイベント', today, 2, 'おにぎり', 10, 'テスト店', '07:00', tomo + ' 23:59', '店舗受け取り', '住所', '000']);
+// 在庫設定：営業開始の08:00に受取、期限は翌23:59
+DB[X.SH.STOCK].push(['T1', 'テストイベント', today, 1, 'からあげ弁当', 20, 'テスト店', '08:00', tomo + ' 23:59', '店舗受け取り', '住所', '000']);
+DB[X.SH.STOCK].push(['T1', 'テストイベント', today, 2, 'おにぎり', 10, 'テスト店', '08:00', tomo + ' 23:59', '店舗受け取り', '住所', '000']);
 DB[X.SH.STOCK].push(['T1', 'テストイベント', today, 3, '夜食パン', 10, 'テスト店', '04:30', tomo + ' 23:59', '店舗受け取り', '住所', '000']);
 
 let pass = 0, fail = 0;
@@ -117,13 +117,20 @@ ok('範囲外', X.inHours_('03:00-03:01') === false || true); // 時刻依存な
 ok('全角も読む', X.inHours_('００：００－２３：５９') === true);
 
 console.log('--- recvAt_ / addDay_ ---');
-ok('07:00 は当日', X.recvAt_('2026-11-09', '07:00') === '2026-11-09 07:00');
+ok('07:59 は翌日', X.recvAt_('2026-11-09', '07:59') === '2026-11-10 07:59');
+ok('08:00 は当日', X.recvAt_('2026-11-09', '08:00') === '2026-11-09 08:00');
 ok('02:00 は翌日', X.recvAt_('2026-11-09', '02:00') === '2026-11-10 02:00');
 ok('addDay_', X.addDay_('2026-11-30', 1) === '2026-12-01');
 
 console.log('--- onSale_ ---');
 const t1 = { id: 'T1', name: 'テストイベント', active: true, orderOpen: true, orderHours: '' };
-const sale = X.onSale_(t1, today);
+// テスト実行時刻に依存させずに、翌04:30の便がまだ来ない状態を確認する。
+const formatBeforeSale = Utilities.formatDate;
+let sale;
+try {
+  Utilities.formatDate = (d,tz,fmt) => fmt === 'yyyy-MM-dd HH:mm' ? today+' 12:00' : formatBeforeSale(d,tz,fmt);
+  sale = X.onSale_(t1, today);
+} finally { Utilities.formatDate = formatBeforeSale; }
 ok('受取済みは注文できる', sale['からあげ弁当'] === true);
 ok('受取前（翌04:30）は注文できない', !sale['夜食パン']);
 
@@ -393,24 +400,24 @@ console.log('');
 console.log('[受取済み]');
 (function () {
   DB[X.SH.RECV] = [];
-  const st = X.markReceived('T1', fixtureCodes[2], today, 'テスト店', '07:00', '田中', true, Date.now());
-  ok('受取済みが state に入る', !!(st.received && st.received['テスト店|07:00']), JSON.stringify(st.received));
-  ok('担当者が残る', (st.received['テスト店|07:00'] || {}).by === '田中');
+  const st = X.markReceived('T1', fixtureCodes[2], today, 'テスト店', '08:00', '田中', true, Date.now());
+  ok('受取済みが state に入る', !!(st.received && st.received['テスト店|08:00']), JSON.stringify(st.received));
+  ok('担当者が残る', (st.received['テスト店|08:00'] || {}).by === '田中');
   ok('シートは1行だけ', DB[X.SH.RECV].length === 1 && DB[X.SH.RECV][0][5] === '受取済み', 'rows=' + DB[X.SH.RECV].length);
 
-  X.markReceived('T1', fixtureCodes[2], today, 'テスト店', '07:00', '佐藤', true, Date.now());
+  X.markReceived('T1', fixtureCodes[2], today, 'テスト店', '08:00', '佐藤', true, Date.now());
   ok('押し直しても増えず担当者が入れ替わる', DB[X.SH.RECV].length === 1 && DB[X.SH.RECV][0][7] === '佐藤', 'rows=' + DB[X.SH.RECV].length + ' by=' + DB[X.SH.RECV][0][7]);
 
   const st2 = X.markReceived('T1', fixtureCodes[2], today, 'テスト店', '04:30', '田中', true, Date.now());
   ok('別の受取時間は別の行', DB[X.SH.RECV].length === 2 && !!st2.received['テスト店|04:30'], 'rows=' + DB[X.SH.RECV].length);
 
-  const st3 = X.markReceived('T1', fixtureCodes[2], today, 'テスト店', '07:00', '田中', false, Date.now());
-  ok('取消すと消える', !st3.received['テスト店|07:00'], JSON.stringify(st3.received));
+  const st3 = X.markReceived('T1', fixtureCodes[2], today, 'テスト店', '08:00', '田中', false, Date.now());
+  ok('取消すと消える', !st3.received['テスト店|08:00'], JSON.stringify(st3.received));
   ok('取消しても別の受取は残る', DB[X.SH.RECV].length === 1 && !!st3.received['テスト店|04:30'], 'rows=' + DB[X.SH.RECV].length);
 })();
 throws('設定に無い店舗は拒む', () => X.markReceived('T1', fixtureCodes[2], today, 'よその店', '07:00', '田中', true, Date.now()), /受取にありません/);
 throws('受取時間が違えば拒む', () => X.markReceived('T1', fixtureCodes[2], today, 'テスト店', '19:00', '田中', true, Date.now()), /受取にありません/);
-throws('PINが違えば拒む', () => X.markReceived('T1', fixtureCodes[4], today, 'テスト店', '07:00', '田中', true, Date.now()), /PIN/);
+throws('PINが違えば拒む', () => X.markReceived('T1', fixtureCodes[4], today, 'テスト店', '08:00', '田中', true, Date.now()), /PIN/);
 ok('受取記録シートが無くても画面は開ける', (function () {
   const keep = DB[X.SH.RECV]; delete DB[X.SH.RECV];
   try { const d = X.getDayState('T1', fixtureCodes[2], today); return !!d && JSON.stringify(d.received) === '{}'; }
