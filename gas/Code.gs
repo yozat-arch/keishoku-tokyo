@@ -10,6 +10,8 @@
 
 const SPREADSHEET_ID = '__TOKYO_PRIVATE_SHEET_ID__';
 const TZ = 'Asia/Tokyo';
+const BUSINESS_HOUR = 8; // 東京の営業日。消費期限は暦日時のまま判定する。
+const BUSINESS_START = ' '+String(BUSINESS_HOUR).padStart(2,'0')+':00';
 const SH = { MEAL:'弁当管理', TOURN: 'イベント', STOCK: '在庫設定', LOG: '在庫切れログ', CLOSE: '日次残数', POP: 'POP設定', TABLE: '卓', ORDER: '注文', NOTIFY: '通知待ち', RECV: '受取記録', DRINK: 'ドリンク', DOUT: 'ドリンク品切れ', PUSH: 'プッシュ購読' };
 const HEAD = {
   [SH.MEAL]: ['イベントID','イベント名','開催日','区分','品目','食数','対象','規定時刻','消費期限','肉の主菜','肉の数','肉の副菜','魚の主菜','魚の数','魚の副菜','丼①','丼①の数','丼②','丼②の数'],
@@ -160,7 +162,7 @@ function resetAdminPin() {
 
 function getTournaments() {
   return {
-    fieldVersion: 3, today: bizDate_(),   // 0〜4時台は前日を既定にする（注文の記録日と合わせる）
+    fieldVersion: 3, today: bizDate_(),   // 0〜7時台は前日を既定にする（注文の記録日と合わせる）
     list: tournaments_().filter(function (t) { return t.active; }).map(function (t) { return { id: t.id, name: t.name }; }),
   };
 }
@@ -214,7 +216,7 @@ function closedOrders_(tid, date) {
 
 /**
  * 在庫切れを記録する。clientAt は端末でボタンを押した時刻（オフライン再送時も押した時刻で記録するため）。
- * outAt（HH:MM）を指定すると、後から記録する場合の実際の在庫切れ時刻として扱う（5時より前は翌日）。note は備考。
+ * outAt（HH:MM）を指定すると、後から記録する場合の実際の在庫切れ時刻として扱う（8時より前は翌日）。note は備考。
  */
 function markSoldOut(tid, pin, date, names, staff, reqId, clientAt, outAt, note) {
   const t = staff_(tid, pin);
@@ -238,7 +240,7 @@ function tokyoSoldWrite_(t, date, names, staff, reqId, clientAt, outAt, note, sa
       const m = hm.match(/^(\d{1,2}):(\d{2})$/);
       if (!m || +m[1] > 23 || +m[2] > 59) throw new Error('在庫切れ時刻が正しくありません');
       outTime = new Date((saleDate||date) + 'T' + ('0' + m[1]).slice(-2) + ':' + m[2] + ':00+09:00');
-      if (+m[1] < 5) outTime = new Date(outTime.getTime() + 864e5); // 深夜（0〜4時台）は開催日の翌日
+      if (+m[1] < BUSINESS_HOUR) outTime = new Date(outTime.getTime() + 864e5); // 深夜（0〜7時台）は開催日の翌日
       if (outTime.getTime() > Math.max(at.getTime(), Date.now()) + 5 * 60000) throw new Error('在庫切れ時刻が記録時刻より後になっています');
     }
     const add = [];
@@ -436,15 +438,14 @@ function adminSetActive(pin, id, active) {
 
 /**
  * POP画面用。PIN不要（品目名・価格・在庫の有無だけを返す）。表示中のイベントのみ。
- * 営業日は5時切り替え（0〜4時台は前日の開催日として扱う）。date を渡すとその日を返す（確認用）。
+ * 営業日は8時切り替え（0〜7時台は前日の開催日として扱う）。date を渡すとその日を返す（確認用）。
  */
 function getPopState(tid, date) {
   const list = tournaments_().filter(function (t) { return t.active; });
   if (!tid) return { tournaments: list.map(function (t) { return { id: t.id, name: t.name }; }) };
   const t = list.filter(function (x) { return x.id === tid; })[0];
   if (!t) throw new Error('イベントが見つかりません（非表示のイベントは表示できません）');
-  const now = new Date();
-  const d = date || Utilities.formatDate(new Date(now.getTime() - 5 * 3600000), TZ, 'yyyy-MM-dd');
+  const d = date || bizDate_();
   return tokyoPublic_(t,d);
 }
 
@@ -499,9 +500,9 @@ function adminPopSave(pin, name, price, img) {
  * 注文は在庫を減らさない。依頼として記録するだけで、在庫切れの記録とは分ける。
  */
 
-function bizDate_() { return Utilities.formatDate(new Date(new Date().getTime() - 5 * 3600000), TZ, 'yyyy-MM-dd'); }
+function bizDate_() { return tokyoBiz_(new Date()); }
 function addDay_(d, n) { const x = new Date(d + 'T00:00:00+09:00'); x.setUTCDate(x.getUTCDate() + n); return Utilities.formatDate(x, TZ, 'yyyy-MM-dd'); }
-/** 受取時刻の実際の日時。0〜4時台は開催日の翌日として扱う（画面側と同じ規則） */
+/** 受取時刻の実際の日時。0〜7時台は開催日の翌日として扱う（画面側と同じ規則） */
 /** 'H:MM' も 'HH:MM' も受ける。桁を揃えないと文字列比較が狂う（9:00 が 23:00 より後になる） */
 function hm2_(v) { const m = str_(v).match(/^(\d{1,2}):(\d{2})$/); return m && +m[1] < 24 && +m[2] < 60 ? String(+m[1]).padStart(2, '0') + ':' + m[2] : ''; }
 /** 実在する日時か。書式だけ合っていて 2026-02-31 25:70 のような値は、文字列比較の販売判定を狂わせる */
@@ -512,7 +513,7 @@ function validDT_(v) {
   if (mo < 1 || mo > 12 || d < 1 || +m[4] > 23 || +m[5] > 59) return false;
   return d <= new Date(y, mo, 0).getDate();
 }
-function recvAt_(date, hm) { const t = hm2_(hm); if (!t) return ''; return (Number(t.slice(0, 2)) < 5 ? addDay_(date, 1) : date) + ' ' + t; }
+function recvAt_(date, hm) { const t = hm2_(hm); if (!t) return ''; return (Number(t.slice(0, 2)) < BUSINESS_HOUR ? addDay_(date, 1) : date) + ' ' + t; }
 function rnd_(n, chars) {
   const cs = chars || 'abcdefghjkmnpqrstuvwxyz23456789';
   let s = '';
@@ -2114,8 +2115,11 @@ function snackResolve_(plan,options){
     const date=(l.group==='jelly'?a['jelly-date']:l.saleKey?a[l.saleKey]:l.date);
     if(!validDate(date)||date<l.date&&l.group!=='jelly')fail(l.cell+' の販売日は受取日以降の日付にしてください。',question(l.group==='jelly'?'jelly-date':l.saleKey,l.cell));
     if(l.group!=='jelly'&&!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(recv))fail('受取時刻を確認してください。',question(l.recvKey,l.cell));
-    const exp=expiry(a['expiry-'+l.marker]||l.exp,l.group==='jelly'?date:l.date,recv,l);
-    if(exp&&exp<=date+'T'+(date===l.date&&recv?recv:'00:00'))fail(l.cell+' の期限は販売開始・受取より後にしてください。',question('expiry-'+l.marker,l.cell));
+    // 受取時刻が0時〜7時台なら、受取日は営業日の翌暦日。明示された期限日時はそのまま使う。
+    const receivedOn=recv&&recv<'08:00'?new Date(Date.parse(l.date+'T00:00Z')+86400000).toISOString().slice(0,10):l.date;
+    const exp=expiry(a['expiry-'+l.marker]||l.exp,l.group==='jelly'?date:receivedOn,recv,l);
+    const saleStart=date===l.date&&recv?receivedOn+'T'+recv:date+'T08:00';
+    if(exp&&exp<=saleStart)fail(l.cell+' の期限は販売開始・受取より後にしてください。',question('expiry-'+l.marker,l.cell));
     const actualRecv=date===l.date?recv:'';
     const nameField=question('name-'+l.cell,l.cell);
     const name=clean(l.name||a['name-'+l.cell],nameField);
@@ -2568,7 +2572,7 @@ function tokyoData_(t){
   });
   return {cfg,days,ops,counts,sold,received,closed,history};
 }
-function tokyoBiz_(d){return Utilities.formatDate(new Date(d.getTime()-18000000),TZ,'yyyy-MM-dd')}
+function tokyoBiz_(d){return Utilities.formatDate(new Date(d.getTime()-BUSINESS_HOUR*3600000),TZ,'yyyy-MM-dd')}
 // ゼリー、ポップコーン、YATSUDOKIの4品をイベント中ずっと掲示する。実在する入荷分から表示だけを補い、
 // 受取・売り切れ・期限・集計の対象となる items には架空の在庫を足さない。
 function tokyoShowcase_(m,date,today,now,items){
@@ -2592,7 +2596,7 @@ function tokyoShowcase_(m,date,today,now,items){
       const out=m.sold[key];
       card.received=true;
       card.sold=!!out&&out.day<=date;
-      if(!card.sold&&!m.closed[key]&&(it.stock>0||it.stock==='')&&(!it.exp||it.exp>(date>today?date+' 05:00':now)))card.available=true;
+      if(!card.sold&&!m.closed[key]&&(it.stock>0||it.stock==='')&&(!it.exp||it.exp>(date>today?date+BUSINESS_START:now)))card.available=true;
     }
   }
   const result=[];
@@ -2609,7 +2613,7 @@ function tokyoShowcase_(m,date,today,now,items){
 }
 function tokyoView_(t,date,db){
   const m=db||tokyoData_(t),now=tokyoWhen_(),today=bizDate_(),items=[],staffMeals=[],received={},scheduled=m.days.includes(date);
-  const start=date+' 05:00';
+  const start=date+BUSINESS_START;
   let closed=null;
   for(const origin of m.days){
     if(!scheduled||origin>date)continue;
@@ -2624,7 +2628,7 @@ function tokyoView_(t,date,db){
       const qty=counts[date]==null?limit:counts[date],untracked=qty==='';
       const due=!!it.exp&&it.exp<=now;
       if(carry&&it.meal){
-        // 22時便は販売用が翌5時、スタッフ用が翌6時まで。5時ちょうどに切れる便も未入力なら残す。
+        // 22時便の販売用は翌5時、スタッフ用は翌6時が期限。営業日が替わった後は元の営業日で記録する。
         if(date!==today||it.exp<start||!got||(due&&(out||finish)))continue;
       }else if(carry&&(mode==='day'||!got||limit===0||(out&&out.day<date)||finish&&finish.at<start||
           it.exp&&it.exp<=start||date>today))continue;
@@ -2654,7 +2658,7 @@ function tokyoPublic_(t,d){
     else if(v)info[k]={price:v.price,v:v.v,img:v.has};
     return {base:k,store:it.store,recv:it.carry?'':it.recv||'',exp:it.exp||'',sold:!!(it.soldOut||it.sold),state:it.state,ready:!!it.ready};
   });
-  return {name:t.name,date:d,days:st.days,now:st.now,items,info,opsVersion:2};
+  return {name:t.name,date:d,days:st.days,now:st.now,items,info,opsVersion:2,businessStartHour:BUSINESS_HOUR};
 }
 // 公開リポジトリには資料本体を置かない。東京の非公開HTMLリソースだけを読み出す。
 function tokyoManual(key,tid,pin){
@@ -2706,7 +2710,7 @@ function tokyoQuickAdd(pin,tid,date,id,spec){
     if(!name||name!==popBase_(name)||[name,store].some(v=>v.length>80||/^[=+@-]|[\r\n|]/.test(v))||
         Object.prototype.hasOwnProperty.call(Object.prototype,name))throw Error('商品名・店舗名を確認してください。末尾の全角括弧は入荷分の識別に使います');
     if(!Number.isSafeInteger(stock)||stock<=0||!Number.isSafeInteger(price)||price<=0)throw Error('個数・ドリチケは1以上の整数です');
-    if(spec.recv&&!recv||!exp&&!spec.exempt||exp&&(!validDT_(exp)||exp<=(recvAt_(date,recv)||date+' 05:00')||exp<=tokyoWhen_()))throw Error('受取・期限の日時を確認してください');
+    if(spec.recv&&!recv||!exp&&!spec.exempt||exp&&(!validDT_(exp)||exp<=(recvAt_(date,recv)||date+BUSINESS_START)||exp<=tokyoWhen_()))throw Error('受取・期限の日時を確認してください');
     if(image&&(!/^data:image\/(jpeg|webp|png);base64,[a-zA-Z0-9+/]+={0,2}$/.test(image)||image.length>49000))throw Error('写真の形式とサイズを確認してください');
     const items=db.cfg[date],batch=store+'|'+recv;
     const nowSale=!!spec.start;
