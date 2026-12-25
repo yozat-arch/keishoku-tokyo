@@ -2514,6 +2514,13 @@ function tokyoPopcorn_(base,store){
 function tokyoSoba_(name,store){
   return str_(store)==='年末年始限定'&&popBase_(name)==='【くじ付】年越しそば';
 }
+// コラボクッキーは納品日の一行をイベントの最終日まで使う。
+function tokyoCookie_(it){
+  return it.store==='BLVCK PARIS'&&popBase_(it.name)==='BLVCK PARIS × JOPT オリジナルクッキー';
+}
+function tokyoPreStocked_(it){
+  return !it.recv&&!it.exp&&(tokyoSoba_(it.name,it.store)||tokyoCookie_(it));
+}
 function tokyoUntracked_(name,store,stock,recv,exp){
   return !str_(stock)&&!str_(exp)&&(tokyoPopcorn_(popBase_(name),str_(store))||
     (!str_(recv)&&tokyoSoba_(name,store)));
@@ -2522,7 +2529,7 @@ function tokyoMode_(it){
   const n=popBase_(it.name).normalize('NFKC');
   const jelly=tokyoJelly_(n,it.store);
   const baked=/yatsudoki|ヤツドキ/i.test(n+it.store)&&/バウム|バーム|フィナンシェ|どら焼|どらやき|焼き?菓子|マドレーヌ|クッキー|サブレ|ガレット|パウンド|ラスク/.test(n);
-  return jelly||baked||tokyoPopcorn_(n,it.store)?'event':'day';
+  return jelly||baked||tokyoPopcorn_(n,it.store)||tokyoCookie_(it)?'event':'day';
 }
 function tokyoData_(t){
   const id=t.id, cfg=config_(id,true), days=Object.keys(cfg).sort();
@@ -2570,7 +2577,9 @@ function tokyoShowcase_(m,date,today,now,items){
     for(const it of m.cfg[origin]){
       if(it.meal)continue;
       const base=popBase_(it.name);
-      if(!tokyoJelly_(base,it.store)&&!tokyoPopcorn_(base,it.store)){
+      if(tokyoCookie_(it)){
+        if(origin>date)continue;
+      }else if(!tokyoJelly_(base,it.store)&&!tokyoPopcorn_(base,it.store)){
         if(!/^(YATSUDOKI|ヤツドキ)$/i.test(it.store))continue;
         const name=base.normalize('NFKC').replace(/\s/g,'').replace(/^(YATSUDOKI|ヤツドキ)/i,'');
         if(!/^(バターバウム(プレーン|ショコラ)|フィナンシェ|バターどら焼き)$/.test(name))continue;
@@ -2579,7 +2588,7 @@ function tokyoShowcase_(m,date,today,now,items){
       if(origin>date)continue;
       const card=byName.get(base),key=tokyoKey_(origin,it.name);
       card.planned=true;
-      if(!m.received[tokyoKey_(origin,it.store+'|'+it.recv)])continue;
+      if(!tokyoPreStocked_(it)&&!m.received[tokyoKey_(origin,it.store+'|'+it.recv)])continue;
       const out=m.sold[key];
       card.received=true;
       card.sold=!!out&&out.day<=date;
@@ -2608,7 +2617,7 @@ function tokyoView_(t,date,db){
       const base=popBase_(it.name),key=tokyoKey_(origin,it.name),carry=origin!==date;
       const mode=tokyoMode_(it),batch=it.store+'|'+it.recv;
       const actual=it.recv?recvAt_(origin,it.recv):'';
-      const preStocked=!it.recv&&!it.exp&&tokyoSoba_(base,it.store);
+      const preStocked=tokyoPreStocked_(it);
       const got=it.meal?actual<=now:preStocked||m.received[tokyoKey_(origin,batch)],out=m.sold[key],finish=m.closed[key];
       const counts=m.counts[key]||{},prior=Object.keys(counts).filter(d=>d<date).sort().pop();
       const limit=prior?counts[prior]:it.stock;
