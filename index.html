@@ -2933,13 +2933,14 @@ function warnTag(w){
 }
 // 写真と同じ商品名でまとめる。登録時には必ず元の入荷分のキーに戻す。
 const groups=[
-  ['soba','年末年始限定'],['bento','お弁当'],['rice','おにぎり'],['bread','パン'],['sweet','甘味'],['jelly','ゼリー'],['popcorn','ポップコーン'],['other','その他']
+  ['soba','年末年始限定'],['bento','お弁当'],['rice','おにぎり'],['collab','コラボ商品'],['bread','パン'],['sweet','甘味'],['jelly','ゼリー'],['popcorn','ポップコーン'],['other','その他']
 ];
 function category(item){
   const store=String(item.store||'').normalize('NFKC').replace(/\s/g,'');
   const name=String(item.base||'').normalize('NFKC').replace(/\s/g,'');
   if(name==='【くじ付】年越しそば')return 'soba';
   if(store==='プレイヤー弁当')return 'bento';
+  if(store==='BLVCKPARIS'&&name==='BLVCKPARIS×JOPTオリジナルクッキー')return 'collab';
   if(store==='myEureka'&&name.startsWith('ポップコーン'))return 'popcorn';
   if(/ゼリー|inゼリー|ウ[ィイ]ダーイン/i.test(name+store))return 'jelly';
   if(/おにまる|おにぎり|おむすび|ピーコック|peacock/i.test(store)||/おにぎり|おむすび|ツナマヨ|ちりめん柚子|とびことたくあん/.test(name))return 'rice';
@@ -3089,7 +3090,7 @@ function salesCatalog(d){
   const tags=[['all','すべて'],...visible].map(([k,v])=>`<button type="button" aria-pressed="${d.group===k}" onclick="dailyGroup('${k}')">${v}</button>`).join('');
   const name=[...saleModes,...saleAlerts].find(([k])=>d.filter===k)?.[1];
   const selling=k=>chosen.some(r=>r.group===k&&salesMatch(r,'selling'));
-  const rank=k=>k==='soba'?-1:k==='bento'?0:selling(k)?1:2;
+  const rank=k=>k==='soba'?-1:k==='bento'?0:k==='rice'?1:k==='collab'?2:selling(k)?3:4;
   const list=visible.slice().sort(([a],[b])=>rank(a)-rank(b)).map(([k,label])=>{
     const items=chosen.filter(r=>r.group===k);
     const note=k==='bento'?'<span class="mealNote">※お弁当の写真はイメージです。内容は日替わりです。</span>':'';
