@@ -306,8 +306,8 @@ async function pick() {
 function choose(id) { P.tid = id; setParam(); start(); }
 
 /* --- 表示 --- */
-function addDay(d, n) { const x = new Date(d + 'T00:00:00+09:00'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
-function recvAt(date, hm) { if (!hm) return ''; const [h] = hm.split(':').map(Number); return (h < 5 ? addDay(date, 1) : date) + ' ' + hm.padStart(5, '0'); }
+function addDay(d, n) { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
+function recvAt(date, hm) { if (!hm) return ''; const [h] = hm.split(':').map(Number); return (h < 8 ? addDay(date, 1) : date) + ' ' + hm.padStart(5, '0'); }
 function nowStr() {
   // サーバー時刻を基準に、取得からの経過分を足す（端末の時計がずれていても表示がずれないように）
   const base = new Date(S.data.now.replace(' ', 'T') + ':00+09:00').getTime() + (Date.now() - S.fetchedAt);
@@ -535,8 +535,8 @@ function dbSet(store, key, val) { db().then(x => { if (x) x.transaction(store, '
 function dbPut(n, v, d) { dbSet('img', n, { v, d }); }
 function dbDel(n) { db().then(x => { if (x) x.transaction('img', 'readwrite').objectStore('img').delete(n); }).catch(() => { }); }
 
-// 営業日（JST の 現在−5時間 の日付）。保存した内容が今日のものかを、通信せずに判定するために使う
-function bizDate() { return new Date(Date.now() + 4 * 3600000).toISOString().slice(0, 10); }
+// 営業日（JST の 現在−8時間 の日付）。保存した内容が今日のものかを、通信せずに判定するために使う
+function bizDate() { return new Date(Date.now() + (9-8) * 3600000).toISOString().slice(0, 10); }
 // 前回の表示内容を先に出してから通信する。回線が遅い会場でも、開いた瞬間に画面が出るようにする
 async function restore(gen) {
   if (S.data) return;
