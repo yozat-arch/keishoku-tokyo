@@ -347,14 +347,65 @@ body.tv{background:#f1f5fa;overflow:hidden;--pad:clamp(14px,3vw,70px);height:100
  .tv:not(.overview) .grid.collab .english{font-size:clamp(14px,min(1.85vw,3.1vh),64px);margin-top:1.4vh}
  .tv:not(.overview) .grid.collab .detail{font-size:clamp(20px,min(3vw,5.4vh),100px)}
 }
+/* 季節の見出し。通常日はテーマ色もレイアウトも従来どおり。 */
+#festiveArt,.greeting{display:none}
+.tv[data-festival]{background-color:var(--tint);background-image:linear-gradient(125deg,#fff7,transparent 40%,#fff4 88%),radial-gradient(#9b77330e 1px,transparent 1px);background-size:auto,9px 9px;--blue:var(--accent)}
+.tv[data-festival="christmas"]{--accent:#075747;--tint:#edf4ee;--head:#053c34;--ink:#132f2d}
+.tv[data-festival="eve"]{--accent:#1a416f;--tint:#eff2f8;--head:#132945}
+.tv[data-festival="newyear"]{--accent:#a22120;--tint:#fbf3e7;--head:#941d22;--ink:#321e1e}
+.tv[data-festival] header{position:relative;isolation:isolate;flex:0 0 auto;background:var(--head);color:#fffcf2;border:0}
+.tv[data-festival] #festiveArt{display:block;position:absolute;width:100%;height:100%;inset:0;z-index:-1;pointer-events:none}
+.tv[data-festival] .top{display:grid;grid-template-columns:1fr 1.15fr 1fr;column-gap:0;height:clamp(10.8vh,8vw,16.5vh);padding:0 0 .23vh}
+.tv[data-festival] .badge-logo{border-radius:.63vw;height:min(4.35vw,8.1vh);width:min(4.35vw,8.1vh)}
+.tv[data-festival] .brand{font:600 min(1.18vw,2.3vh)/1.35 "Avenir Next",system-ui,sans-serif;letter-spacing:.075em;color:#ffe3a4}
+.tv[data-festival] .title{gap:.95vw}
+.tv[data-festival] .title h1{font-size:min(1.95vw,3.8vh);letter-spacing:.04em;color:#fffdf7}
+.tv[data-festival] #tvDate{margin-left:auto;line-height:1.36;font-size:min(1.51vw,2.96vh);color:#fffdf7;white-space:nowrap;font-weight:650}
+.tv[data-festival] #tvDate small{font-size:min(1.07vw,1.98vh);color:#ffdf9e;letter-spacing:.13em;margin-top:.33vh;margin-right:.31vw}
+.tv[data-festival] .greeting{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.52vh;color:#fff2ce;white-space:nowrap;line-height:1.08;text-shadow:0 .1em .4em #30080949}
+.tv[data-festival] .greeting strong{font-family:"Hiragino Mincho ProN","Yu Mincho",YuMincho,serif;font-size:min(2.87vw,5.5vh);line-height:1.14;font-weight:700;letter-spacing:.2em;padding-left:.2em}
+.tv[data-festival] .greeting small{display:flex;align-items:center;gap:.75vw;color:#f5d187;font:600 min(.91vw,1.76vh)/1.3 "Avenir Next",Arial,sans-serif;letter-spacing:.23em;padding-left:.23em}
+.tv[data-festival] .greeting small:before,.tv[data-festival] .greeting small:after{display:block;content:"";height:1px;width:2.3vw;background:currentColor;opacity:.68}
+.tv[data-festival="christmas"] .greeting strong{font:italic 500 min(3.48vw,6.5vh)/1.16 Baskerville,"Times New Roman",serif;letter-spacing:-.024em;padding-left:0}
+.tv[data-festival="christmas"] .greeting small{font-size:min(.84vw,1.66vh);letter-spacing:.33em}
+.tv[data-festival] .category{color:var(--accent);font-weight:750}
+.tv[data-festival] .category:after{background:linear-gradient(90deg,#bb955880,#be975544)}
+.tv[data-festival] #bentoNote{position:absolute;right:var(--pad);bottom:-5.4vh;line-height:5.4vh;background:var(--tint);padding-left:1.25vw;z-index:3;margin:auto;white-space:nowrap;font-size:min(1.36vw,2.03vh);font-weight:700;color:#bb162a}
+.tv[data-festival]:is(.overview,:has(#notice:not([hidden]))) #bentoNote{position:static;display:block;background:var(--tint);line-height:3.7vh;padding:0;white-space:normal;text-align:center}
+.tv[data-festival] #festiveArt{height:clamp(10.8vh,8vw,16.5vh)}
+.tv[data-festival] .category{margin:0;height:5.5vh;flex:none;line-height:1.2;font-size:min(2.05vw,3.1vh)}
+.tv[data-festival] #tvPages button[aria-current=true]{background:var(--accent);color:#fff}
+.tv[data-festival] .product{box-shadow:0 2px 9px #3830250c,0 0 0 1px #6047290b}
+.tv[data-festival] #layoutButton,.tv[data-festival] #slideTime{color:var(--accent)}
+.tv[data-festival] .product.ended .status{color:#41484c}
+.tv[data-festival] #tvPages button{font-size:clamp(12px,1.9vh,36px);padding:.34em .72em}
+.tv[data-festival] #tvPages{gap:min(.54vw,12px)}
+.tv[data-festival] .product:not(.ended) .detail{color:var(--accent)}
+
+@media(max-aspect-ratio: 1 / 1){
+ .tv[data-festival] .top,.tv[data-festival] #festiveArt{height:11vh}
+ .tv[data-festival] .title h1{font-size:2.6vw}
+ .tv[data-festival] .brand,.tv[data-festival] #tvDate{font-size:1.82vw}
+ .tv[data-festival] .badge-logo{display:none}
+ .tv[data-festival] #tvDate small{font-size:1.55vw}
+ .tv[data-festival] .category{font-size:2.8vw}
+ .tv[data-festival] #bentoNote{font-size:1.94vw}
+}
+
+@media(max-width:740px){
+ .tv[data-festival] .title h1{white-space:nowrap}
+ .tv[data-festival] #tvPages button{font-size:12px}
+ .tv[data-festival] #tvDate small{letter-spacing:0}
+}
 </style>
 </head>
 <body>
-<header><div class="shell">
+<header><canvas id="festiveArt" aria-hidden="true"></canvas><div class="shell">
   <div class="top">
     <div class="title"><img class="badge-logo" src="assets/icon-192.png" alt="JOPT">
       <div><div class="brand" id="eventName">東京</div><h1>軽食メニュー</h1></div>
     </div>
+    <div class="greeting" aria-hidden="true"><strong></strong><small></small></div>
     <p id="bentoNote" hidden>※お弁当の写真はイメージです。内容は日替わりです。</p>
     <div id="tvDate" hidden></div>
     <div class="update"><button class="refresh" id="refresh" type="button">更新</button><span id="sync" role="status"></span></div>
@@ -639,7 +690,7 @@ function screenRender(items,now,direction){
   const page=pages[view.page];
   byId('bentoNote').hidden=!page?.entries.some(p=>p.group==='bento');
   const mode=selected<today?'販売終了':selected>today?'販売予定':'本日のメニュー';
-  tvDate.innerHTML=fullDate(selected)+'<small>'+mode+'</small>';
+  monitorHeading(nowTokyo(),selected,mode);
   tvBar.hidden=false;
   byId('count').textContent=pages.length?(view.page+1)+' / '+pages.length:'';
   for(const k of ['backPage','forwardPage','pause'])byId(k).disabled=pages.length<2;
@@ -694,6 +745,332 @@ function setupSlideTime(){
   dialog.onclose=()=>{screenState.last=Date.now()};
   return ()=>dialog.open?Infinity:overview?10000:seconds*1000;
 }
+// Only the masthead is animated. Draw in a fixed design space, with a cached matte.
+function seasonalArt(make){
+  const pi=Math.PI,tau=pi*2,cos=Math.cos,sin=Math.sin,W=1600,H=128;
+  let c,seed=42;
+  function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+  function save(x,y,a=0,s=1){c.save();c.translate(x,y);c.rotate(a);c.scale(s,s)}
+  function end(){c.restore()}
+  function grad(x,y,u,v,colors){const g=c.createLinearGradient(x,y,u,v);colors.forEach((f,i)=>g.addColorStop(i/(colors.length-1),f));return g}
+  function dot(x,y,r,f){c.fillStyle=f;c.beginPath();c.arc(x,y,r,0,tau);c.fill()}
+  function oval(x,y,w,h,a,f){c.fillStyle=f;c.beginPath();c.ellipse(x,y,w,h,a,0,tau);c.fill()}
+  function glow(x,y,r,ink){const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,ink);g.addColorStop(1,'rgba(255,223,147,0)');dot(x,y,r,g)}
+  function line(pts,ink,weight=1,fill=null){
+    c.beginPath();c.moveTo(...pts[0]);
+    for(let i=1;i<pts.length;i++) {const p=pts[i]; if(p.length===6)c.bezierCurveTo(...p);else if(p.length===4)c.quadraticCurveTo(...p);else c.lineTo(...p)}
+    if(fill){c.fillStyle=fill;c.fill()}
+    if(ink){c.strokeStyle=ink;c.lineWidth=weight;c.stroke()}
+  }
+  function star(x,y,r,f,rot=0,s=1){
+    save(x,y,rot,r);c.scale(s,1);
+    c.beginPath();c.moveTo(0,-1);for(let i=0;i<4;i++){c.quadraticCurveTo(.07,-.08,1,0);c.rotate(pi/2)}c.closePath();c.fillStyle=f;c.fill();end()
+  }
+  function shine(x,y,r,t,phase=0){
+    const a=.5+.5*cos(t*2.5+phase),k=.33+.67*a*a;
+    glow(x,y,r*1.85*k,'rgba(255,219,133,'+(.22+.34*a)+')');
+    star(x,y,r*k,'#fff5c8',.085*sin(t+phase),.7);
+    star(x,y,r*.41*k,'#fcdc9e',pi*.25,.98);
+    dot(x,y,Math.max(.45,r*.1*k),'#fffefa')
+  }
+  function frost(x,y,r,opacity,angle){
+    save(x,y,angle,r);c.globalAlpha*=opacity;c.lineCap='round';
+    for(let i=0;i<6;i++){
+      line([[0,0],[0,-.98]],'#fffcf4',.075);
+      line([[-.21,-.83],[0,-.63],[.21,-.83]],'#fffcf4',.074);
+      line([[-.19,-.47],[0,-.3],[.19,-.47]],'#fffcf4',.066);c.rotate(tau/6)
+    }end()
+  }
+  function pine(x,y,length,angle,sc){
+    save(x,y,angle,sc);c.lineCap='round';
+    line([[0,0],[length*.6,-10,length,-2]],'#866b48',2);
+    const ks=['#72977d','#94ab76','#3b775d','#28664f','#659573','#1f513d','#9da976'];
+    for(let i=0;i<92;i++){
+      const t=i/91,at=t*length,d=-sin(t*3)*5-2*t,sign=i%2?1:-1;
+      let n=(12+rand()*22)*(1-t*.58),dy=sign*n*(.58+rand()*.47);
+      line([[at,d],[at+n*.3,d+dy*.62,at+n*(.7+rand()*.54),d+dy]],ks[Math.floor(rand()*ks.length)],.6+rand()*.96)
+    }end()
+  }
+  function berry(x,y,s){
+    save(x,y,0,s);for(let [a,b] of [[-5,1],[4,4],[1,-4]]){
+      const g=c.createRadialGradient(a-2,b-2,0,a,b,6);g.addColorStop(0,'#fe8a71');g.addColorStop(.44,'#cf3037');g.addColorStop(1,'#740f23');dot(a,b,5.5,g);dot(a-1.7,b-2,.9,'#ffe3b0')
+    }end()
+  }
+  function ribbon(x,y,r,rot){
+    save(x,y,rot,r/11);
+    for(const side of [-1,1]){save(0,0);c.scale(side,1);
+      line([[0,0],[7,-12,17,-8,12,-1],[10,2,5,1,0,0]],'#ffce92',.55,'#ac2035');
+      line([[1,0],[6,-6,12,-5,12,-2]],'#ff8882',.6);
+      line([[0,0],[2,7,10,7,9,15],[6,11],[4,14],[6,8,0,8,0,0]],'#dc5862',.4,'#aa2031');end()
+    }dot(0,0,2.7,'#eeb962');end()
+  }
+  function ball(x,len,r,red,style,a,t){
+    save(x,-3,.064*sin(t*1.18+a)+.011*sin(t*2.07+a));
+    const gold=grad(-r,0,r,3,['#9b5a25','#ffe7a0','#fff6c7','#e7ad52','#94561e']);
+    line([[0,0],[0,len-r-4]],'#efd394',1.15);
+    c.fillStyle=gold;c.fillRect(-r*.18,len-r-5,r*.36,8);
+    line([[-3,len-r-5],[-4,len-r-12,4,len-r-12,3,len-r-5]],'#f8d38e',1.1);
+    c.translate(0,len);
+    const g=c.createRadialGradient(-r*.36,-r*.52,r*.01,0,0,r*1.05);
+    for(const [pos,v] of (red?[[0,'#ffb28a'],[.27,'#de4340'],[.67,'#b71b32'],[.93,'#650c27'],[1,'#f16e52']]:[[0,'#fffce1'],[.26,'#ffe9a7'],[.66,'#e0a144'],[.92,'#97501c'],[1,'#ffe293']]))g.addColorStop(pos,v);
+    dot(0,0,r,g);
+    c.beginPath();c.arc(0,0,r,0,tau);c.strokeStyle='#ffde91';c.lineWidth=.84;c.stroke();
+    c.save();c.clip();
+    if(style===0){
+      c.globalAlpha=.74;
+      for(let i=-3;i<=3;i++)line([[0,-r],[i*r*.37,-r*.56,i*r*.37,r*.65,0,r]],'#fff1b2',.87);
+      for(let i=0;i<14;i++)star(cos(i*1.7)*r*.72,sin(i*2.4)*r*.8,1.5,'#fff9bc')
+    }else if(style===1){
+      for(let i of [-.69,-.59,.49,.59])line([[-r,r*i],[0,r*(i+.35),r,r*i]],'#ffdda1',1);
+      frost(0,r*.03,.48*r,.97,.04);
+    }else{
+      for(let i=-4;i<4;i++)line([[-r,r*(.38*i)],[0,r*(.38*i+.9),r,r*(.38*i-.6)]],'#fff2c4',1.8)
+    }c.restore();
+    oval(-r*.43,-r*.56,r*.26,r*.105,-.65,'#fff8e8a8');
+    if(red)ribbon(0,-r-4,.55*r,-.1);
+    shine(-r*.62,-r*.57,r*.3,t,a);
+    end()
+  }
+  function xmasBase(){
+    c.fillStyle=grad(0,0,W,5,['#042f2c','#064a3c','#07362f','#054636','#052c2d']);c.fillRect(0,0,W,H);
+    for(let i=0;i<60;i++){
+      const x=rand()*W,y=rand()*H;
+      if((x>322&&x<558)||(x>1042&&x<1278))glow(x,y,8+rand()*28,'rgba(255,220,118,.13)');
+    }
+    for(let side=0;side<2;side++){
+      save(side?W:0,0);if(side)c.scale(-1,1);
+      for(let i=0;i<2;i++)for(let j=0;j<26;j++){
+        let x=j*26-22+rand()*16,h=14+rand()*64;
+        if(x>516)h*=.32;save(x,H,0,h*.01);
+        c.globalAlpha=i===1?.48:.24;
+        for(let k=0;k<5;k++) {
+          let y=-100+16*k,w=11+5*k;
+          line([[0,y],[w*.45,y+18,w,y+34],[w*.45,y+30],[w*.35,y+36],[0,y+32],[-w*.5,y+37],[-w*.4,y+30],[-w,y+34],[-w*.33,y+18,0,y]],null,0,i===1?'#022e28':'#7fac84')
+        } end()
+      }
+      for(let i=0;i<4;i++)pine(-28+i*12,-20,102-i*11,.28+i*.41,1.01);
+      for(let [x,y,l,a,s] of [[292,-12,112,.24,.95],[303,-9,88,.48,.94],[354,-8,114,.28,.93],[390,-7,88,.19,1],[479,-14,87,.19,.9],[562,-17,69,2.6,.92]]){
+        pine(x,y,l,a,s)
+      }
+      berry(346,18,1.02);berry(420,11,.93);berry(25,40,.93);berry(512,9,.64);
+      c.lineCap='round';line([[22,-4],[162,30,342,-28,440,7],[571,44,607,11,675,-2]],'#deb76999',.7);
+      for(let j=0;j<26;j++){
+        const x=25+j*24,y=4+sin(j*.45)*6+((j>16)?sin((j-17)*.36)*14:0);glow(x,y,7,'#ffca53c9');dot(x,y,1.7,'#ffe4a7');
+      }
+      end()
+    }
+    frost(335,91,10,.72,.2);frost(1030,30,9,.67,-.07);
+    frost(1370,110,6,.5,.3);frost(561,60,11,.54,.36);
+  }
+  function xmasMove(t){
+    for(let x of [0,1]){
+      save(x?W:0,0);if(x)c.scale(-1,1);
+      ball(383,x?59:70,x?16:18,!x,1,1.1+3*x,t);
+      ball(447,x?76:83,27,!!x,x?1:0,3.45+x,t);
+      ball(508,x?48:42,15.8,!x,2,.25+2*x,t);
+      end()
+    }
+    seed=853;
+    for(let i=0;i<114;i++){
+      let x=rand()*W,y=(rand()*175+t*(9+rand()*19))%175-20;
+      x+=sin(t*.82+i*5+y*.023)*(4+rand()*9)+5*cos(t*.39);
+      const r=.56+rand()*1.54;
+      const a=(x<318||x>1282||x>575&&x<1025)?.26:.83;
+      if(i%10===0&&a>.55)frost(x,y,5.9,a,.24*t+i);
+      else dot(x,y,r,'rgba(255,255,247,'+a*(.58+.42*cos(y*.09+i)**2)+')')
+    }
+    for(let [i,p] of [[323,47],[408,96],[536,85],[582,37],[1026,91],[1089,70],[1195,99],[1263,55],[1417,12],[208,10]].entries())shine(...p,8+i%4*2,t,i*1.37)
+  }
+  function flower(x,y,r,angle,scheme){
+    const colors=[['#fff9df','#eec069','#cb3b27'],['#b32324','#ffdf90','#ffefbe'],['#f47762','#ffe599','#fff7cd'],['#dfad56','#ffe8a7','#ffffec']][scheme];
+    save(x,y,angle,r/20);
+    for(let i=0;i<5;i++){
+      c.rotate(tau/5);c.beginPath();c.ellipse(0,-10.7,8.9,10.3,0,0,tau);c.fillStyle=colors[0];c.fill();
+    }
+    for(let i=0;i<5;i++){
+      c.rotate(tau/5);line([[-6,-6],[-14,-20,3,-25,8,-14]],colors[1],.63);
+    }
+    for(let i=0;i<10;i++){c.rotate(pi/5);let y=i%2?8:10.7;line([[0,0],[0,-y]],colors[1],.9);dot(0,-y,1.18,colors[2])}
+    dot(0,0,3.2,colors[1]);end()
+  }
+  function kumo(x,y,s,col){
+    save(x,y,0,s);
+    c.strokeStyle=col;c.lineCap='round';c.lineWidth=4;
+    for(const [a,b,d,w] of [[0,0,119,5],[24,-5,105,6],[38,-10,86,5],[70,-15,146,4],[64,5,148,5],[124,0,161,1],[0,-6,16,1.5],[-20,-1,-6,2],[156,7,183,1.3]])line([[a,b],[d,b]],col,w);
+    end()
+  }
+  function waves(x,y,r,cols,rows,col){
+    save(x,y);c.strokeStyle=col;c.lineWidth=.93;
+    for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+      let X=i*r*1.73+(j%2)*.865*r,Y=j*r*.67;
+      for(let k=1;k<=5;k++){c.beginPath();c.arc(X,Y,r*k/5,1.135*pi,1.865*pi);c.stroke()}
+    }end()
+  }
+  function japanBase(eve){
+    c.fillStyle=grad(0,0,W,0,eve?['#101e3a','#173960','#132847','#163354','#0d2039']:['#7b111d','#aa2721','#97191d','#b02c21','#801723']);c.fillRect(0,0,W,H);
+    waves(-8,27,21,13,10,'#ffdc9227');waves(1250,13,21,12,11,'#ffdc9227');
+    for(let i=0;i<38;i++){
+      let x=rand()*W,y=rand()*H;
+      if(x<275||x>1280||x>580&&x<1010)continue;
+      save(x,y,rand()*pi);c.fillStyle='rgba(255,222,143,.49)';c.fillRect(-2,-2,2+rand()*3,2+rand()*4);end()
+    }
+    for(let s=0;s<2;s++){
+      save(s?1600:0,0);if(s)c.scale(-1,1);
+      for(let i=0;i<13;i++){
+        let y=61+i*3.4;
+        line([[-3,y],[77,136+i*3,145,118+i*3,257,124+i*3],[344,119+i*3,453,90+i*2,515,98+i*3],[600,106+i*3,621,135+i*2,696,126+i]],i===2||i===9?'#f9d689aa':'#e9be6d5d',i===2?2:.64);
+      }
+      end()
+    }
+    // Gold and ivory blossom branch.
+    save(32,0);
+    for(let [q,w] of [[[[282,138],[356,118],[436,59],[467,55],[520,19]],5],[[[368,110],[386,73],[402,20]],3],[[[404,79],[447,96],[506,86]],2],[[[463,57],[458,28],[432,10]],2],[[[322,126],[337,78],[332,62]],1.5],[[[464,95],[481,68]],1.7]]){
+      line(q,'#c0924c',w);line(q,'#f5d997',.75)
+    }
+    for(const [x,y,r,a] of [[369,98,19,-.8],[394,60,17,1.2],[478,52,13,.8],[437,79,17,-.1],[317,101,18,-1.1],[352,80,17,-2.4]]){
+      for(let j=0;j<19;j++){let b=a-.92+j*.085;line([[x,y],[x+r*1.52*cos(b),y+r*1.52*sin(b)]],j%2?'#d6b460':'#ffecab',1.2)}
+    }
+    for(let q of [[342,94,20,.18,1],[386,98,28,.08,0],[418,52,24,.8,1],[449,87,16,.1,2],[476,43,17,.5,0],[395,24,9,.13,0],[327,59,10,.7,3],[513,19,8,.63,2],[466,12,7,.5,3],[502,87,8,.3,0],[356,119,15,.7,3],[27,20,17,.25,0],[7,52,9,.2,1],[1577,112,19,.4,0],[1595,84,12,.8,1]]){if(q[0]>600||q[0]<70)q[0]-=32;flower(...q)}
+    end()
+  }
+  function japanMove(t,eve){
+    save(-24,0);
+    const x=1196,y=eve?47-3*sin(t*.5):76-21*(.5-.5*cos(t*.54));
+    glow(x,y,91,eve?'#ffe79e4d':'#ffbd664f');
+    dot(x,y,33,grad(x,y-36,x,y+33,['#fff1bd','#f6d386','#db9a36']));
+    if(eve){for(let i=0;i<5;i++)dot(x-14+sin(i*3.3)*11,y+cos(i*3.3)*12,i+2,'#bc803324')}
+    if(!eve){
+      c.save();c.globalAlpha=.55;
+      for(let i=0;i<36;i++){
+        const k=i*tau/36+.007*t;
+        line([[x+38*cos(k),y+38*sin(k)],[x+72*cos(k),y+72*sin(k)]],'#ffdb91',i%2?1.1:.45)
+      }end()
+    }
+    kumo(1035+sin(t*.49)*17,54,.75,'#f8d2869c');
+    kumo(1186+cos(t*.37)*16,64,.52,'#fce5aeb8');
+    const peak=eve?'#35618a':'#325773';
+    line([[966,127],[1046,99,1092,65,1120,40],[1134,43],[1145,39],[1160,42],[1215,90,1267,117,1333,128],[966,128]],'#ffdf99',1.7,grad(1060,53,1170,124,[peak,eve?'#142f52':'#172e46']));
+    line([[1034,106],[1116,50],[1098,80],[1106,76],[1078,103],[1141,58],[1126,89],[1147,68],[1152,91],[1162,71],[1194,100],[1185,80],[1259,116],[1157,45],[1125,45]],null,0,'#94aec288');
+    line([[1068,80],[1092,62,1119,40],[1134,42],[1146,38],[1160,41],[1190,66,1210,80],[1171,65],[1182,79],[1158,63],[1160,75],[1147,61],[1134,78],[1137,63],[1105,85],[1118,65],[1097,75],[1107,62],[1083,77]],null,0,'#fff3d4');
+    for(let j=0;j<4;j++)line([[992,126+j*2],[1087,88+j*8,1133,116+j*6,1182,104+j*7],[1219,94+j*5,1270,102+j*3,1322,129]],'#edbb6c8a',.9)
+    kumo(961+sin(t*.44)*24,114,1.19,'#d5a34e');kumo(1187+sin(t*.48+2)*19,100,.76,'#ffe2a4');
+    end();
+    kumo(464+cos(t*.42)*13,111,.63,'#f8cd79');
+    seed=734;
+    for(let i=0;i<63;i++){
+      const dx=rand()*W,dy=(rand()*164+t*(5+rand()*14))%164-18;
+      const size=1.6+rand()*4.6;let a=sin(t*(1+rand())+i);
+      save(dx+14*sin(.6*t+dy*.025+i),dy,.9*t+i);
+      c.globalAlpha=(dx<315||dx>1300||dx>580&&dx<1000)?.22:.8;
+      c.fillStyle=a>0?'#efb457':'#ffe6a0';c.fillRect(-size/2,-size/2,size*(.16+Math.abs(a)),size*.84);end()
+    }
+    for(const [i,p] of [[365,36],[463,56],[557,74],[1037,44],[1228,26],[1244,79],[985,92],[427,111]].entries())shine(...p,i%2?6:10,t*.78,i*1.56)
+  }
+  const matte=new Map();
+  function draw(ctx,theme,t,w,h){
+    const xmas=theme==='christmas',eve=theme==='eve';
+    if(!matte.has(theme)){
+      const bg=make(2400,192);c=bg.getContext('2d');c.scale(1.5,1.5);seed=218;
+      if(xmas)xmasBase();else japanBase(eve);
+      seed=1088;
+      for(let i=0;i<12200;i++){c.fillStyle=i%2?'#fff9dd0d':'#0d07110d';c.fillRect(rand()*W,rand()*H,.4+rand()*1.6,1)}
+      matte.set(theme,bg);
+    }
+    c=ctx;c.save();c.scale(w/W,h/H);
+    c.drawImage(matte.get(theme),0,0,W,H);
+    if(xmas)xmasMove(t);else japanMove(t,eve);
+    for(let side of [1,-1]){let x=800+side*(xmas?212:182);
+      line([[x,65],[x+side*25,65]],'#ebc985',.85);shine(x,65,xmas?11:9,t,side*1.2);
+    }
+    const metallic=grad(0,0,W,0,['#c08e45','#ffe8ad','#b9873f','#ffe3a0','#d6a041','#ffeac0','#b78436']);
+    c.fillStyle=metallic;c.fillRect(0,125,1600,3);c.fillStyle='#fff4d38a';c.fillRect(0,125,1600,.65);
+    end();
+  }
+  return draw
+}
+
+// 東京の会場モニター専用。装飾には日本時間を使い、品目・期限の営業日は変更しない。
+function festivalFor(now,day){
+  if(day!==businessDay(now))return '';
+  if(day==='2026-12-25')return 'christmas';
+  if(day==='2026-12-31'&&now<'2027-01-01 00:00')return 'eve';
+  if(now>='2027-01-01 00:00'&&day<='2027-01-03')return 'newyear';
+  return '';
+}
+function createFestival(){
+  const canvas=byId('festiveArt'),note=byId('bentoNote'),header=canvas.parentElement;
+  const title=header.querySelector('.greeting'),motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+  const greetings={
+    christmas:['Merry Christmas','TOKYO   2026'],
+    eve:['よいお年を','NEW YEAR’S EVE'],
+    newyear:['謹賀新年','HAPPY NEW YEAR 2027']
+  };
+  let theme='',ctx,art,raf=0,elapsed=0,last=0,failed=false;
+  function stop(){cancelAnimationFrame(raf);raf=0}
+  function reset(){
+    stop();theme='';delete document.body.dataset.festival;
+    tvDate.before(note);art=null;ctx=null;canvas.width=canvas.height=1;
+  }
+  function paint(ms){
+    if(!theme||document.hidden)return;
+    if(ms-last>=32||!last){
+      elapsed+=Math.min(.1,Math.max(0,ms-last)/1000);last=ms;
+      try{art(ctx,theme,elapsed,canvas.width,canvas.height)}
+      catch{failed=true;reset();return}
+    }
+    if(!motion.matches)raf=requestAnimationFrame(paint);
+  }
+  function restart(){
+    stop();
+    if(!theme||document.hidden)return;
+    canvas.width=Math.min(2880,Math.max(1024,Math.round(innerWidth*(window.devicePixelRatio||1))));
+    canvas.height=Math.round(canvas.width*.08);
+    last=0;paint(performance.now());
+  }
+  function set(next){
+    if(next===theme||failed)return;
+    if(!next){reset();return}
+    try{
+      ctx=canvas.getContext('2d',{alpha:false});
+      if(!ctx)throw Error();
+      if(!art)art=seasonalArt((w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h}));
+      theme=next;elapsed=0;
+      title.querySelector('strong').textContent=greetings[theme][0];
+      title.querySelector('small').textContent=greetings[theme][1];
+      document.body.dataset.festival=theme;
+      header.append(note);
+      restart();
+    }catch{failed=true;reset()}
+  }
+  window.addEventListener('resize',restart);
+  document.addEventListener('visibilitychange',restart);
+  motion.addEventListener?.('change',restart);
+  return set;
+}
+let setFestival=null,midnightTimer=0;
+function monitorHeading(now,day,mode){
+  // サーバー時刻は分単位。年越しの瞬間だけは端末の時計が同じ分か隣の分なら秒まで使う。
+  let clock=now;
+  if(day==='2026-12-31'&&now==='2026-12-31 23:59'){
+    const ms=Date.parse('2027-01-01T00:00:00+09:00')-Date.now();
+    if(ms<=0&&ms>-60000)clock='2027-01-01 00:00';
+    if(ms>0&&ms<=60000&&!midnightTimer){
+      midnightTimer=setTimeout(()=>{
+        midnightTimer=0;
+        if(selected===day&&data)monitorHeading('2027-01-01 00:00',day,mode);
+      },ms+20);
+    }
+  }
+  const theme=festivalFor(clock,day);
+  if(theme&&!setFestival){
+    try{setFestival=createFestival()}catch{setFestival=()=>{}}
+  }
+  setFestival?.(theme);
+  if(theme==='newyear'&&day==='2026-12-31'){
+    tvDate.innerHTML=fullDate('2027-01-01')+'<small>12/31営業分</small>';
+  }else tvDate.innerHTML=fullDate(day)+'<small>'+mode+'</small>';
+}
+
 function tvControls(){
   document.body.classList.add('tv');monitorMode();
   const slideDelay=setupSlideTime();
@@ -731,6 +1108,7 @@ function changeDay(day,auto=false){
   const url=new URL(location.href);
   if(follow)url.searchParams.delete('date');else url.searchParams.set('date',selected);
   history.replaceState(null,'',url);
+  setFestival?.('');
   data=null;lastRender='';fresh=false;calendar();load();
   window.scrollTo(0,0);
 }
@@ -858,6 +1236,7 @@ async function load(){
     }else if(data&&!e.server){
       fresh=false;warn('更新できませんでした。前回取得した内容です。最新の販売状況はスタッフにご確認ください。');
     }else{
+      setFestival?.('');byId('bentoNote').hidden=true;
       data=null;lastRender='';fresh=false;tvBar.hidden=true;
       byId('catalog').innerHTML='<div class="empty"><strong>メニューを表示できません</strong><p>'+(e.server?'イベントの公開状況を確認してください。':'通信環境を確認して、もう一度お試しください。')+'</p><button id="retry" type="button">再読み込み</button></div>';
       byId('retry').onclick=load;
@@ -875,7 +1254,7 @@ function tick(){
     if(follow&&selected!==day){changeDay(day,true);return}
     calendar();
   }
-  if(fresh)draw();
+  if(data)draw();
 }
 let previousDay=businessDay(nowTokyo());
 // 旧日別リンクでは公開APIを一切呼ばず、認証画面に戻す。モニターから業務画面への移動は用意しない。
