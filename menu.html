@@ -441,19 +441,19 @@ body.tv{background:#f1f5fa;overflow:hidden;--pad:clamp(14px,3vw,70px);height:100
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwbuCymSV0WbzKCi6hzz4CR_AdddWjIoewO0BmC3D5Dhqa3M5ERJGxFZFKe7BLuw55GQg/exec';
 'use strict';
-// 日付と時刻はすべて日本時間。午前5時より前の受取は翌暦日。
+// 日付と時刻はすべて日本時間。午前8時より前の受取は翌暦日。
 const isoDay = s => typeof s==='string' && /^20\d\d-\d\d-\d\d$/.test(s) && Number.isFinite(Date.parse(s)) && new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s;
 function shiftDate(date,offset){return new Date(Date.parse(date+'T00:00Z')+offset*86400000).toISOString().slice(0,10)}
 const weekday=d=>new Date(d+'T00:00Z').getUTCDay();
 const shortDate=d=>Number(d.slice(5,7))+'/'+Number(d.slice(8));
 const weekChar=d=>'日月火水木金土'[weekday(d)];
 const fullDate=d=>d.slice(0,4)+'年'+Number(d.slice(5,7))+'月'+Number(d.slice(8))+'日（'+weekChar(d)+'）';
-function businessDay(now){const date=now.slice(0,10);return now.slice(11,16)<'05:00'?shiftDate(date,-1):date}
+function businessDay(now){const date=now.slice(0,10);return now.slice(11,16)<'08:00'?shiftDate(date,-1):date}
 function receipt(date,hm){
   const m=/^(\d{1,2}):([0-5]\d)$/.exec(hm||'');
   if(!m)return '';
   const hour=Number(m[1]);
-  return ((hour<5||hour>=24)?shiftDate(date,1):date)+' '+String(hour%24).padStart(2,'0')+':'+m[2];
+  return ((hour<8||hour>=24)?shiftDate(date,1):date)+' '+String(hour%24).padStart(2,'0')+':'+m[2];
 }
 function rangeOf(start,end){
   if(!isoDay(start)||!isoDay(end)||end<start||Date.parse(end)-Date.parse(start)>92*86400000)return [];

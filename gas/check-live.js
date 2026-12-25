@@ -70,7 +70,7 @@ async function main() {
   }
 
   // 日本時間の日付で並べる。toISOString は UTC なので、9時間足してからでないと朝9時前が1日ずれる
-  const base = Date.now() + 9 * 3600000;
+  const base = Date.now() + (9 - 8) * 3600000;
   const dates = Array.from({ length: span * 2 + 1 }, (_, k) => ymd(new Date(base + (k - span) * 86400000)));
   const got = await mapLimit(dates, 5, async (d) => {
     try { const r = await call('getPopState', tid, d); return r.items.length ? [d, r] : null; }
@@ -111,7 +111,7 @@ async function main() {
       if (b.exp) {
         const e = expMin(date, b.exp), r = toMin(b.recv);
         if (e === null) warn.push(`${date} ${b.store}：賞味期限の書き方が「YYYY-MM-DD HH:MM」でない（${b.exp}）`);
-        else if (r !== null && e <= r) warn.push(`${date} ${b.store} ${b.recv}：賞味期限が受取時刻より前（${b.exp}）`);
+        else if (r !== null && e <= r + (r < 8 * 60 ? 1440 : 0)) warn.push(`${date} ${b.store} ${b.recv}：賞味期限が受取時刻より前（${b.exp}）`);
         else if (e > 48 * 60) warn.push(`${date} ${b.store}：賞味期限が開催日の2日以上あと（${b.exp}）`);
       }
     }

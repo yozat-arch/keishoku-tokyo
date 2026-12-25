@@ -971,7 +971,7 @@ function toggle(i) { const n = S.day.items[i].name; S.sel.has(n) ? S.sel.delete(
 async function submitOut() {
   const names = [...S.sel]; if (!names.length || S.busy) return;
   const outAt = (S.outAt || '').trim(), note = (S.outNote || '').trim();
-  if (outAt && md(S.date) === md(S.today)) { const [h, m] = outAt.split(':').map(Number), n = new Date(); if (h >= 5 && h * 60 + m > n.getHours() * 60 + n.getMinutes() + 5) return toast('在庫切れ時刻が今より後になっています'); }
+  if (outAt && shopTime(S.date,outAt)>Date.now()+5*60000) return toast('在庫切れ時刻が今より後になっています');
   if (!confirm('以下を在庫切れとして記録します。\n\n' + names.map(n => '・' + n).join('\n') + '\n\n在庫切れ時刻：' + (outAt || '今') + (note ? '\n備考：' + note : ''))) return;
   const s = S.session;
   const args = [s.tid, s.pin, S.date, names, s.staff, uid(), Date.now(), outAt, note];
@@ -1391,8 +1391,11 @@ function snackResolve_(plan,options){
     const date=(l.group==='jelly'?a['jelly-date']:l.saleKey?a[l.saleKey]:l.date);
     if(!validDate(date)||date<l.date&&l.group!=='jelly')fail(l.cell+' の販売日は受取日以降の日付にしてください。',question(l.group==='jelly'?'jelly-date':l.saleKey,l.cell));
     if(l.group!=='jelly'&&!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(recv))fail('受取時刻を確認してください。',question(l.recvKey,l.cell));
-    const exp=expiry(a['expiry-'+l.marker]||l.exp,l.group==='jelly'?date:l.date,recv,l);
-    if(exp&&exp<=date+'T'+(date===l.date&&recv?recv:'00:00'))fail(l.cell+' の期限は販売開始・受取より後にしてください。',question('expiry-'+l.marker,l.cell));
+    // 受取時刻が0時〜7時台なら、受取日は営業日の翌暦日。明示された期限日時はそのまま使う。
+    const receivedOn=recv&&recv<'08:00'?new Date(Date.parse(l.date+'T00:00Z')+86400000).toISOString().slice(0,10):l.date;
+    const exp=expiry(a['expiry-'+l.marker]||l.exp,l.group==='jelly'?date:receivedOn,recv,l);
+    const saleStart=date===l.date&&recv?receivedOn+'T'+recv:date+'T08:00';
+    if(exp&&exp<=saleStart)fail(l.cell+' の期限は販売開始・受取より後にしてください。',question('expiry-'+l.marker,l.cell));
     const actualRecv=date===l.date?recv:'';
     const nameField=question('name-'+l.cell,l.cell);
     const name=clean(l.name||a['name-'+l.cell],nameField);
@@ -2132,6 +2135,7 @@ function parseHM(v) {
   return m && +m[1] < 24 ? String(+m[1]).padStart(2, '0') + ':' + m[2] : '';
 }
 function parseExpCell(v, date, recv, today) {
+  if (recv && recv < '08:00') date = addDays(date, 1);
   const t = toHalf(v).trim();
   if (/^(当日|本日|その日)(中|いっぱい)?$/.test(t)) return date + 'T23:59';
   if (/^(翌日|次の日)(中|いっぱい)?$/.test(t)) return addDays(date, 1) + 'T23:59';
@@ -2265,7 +2269,7 @@ function importKeishoku(text, today, split, expH) {
     if (!c.expRaw && si.exp) c.expRaw = si.exp; // 店舗の賞味期限欄（「8時間」「当日中」など）
     if (c.expRaw && !c.recv && /時間/.test(c.expRaw)) { bad.push(md(c.date) + ' ' + shortStore(c.rawStore) + ' 受取時間がないため賞味期限「' + c.expRaw + '」を計算できません'); c.expRaw = ''; }
     if (c.expRaw) { exp = parseExpCell(c.expRaw, c.date, c.recv, today); if (exp == null) { bad.push(md(c.date) + ' ' + shortStore(c.rawStore) + ' 賞味期限「' + c.expRaw + '」'); exp = ''; } else expFromSheet++; }
-    if (!exp && c.recv && h > 0) { exp = expAfter(c.date, c.recv, h); expFromHours++; }
+    if (!exp && c.recv && h > 0) { exp = expAfter(c.recv < '08:00' ? addDays(c.date,1) : c.date, c.recv, h); expFromHours++; }
     if (!exp) expBlank++;
     const groups = days[c.date] = days[c.date] || [];
     // 品目別の賞味期限（「賞味期限（高菜）」行）
@@ -2370,7 +2374,7 @@ function importPay(days) {
 let fetchNumber=0;
 const shiftImages=new Map(), imageRequests=new Set();
 const inShift=()=>S.view==='main'&&S.day?.opsVersion===2;
-const businessDate=()=>new Date(Date.now()+4*3600000).toISOString().slice(0,10);
+const businessDate=()=>new Date(Date.now()+(9-8)*3600000).toISOString().slice(0,10);
 const localTokyo=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,16).replace('T',' ');
 const opsLabels={active:'販売中',upcoming:'販売予定',waiting:'入荷待ち',ended:'販売終了'};
 function shiftLabel(it){return !it.recv&&!it.ready&&it.state==='waiting'?'開始待ち':it.state==='low'?'販売中':opsLabels[it.state]}
@@ -2505,7 +2509,7 @@ function selectItem(i){
 function shopTime(date,recv){
   if(!/^\d{1,2}:\d{2}$/.test(recv||''))return NaN;
   const [h,m]=recv.split(':').map(Number);
-  return dayInstant(date+' 00:00')+((h<5?h+24:h)*60+m)*60000;
+  return dayInstant(date+' 00:00')+((h<8?h+24:h)*60+m)*60000;
 }
 function shopAlert(st){
   if(st.date!==st.today)return '';
@@ -2712,6 +2716,10 @@ async function loadDay(quiet){
     if(!valid())return;
     if(r.date!==date)throw Error('営業日を確認してください');
     if(quiet&&typingNow())return;
+    // 復帰直後の取得で前の「本日」を上書きする前に切り替える。手動選択と未送信の記録は保護する。
+    if(date===S.today&&r.today&&date!==r.today&&s.days.includes(r.today)&&!salesBusy()&&!typingNow()&&!S.sel.size&&!myJobs().length){
+      S.loading=false;return pickDate(r.today);
+    }
     if(S.daily)S.daily.problem='';
     S.offline=false;S.day=alignDay(r);S.loadedAt=new Date();S.today=r.today||businessDate();
     LS.set(dayKey(s.tid,date),r);saveSess();

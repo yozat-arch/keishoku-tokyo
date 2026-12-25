@@ -67,7 +67,7 @@ async function build() {
   const s = await idbGet('sess');
   if (!s || !s.tid || !s.pin || !s.date) return out;
 
-  const date=new Date(Date.now()+4*3600000).toISOString().slice(0,10);
+  const date=new Date(Date.now()+(9-8)*3600000).toISOString().slice(0,10);
   const d = await api('tokyoShift', [s.tid, s.pin, date]);
   const orders = d.orders || [];
   // 完了・取消になった明細は orders から消えるので、消えただけでは見分けがつかない。
