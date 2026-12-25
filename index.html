@@ -3249,4 +3249,257 @@ function popcornCard(d,r,index){
 }
 function flavorChoices(d,r){
   return r.flavors.map(f=>{
-    if(f.lots.l[Truncated]
+    if(f.lots.length>1)return `<h3>${esc(f.flavor)}</h3>`+f.lots.map(it=>dailyLot(d,it,r.lots.indexOf(it))).join('');
+    const it=f.lots[0],i=r.lots.indexOf(it),pending=it&&dailyPending(d,it);
+    const action=it&&!pending&&!d.problem&&(!d.admin||d.t.active)&&dailyActions(d.st,it)[0];
+    const label=pending?'未送信':action==='sold'?'売り切れを記録':action==='undo'?'売り切れを取消':f.label;
+    return `<button class="flavorChoice ${f.state}" ${action?`onclick="dailySave(${i},'${action}')"`:'disabled'}>
+      <span class="flavorTile" data-shift-photo="${esc(f.base)}">${shiftImages.has(f.base)?productPhoto(f.base,shiftImages.get(f.base)):''}</span>
+      <strong>${esc(f.flavor)}</strong><span>${esc(label)}</span></button>`;
+  }).join('');
+}
+function dailyCard(d,r,index){
+  if(r.flavors)return popcornCard(d,r,index);
+  const src=shiftImages.get(r.base);
+  const open=r.lots.filter(i=>i.stock>0&&!i.soldOut&&i.remain==null&&i.exp).map(i=>i.exp).sort()[0];
+  const action=r.lots.length?`aria-haspopup="dialog" onclick="dailyPick(${index})"`:'disabled';
+  return `<button type="button" class="opsItem dmCard ${r.state} ${warnClass(r.warn)}" ${action}>
+    <strong class="itemName">${esc(r.base)}</strong><span class="opsPhoto" data-shift-photo="${esc(r.base)}" data-photo-group="${esc(r.group)}">${salesPhoto(r.base,src,r.group)}</span>
+    <span class="opsItemBody"><span class="opsPill">${esc(r.label)}</span>
+    ${warnTag(r.warn)}${warnTag(r.nextWarn)}
+    ${!r.warn&&open?`<small>期限 ${esc(fmtExp(open))}</small>`:''}
+    ${r.lots.some(i=>dailyPending(d,i))?'<small>未送信あり</small>':''}
+    <span class="dmPrice"><span data-sale-price="${esc(r.base)}">${esc(priceText(d,r.base))}</span>${r.lots.length>1?' ・ 入荷'+r.lots.length+'回':''}${r.lots.length?' <b aria-hidden="true">›</b>':''}</span></span></button>`;
+}
+function dailyActions(st,it,now=shiftNow(st)){
+  if(it.earlyDiscard&&it.remain!=null&&!it.soldOut&&st.date<=st.today)return ['close'];
+  if(it.meal&&it.remain!=null&&st.date<=st.today&&dayInstant(it.exp)<=now)return ['close'];
+  if(st.date>st.today||it.remain!=null||(!it.stock&&!it.untracked))return [];
+  if(it.soldOut)return ['undo'];
+  if(dayInstant(it.exp)<=now)return ['close'];
+  if(!it.ready||!['active','low'].includes(it.state))return [];
+  // 旧サーバーでは discardMin がないので、先に画面を更新しても早期入力を出さない。
+  const left=dayInstant(it.exp)-now;
+  return st.date===st.today&&it.stock>0&&left>0&&left<=it.discardMin*60000?['sold','close']:['sold'];
+}
+function discardNotice(){
+  return '売り場から下げたことを確認してください。0個でも該当する入荷分の販売が終了します。完売の場合は「売り切れを記録」を使ってください。';
+}
+function discardForm(it,i,early){
+  const edit=it.remain!=null;
+  const label=edit?'廃棄数を修正':early?'廃棄数を登録して販売終了':'期限切れ数を登録';
+  return `<div class="${early?'discardNow':'discardForm'}">
+    ${early?'<b>期限前に商品を下げた場合</b><small>この入荷分だけ販売を終了します。</small>':edit?'<small>正しい合計数を入力してください。修正後も販売は終了したままです。</small>':''}
+    <label>${early||edit?'廃棄数':'期限切れ数'}（0〜${it.stock}個）<input type="number" required min="0" max="${it.stock}" step="1" inputmode="numeric" id="dmCount${i}" value="${it.remain??''}" placeholder="残った個数" oninput="this.removeAttribute('aria-invalid')"></label>
+    <button class="btn" onclick="dailySave(${i},'close')">${label}</button></div>`;
+}
+function lotText(it){
+  if(it.preStocked)return md(it.origin)+'　事前仕入れ済み';
+  if(it.meal)return md(it.origin)+' '+it.recv+'便　業者納品';
+  return md(it.origin)+' '+(it.recv?it.recv+' 受取':'事前搬入')+(it.carry?'（継続販売）':'')+'　'+it.store;
+}
+function dailyLot(d,it,i){
+  const blocked=d.admin&&!d.t.active;
+  const acts=blocked||d.problem||dailyPending(d,it)?[]:dailyActions(d.st,it);
+  const w=itemWarning(it,d.st);
+  if(it.meal==='staff')return staffMealLot(d,it,i,acts,w);
+  const state=it.remain!=null?(it.earlyDiscard?'期限前廃棄 ':'期限切れ数 ')+it.remain+'個・登録済み':it.soldOut?'売り切れ':w?.due?'販売終了':shiftLabel(it);
+  const note=blocked?'非表示のため閲覧のみです':d.problem?'更新してから操作してください':dailyPending(d,it)?'送信待ち':d.date>d.st.today?'未来日は閲覧のみです':it.remain!=null?(d.admin?'記録済みです。':'記録の変更は「期限入力・通知」で確認してください'):!it.ready?(it.meal?'規定時刻に自動で販売開始します':'先に受取・販売開始を記録してください'):'';
+  const multi=d.focusLots?.length>1;
+  return `<section class="dmLot">${multi?`<details ${w||it.meal&&it.state==='active'?'open':''}><summary>${esc(lotText(it))}<small>${esc(state)}　${it.exp?'期限 '+esc(fmtExp(it.exp)):'期限管理対象外'}</small></summary>`:`<b>${esc(lotText(it))}</b>`}
+    <p>${esc(state)}　${it.untracked?'数量未設定':'入荷数 '+it.stock+'個'}　${it.exp?'期限 '+esc(fmtExp(it.exp)):'期限管理対象外'}</p>${warnTag(w)}
+    ${acts.includes('sold')?`<button class="dmSell" onclick="dailySave(${i},'sold')">売り切れを記録</button>`:''}
+    ${acts.includes('undo')?`<button class="btn-sub" onclick="dailySave(${i},'undo')">売り切れを取り消す</button>`:''}
+    ${acts.includes('close')?discardForm(it,i,acts.includes('sold')):''}
+    ${acts.length?'':`<div class="small">${esc(note)}</div>
+        ${!blocked&&!d.problem&&!dailyPending(d,it)&&d.date===d.st.today&&!it.soldOut&&it.remain==null&&!w?.due&&!it.ready&&!it.meal?`<button class="dmGo" onclick="dailyDismiss();goReceive(${d.st.items.indexOf(it)})">受取を確認</button>`:''}`}
+    ${it.exp&&acts.includes('sold')&&!acts.includes('close')?`<small>${it.discardMin?'期限の'+it.discardMin+'分前から廃棄数を入力できます。':'期限を過ぎると、ここで期限切れ数を入力できます。'}</small>`:''}${multi?'</details>':''}</section>`;
+}
+function dailyPick(n,staffMeal=false){
+  const d=S.daily;if(!currentDaily(d)||d.dialog||!d.st)return;
+  const it=d.st.staffMeals?.[n];
+  const r=staffMeal?(it&&{base:it.base+' '+it.recv+'便',lots:[it]}):d.rows[n];if(!r?.lots.length)return;
+  if(S.busy||d.board?.busy)return;
+  if(d.admin){d.board.seq++;d.board.loading=false}else{fetchNumber++;S.loading=false}
+  const win=d.dialog=document.createElement('dialog');
+  d.focusLots=r.lots;d.dialogMinute=null;
+  win.className='dmDialog';win.setAttribute('aria-labelledby','dmProduct');
+  win.addEventListener('cancel',e=>{if(d.busy)e.preventDefault()});
+  win.addEventListener('close',()=>{win.remove();if(d.dialog===win){d.dialog=null;if(currentDaily(d))render()}});
+  document.body.append(win);
+  win.innerHTML=`<div class="opsTop"><div><small>${esc(md(d.date))} ／ ${esc(d.admin?'管理者':d.login.staff)}</small><h1 id="dmProduct">${esc(r.base)}</h1></div>
+    <button class="link" onclick="dailyDismiss()">閉じる</button></div>
+    ${r.flavors?'<b>味を選んでください</b>':r.lots.length>1?'<b>操作する入荷分を選んでください</b>':''}
+    <div id="dmFeedback" role="alert"></div><div id="dmLots">${r.flavors?flavorChoices(d,r):r.lots.map((it,i)=>dailyLot(d,it,i)).join('')}</div>`;
+  win.showModal();
+}
+function dailyDismiss(){
+  const d=S.daily;if(!d?.dialog||d.busy)return;
+  const win=d.dialog;d.dialog=null;win.close();win.remove();
+  if(currentDaily(d))render();
+}
+function dailyFeedback(d,msg){
+  const p=d.dialog?.querySelector('#dmFeedback');
+  if(p){p.textContent=msg;p.scrollIntoView({block:'nearest'})}
+}
+function dailyOperation(it,kind,value){
+
+  if(kind==='undo')return {kind,key:it.key};
+  if(kind==='sold')return {kind,entries:[{key:it.key}]};
+  if(kind!=='close'||!/^\d+$/.test(value)||Number(value)>it.stock)return null;
+  return {kind,entries:[{key:it.key,n:Number(value),was:it.remain??null}]};
+}
+function dailyCheck(st,it,kind){
+  const found=st.items.concat(st.staffMeals||[]).find(x=>x.key===it.key);
+  return !!found&&found.remain===it.remain&&found.stock===it.stock&&found.exp===it.exp&&found.recv===it.recv&&found.store===it.store&&
+    dailyActions(st,found).includes(kind);
+}
+async function dailySave(i,kind){
+  const d=S.daily;
+  if(!currentDaily(d)||d.busy||!d.dialog||d.problem||d.admin&&!d.t.active)return;
+  const it=d.focusLots[i],win=d.dialog;
+  if(!it||!dailyActions(d.st,it).includes(kind))return dailyFeedback(d,'状況が変わりました。閉じて更新してください。');
+  const input=win.querySelector('#dmCount'+i);
+  const op=dailyOperation(it,kind,input?.value);
+  if(!op){
+    input?.setAttribute('aria-invalid','true');input?.focus();
+    return dailyFeedback(d,(it.meal==='staff'?'廃棄数':'期限切れ数')+'は0〜'+it.stock+'の整数で入力してください。');
+  }
+  if(dailyPending(d,it)||flush.running)return dailyFeedback(d,'未送信の記録を確認してから操作してください。');
+  const early=kind==='close'&&it.remain==null&&dayInstant(it.exp)>shiftNow(d.st);
+  const label=it.meal==='staff'?
+    (kind==='sold'?'配布終了を記録':kind==='undo'?'配布終了を取り消し':'廃棄数 '+op.entries[0].n+'食を登録'):
+    kind==='sold'?'売り切れを記録':kind==='undo'?'売り切れを取り消し':(early||it.earlyDiscard?'廃棄数 ':'期限切れ数 ')+op.entries[0].n+'個を登録';
+  const actor=d.admin?'管理者':d.login.staff;
+  if(!confirm((d.st.date<d.st.today?'【過去日】':'')+d.date+'　'+it.base+'\n'+lotText(it)+'\n'+actor+' として'+label+'しますか？'+(early?'\n期限 '+fmtExp(it.exp)+'\n\n'+discardNotice():'')))return;
+  if(!d.admin&&!navigator.onLine){
+    dailyDismiss();
+    return updateShift(op,it.base+' '+label);
+  }
+  const id=uid()+'-'+uid();
+  op.at=Date.now();
+  d.busy=true;win.querySelectorAll('button,input').forEach(el=>el.disabled=true);
+  dailyFeedback(d,'最新の入荷状況を確認しています…');
+  let submitted=false;
+  try{
+    const fresh=await dailyRead(d);
+    if(!currentDaily(d)||d.dialog!==win)return;
+    if(fresh.today!==d.st.today||!dailyCheck(fresh,it,kind)||dailyPending(d,it)){
+      if(d.admin)d.board.st=fresh;else S.day=fresh;
+      d.st=fresh;visibleProblem(d,'入荷分の状況が変わったため送信しませんでした。内容を確認してください。');return;
+    }
+    dailyFeedback(d,'送信しています…');
+    // 管理者は認証済みのイベント一覧の値をメモリ内だけで利用する。
+    // 同じ操作IDを再利用し、応答が失われても二重登録しない。
+    const record=()=>call('tokyoRecord',d.id,d.admin?d.t.staffPin:d.login.pin,d.date,actor,id,op);
+    let result;
+    submitted=true;
+    try{result=await record()}
+    catch(e){
+      if(!isNetErr(e)||!currentDaily(d)||!navigator.onLine)throw e;
+      result=await record();
+    }
+    if(!currentDaily(d))return;
+    if(result?.opsVersion!==2||result.date!==d.date)throw Error('記録結果を確認してください');
+    d.st=alignDay(result);
+    if(d.admin)d.board.st=alignDay(result);
+    else{
+      LS.set(dayKey(d.id,d.date),result);
+      if(S.date===d.date){
+        S.day=result;S.sel.delete(it.key);S.loadedAt=new Date();S.offline=false;
+        if(S.closeDrafts?.[d.date])delete S.closeDrafts[d.date][it.key];
+      }
+    }
+    d.notice=it.base+'　'+label+(kind==='undo'?'ました。':'しました。');
+    toast(d.notice);d.notice='';
+  }catch(e){
+    if(!currentDaily(d))return;
+    d.problem=(submitted?'送信結果を確認できません。再度記録する前に更新してください。':'送信していません。')+' '+netMsg(e);visibleProblem(d,it.base+'　'+d.problem);
+    if(!isNetErr(e)&&/PIN|イベントが見つかりません/.test(errMsg(e))){
+      if(d.admin)d.board.st=null;else S.day=null;
+    }
+  }finally{
+    d.busy=false;
+    if(currentDaily(d))dailyDismiss()
+  }
+}
+function dailyClock(){
+  const d=S.daily;
+  const st=S.view==='board'?S.board?.st:inShift()?S.day:null;
+  if(!st)return;
+  const minute=Math.floor(shiftNow(st)/60000);
+  if(d?.dialog){
+    if(d.busy||minute===d.dialogMinute)return;
+    d.dialogMinute=minute;
+    const box=d.dialog.querySelector('#dmLots');if(!box||box.querySelector('.flavorChoice'))return;
+    for(const [i,it] of d.focusLots.entries()){
+      const lot=box.children[i];
+      const w=itemWarning(it,st);
+      const input=lot.querySelector('input');
+      if(input){
+        if(w?.due&&lot.querySelector('.discardNow')){
+          // 操作中に期限を迎えた場合も、入力済みの個数とフォーカスを保持する。
+          const oldValue=input.value,focused=document.activeElement===input;
+          lot.outerHTML=dailyLot(d,it,i);
+          const field=box.children[i].querySelector('input');
+          if(field){field.value=oldValue;if(focused)field.focus({preventScroll:true})}
+        }else if(w&&lot.querySelector('.expTag'))lot.querySelector('.expTag').outerHTML=warnTag(w);
+        continue;
+      }
+      if(w&&(!lot.querySelector('.expTag')||w.due&&!lot.querySelector('.expLate')))lot.outerHTML=dailyLot(d,it,i);
+      else if(w)lot.querySelector('.expTag').outerHTML=warnTag(w);
+    }
+    return;
+  }
+  if(st===dailyClock.last&&minute===dailyClock.minute||S.busy||S.board?.busy||typingNow())return;
+  const changed=st===dailyClock.last;
+  dailyClock.last=st;dailyClock.minute=minute;
+  if(!changed)return;
+  if(S.view!=='main'||['record','meals','bulk','close'].includes(S.tab))render();
+}
+function forgetDaily(){
+  const d=S.daily;
+  if(d?.dialog){d.dialog.close();d.dialog.remove()}
+  S.daily=null;
+}
+window.addEventListener('storage',e=>{
+  if((e.key==='kSession'||e.key===null)&&S.session){
+    const other=LS.get('kSession',null);
+    if(other&&['tid','staff','pin'].every(k=>other[k]===S.session[k]))return;
+    forgetDaily();S.session=null;S.day=null;fetchNumber++;S.view='login';render();
+  }
+});
+window.addEventListener('pagehide',e=>{
+  closeGuides();
+  if(e.persisted&&['main','board'].includes(S.view)){forgetDaily();app.innerHTML='';document.getElementById('alerts').innerHTML=''}
+});
+window.addEventListener('pageshow',e=>{if(e.persisted&&['main','board'].includes(S.view))location.reload()});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)return;
+  dailyClock();
+  if(S.view==='board')refreshBoard(true);
+});
+setInterval(()=>{if(!document.hidden)dailyClock()},1000);
+
+
+
+/* ===== 自動更新（他スタッフの記録を反映） ===== */
+// 在庫と受取の状況を30秒ごとに更新する
+setInterval(() => { if (S.view === 'main' && !salesBusy() && !typingNow() && document.visibilityState === 'visible'){
+  const nowDay=businessDate();
+  if(S.date===S.today&&S.today!==nowDay&&S.session.days.includes(nowDay)&&!S.sel.size&&!myJobs().length)pickDate(nowDay);
+  else loadDay(true);
+} }, 30000);
+setInterval(() => { const a = document.activeElement; if (S.view === 'main' && !salesBusy() && !(a && a.tagName === 'INPUT')) render(); }, 60000);
+setInterval(()=>{if(!document.hidden)updateTrips()},10000);
+setInterval(checkExpiry, 10000); // 賞味期限の判定とバナーの残り分数。画面を見ていなくても進む
+// 幅が変わるとバナーの折り返し行数が変わる。測り直さないと本文が隠れたままになる
+let alResizeT = null;
+window.addEventListener('resize', () => { clearTimeout(alResizeT); alResizeT = setTimeout(renderAlerts, 200); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.view === 'main' && !salesBusy()) { flush(); loadDay(true); } });
+
+init();
+pushInit();
+</script>
+</body>
+</html>
