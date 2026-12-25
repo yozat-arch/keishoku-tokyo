@@ -835,3 +835,62 @@ assert.match(view.dailyMenuLink('T1',[today],today,true),/monitor=1/);
   assert.equal(app.tokyoUntracked_(name,store,'','10:00',''),false);
   console.log('年越しそばの2日限定・事前仕入れ・先頭表示・日別完売・翌営業日の再開を確認');
 }
+
+// コラボクッキーは開始日から最終日まで同じ納品分。完売してもカテゴリを残す。
+{
+  const dates=Array.from({length:11},(_,i)=>X.addDay_('2026-12-24',i));
+  let now=Date.parse(dates[1]+'T22:00:00+09:00');
+  class Clock extends Date{constructor(...a){super(...(a.length?a:[now]))}static now(){return now}}
+  const box={process:{argv:['','',path.join(root,'gas/Code.gs')]},require,console,Date:Clock,Math,JSON};
+  vm.runInNewContext(stub+'\nthis.data={ctx,DB,X,PROPS}',box);
+  const {ctx:app,DB:db,X:s,PROPS:props}=box.data;
+  props.ADMIN_PIN=admin;
+  const name='BLVCK PARIS × JOPT オリジナルクッキー',store='BLVCK PARIS';
+  db[s.SH.TOURN]=[['T4','軽食',k,'有効',new Clock()]];
+  db[s.SH.STOCK]=dates.flatMap(d=>[
+    ['T4','軽食',d,1,'肉弁当',12,'プレイヤー弁当','',''],
+    ['T4','軽食',d,2,'おにぎり',5,'おにまる','',''],
+    ['T4','軽食',d,3,'クッキー',3,'別店舗','','']]);
+  db[s.SH.STOCK].push(['T4','軽食',dates[1],4,name,500,store,'','']);
+  db[s.SH.POP]=[[name,3,'',new Clock()]];
+  const shift=d=>app.tokyoShift('T4',k,d);
+  const menu=d=>{const p=app.getPopState('T4',d);return u.catalogOf(p,p.now)};
+  const save=(d,op)=>app.tokyoRecord('T4',k,d,'検証担当','cookie-test-'+(++ix),op);
+  assert.ok(!view.dailyRows(shift(dates[0])).some(i=>i.base===name));
+  assert.ok(!menu(dates[0]).some(i=>i.base===name));
+  const key=shift(dates[1]).items.find(i=>i.base===name).key;
+  assert.equal(menu(dates[10]).find(i=>i.base===name).state,'upcoming');
+  for(const d of dates.slice(1)){
+    now=Date.parse(d+'T22:00:00+09:00');
+    const st=shift(d),list=menu(d),row=st.items.find(i=>i.base===name);
+    assert.equal(row.stock,500);assert.equal(row.key,key);
+    assert.ok(row.preStocked&&row.ready&&!row.recv&&!row.exp&&!row.untracked&&row.mode==='event');
+    assert.ok(!st.alerts.some(a=>a.store===store));
+    assert.doesNotMatch(view.recvHtml(st),/BLVCK/);
+    assert.equal(list.filter(i=>i.group==='collab').length,1);
+    assert.equal(list[2].base,name);assert.equal(list[2].info.price,3);
+    assert.equal(list[2].state,'active');
+    for(const [w,h] of [[390,844],[1920,1080]]){
+      assert.equal(u.screenPages(list,w,h).map(p=>p.group).join(','),'bento,rice,collab,sweet');
+    }
+    for(const data of [st,app.tokyoBoard(admin,'T4',d)]){
+      const html=view.salesCatalog({rows:view.dailyRows(data),info:{},filter:'',group:'all'});
+      assert.match(html,/<h2 class="hasMealNote">お弁当.*<h2>おにぎり.*<h2>コラボ商品.*BLVCK.*<h2>甘味/s);
+    }
+  }
+  now=Date.parse(dates[1]+'T22:00:00+09:00');
+  assert.throws(()=>save(dates[1],rec(store,'',false)),/受取/);
+  now=Date.parse(dates[2]+'T05:00:00+09:00');
+  assert.equal(menu(dates[2])[2].state,'active');
+  save(dates[2],{kind:'sold',entries:[{key}]});
+  for(const d of dates.slice(2)){
+    const list=menu(d),card=view.dailyRows(shift(d)).find(i=>i.base===name);
+    assert.equal(card.label,'売り切れ');
+    assert.equal(list[2].detail,'売り切れ');assert.equal(list[2].state,'ended');
+    assert.equal(list[2].info.price,3);assert.equal(list[2].group,'collab');
+  }
+  assert.ok(!menu(dates[0]).some(i=>i.base===name));
+  save(dates[2],{kind:'undo',key});assert.equal(menu(dates[2])[2].state,'active');
+  assert.equal(db[s.SH.STOCK].filter(r=>r[4]===name).length,1);
+  console.log('コラボ商品は12/25開始・10日間共通500個・3枚・弁当とおにぎりの次・単独表示・完売継続・取消を確認');
+}
