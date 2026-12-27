@@ -907,3 +907,54 @@ assert.match(view.dailyMenuLink('T1',[today],today,true),/monitor=1/);
   assert.equal(db[s.SH.STOCK].filter(r=>r[4]===name).length,1);
   console.log('コラボ商品は12/25開始・10日間共通500個・3枚・弁当とおにぎりの次・単独表示・完売継続・取消を確認');
 }
+
+// REBOOを深夜に追加し、午前8時の営業日切替、最終日の完売表示と取消を確認する。
+{
+  const dates=Array.from({length:11},(_,i)=>X.addDay_('2026-12-24',i)),start=dates[3],last=dates[10];
+  let now=Date.parse('2026-12-28T02:20:00+09:00');
+  class Clock extends Date{constructor(...args){super(...(args.length?args:[now]))}static now(){return now}}
+  const box={process:{argv:['','',path.join(root,'gas/Code.gs')]},require,console,Date:Clock,Math,JSON};
+  vm.runInNewContext(stub+'\nthis.data={ctx,DB,X,PROPS}',box);
+  const {ctx:app,DB:db,X:s,PROPS:props}=box.data;
+  props.ADMIN_PIN=admin;
+  const name='REBOO フレーバー各種',store='REBOO';
+  db[s.SH.TOURN]=[['T5','軽食',k,'有効',new Clock()]];
+  db[s.SH.STOCK]=dates.map(d=>['T5','軽食',d,1,'パン',5,'パン屋','','']);
+  db[s.SH.STOCK].push(['T5','軽食',start,2,name,'',store,'','']);
+  db[s.SH.POP]=[[name,2,'',new Clock()]];
+  const shift=d=>app.tokyoShift('T5',k,d);
+  const menu=d=>{const p=app.getPopState('T5',d);return u.catalogOf(p,p.now).filter(item=>item.base===name)};
+  const save=(d,op)=>app.tokyoRecord('T5',k,d,'検証担当','reboo-test-'+(++ix),op);
+  assert.equal(menu(dates[2]).length,0);
+  assert.equal(menu('2027-01-04').length,0);
+  assert.equal(app.getPopState('T5').date,start);
+  const key=shift(start).items.find(it=>it.base===name).key;
+  for(const d of dates.slice(3)){
+    if(d!==start)now=Date.parse(d+'T08:00:00+09:00');
+    const st=shift(d),r=st.items.find(it=>it.base===name),list=menu(d);
+    assert.equal(r.key,key);
+    assert.ok(r.untracked&&r.stock===''&&r.preStocked&&r.ready&&!r.recv&&!r.exp&&r.mode==='event');
+    assert.equal(list.length,1);assert.equal(list[0].state,'active');
+    assert.equal(list[0].group,'other');assert.equal(list[0].info.price,2);
+    assert.equal(view.dailyRows(st).find(i=>i.base===name).group,'other');
+    assert.doesNotMatch(view.recvHtml(st),/REBOO/);
+    assert.ok(!st.alerts.some(a=>a.store===store));
+    assert.ok(!st.staffMeals.some(it=>it.base===name));
+  }
+  now=Date.parse('2026-12-28T07:59:00+09:00');
+  save(start,{kind:'sold',entries:[{key}]});
+  now=Date.parse('2026-12-28T08:00:00+09:00');
+  assert.equal(menu(dates[4])[0].detail,'売り切れ');
+  now=Date.parse('2027-01-04T07:59:00+09:00');
+  assert.equal(app.getPopState('T5').date,last);
+  assert.equal(menu(last)[0].state,'ended');assert.equal(menu(last)[0].detail,'売り切れ');
+  assert.equal(view.dailyRows(shift(last)).find(it=>it.base===name).label,'売り切れ');
+  now=Date.parse('2026-12-28T07:59:00+09:00');
+  save(start,{kind:'undo',key});assert.equal(menu(start)[0].state,'active');
+  assert.equal(app.tokyoUntracked_('別商品',store,'','',''),false);
+  assert.equal(app.tokyoUntracked_(name,'別店舗','','',''),false);
+  assert.equal(app.tokyoUntracked_(name,store,0,'',''),false);
+  assert.equal(app.tokyoUntracked_(name,store,'','12:00',''),false);
+  assert.equal(app.tokyoUntracked_(name,store,'','','2026-12-28 11:00'),false);
+  console.log('REBOOのその他・2枚・数量未設定・即時販売・全8営業日・完売継続・取消を確認');
+}
