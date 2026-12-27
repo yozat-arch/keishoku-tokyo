@@ -2522,18 +2522,22 @@ function tokyoSoba_(name,store){
 function tokyoCookie_(it){
   return it.store==='BLVCK PARIS'&&popBase_(it.name)==='BLVCK PARIS × JOPT オリジナルクッキー';
 }
+// REBOO はフレーバー共通の1商品。入荷行を1件だけ持ち、数量が空なら完売だけ記録する。
+function tokyoReboo_(name,store){
+  return str_(store)==='REBOO'&&popBase_(name)==='REBOO フレーバー各種';
+}
 function tokyoPreStocked_(it){
-  return !it.recv&&!it.exp&&(tokyoSoba_(it.name,it.store)||tokyoCookie_(it));
+  return !it.recv&&!it.exp&&(tokyoSoba_(it.name,it.store)||tokyoCookie_(it)||tokyoReboo_(it.name,it.store));
 }
 function tokyoUntracked_(name,store,stock,recv,exp){
   return !str_(stock)&&!str_(exp)&&(tokyoPopcorn_(popBase_(name),str_(store))||
-    (!str_(recv)&&tokyoSoba_(name,store)));
+    (!str_(recv)&&(tokyoSoba_(name,store)||tokyoReboo_(name,store))));
 }
 function tokyoMode_(it){
   const n=popBase_(it.name).normalize('NFKC');
   const jelly=tokyoJelly_(n,it.store);
   const baked=/yatsudoki|ヤツドキ/i.test(n+it.store)&&/バウム|バーム|フィナンシェ|どら焼|どらやき|焼き?菓子|マドレーヌ|クッキー|サブレ|ガレット|パウンド|ラスク/.test(n);
-  return jelly||baked||tokyoPopcorn_(n,it.store)||tokyoCookie_(it)?'event':'day';
+  return jelly||baked||tokyoPopcorn_(n,it.store)||tokyoCookie_(it)||tokyoReboo_(it.name,it.store)?'event':'day';
 }
 function tokyoData_(t){
   const id=t.id, cfg=config_(id,true), days=Object.keys(cfg).sort();
@@ -2581,7 +2585,7 @@ function tokyoShowcase_(m,date,today,now,items){
     for(const it of m.cfg[origin]){
       if(it.meal)continue;
       const base=popBase_(it.name);
-      if(tokyoCookie_(it)){
+      if(tokyoCookie_(it)||tokyoReboo_(it.name,it.store)){
         if(origin>date)continue;
       }else if(!tokyoJelly_(base,it.store)&&!tokyoPopcorn_(base,it.store)){
         if(!/^(YATSUDOKI|ヤツドキ)$/i.test(it.store))continue;
