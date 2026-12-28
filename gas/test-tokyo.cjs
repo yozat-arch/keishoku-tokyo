@@ -222,7 +222,7 @@ const view=vm.runInNewContext(front+`
     d.dialog=modal(num);d.focusLots=[d.st.items.find(x=>x.key===k)];
     await dailySave(0,kind);
   }
-  ;({S,trace,dayInstant,alignDay,itemWarning,warnTag,guideChoices,guideButton,boardOpen,salesContext,salesMatch,salesStats,salesCatalog,salesPhoto,salesHistory,salesSettings,salesPanel,staffMealsHtml,staffMealLot,recvHtml,salesFilter,salesNav,dailyRows,dailyActions,dailyOperation,dailyCheck,operate,dailyRead,refreshBoard,loadDay,recordAsAdmin,forgetDaily,dailyMenuLink,shiftStats})
+  ;({S,trace,dayInstant,alignDay,itemWarning,warnTag,guideChoices,guideButton,boardOpen,salesContext,salesMatch,salesStats,salesCatalog,salesPhoto,salesHistory,salesSettings,salesPanel,staffMealsHtml,staffMealLot,dishValue,recvHtml,salesFilter,salesNav,dailyRows,dailyActions,dailyOperation,dailyCheck,operate,dailyRead,refreshBoard,loadDay,recordAsAdmin,forgetDaily,dailyMenuLink,shiftStats})
 `,{...env,backend:g,window:{...scope.window,addEventListener(){},scrollTo(){}},localStorage:{getItem:()=>null,setItem:()=>{}}});
 const vday={date:today,today,now:today+' 10:00'};
 const vi={base:'商品',exp:today+' 10:30',stock:5,ready:true,state:'active',key:'A'};
@@ -636,6 +636,31 @@ assert.match(view.dailyMenuLink('T1',[today],today,true),/monitor=1/);
   const sold=key=>({kind:'sold',entries:[{key}]});
   const close=(key,n,was=null)=>({kind:'close',entries:[{key,n,was}]});
   const menu=(d=day)=>{const p=pub(d);return u.catalogOf(p,p.now).filter(x=>x.group==='bento')};
+  // 便を個別に復元しながら、サーバー時刻で実際の記録・再読込まで検証する。
+  for(const [j,expires] of [day+'T19:00',next+'T01:00',next+'T06:00'].entries()){
+    const due=Date.parse(expires+':00+09:00');
+    for(const minutes of [31,30,1,0,-1]){
+      const snapshot=Object.entries(db).map(([key,rows])=>[key,rows.slice()]);
+      now=due-minutes*60000;
+      const before=staff(),meal=before.staffMeals[j],action=view.dailyOperation(meal,'close',[1,null,2,1]);
+      assert.equal(view.dailyActions(before,meal,now).includes('close'),minutes<=30);
+      if(minutes>30)assert.throws(()=>act(action),/期限前/);
+      else{
+        act(action);
+        const saved=staff().staffMeals[j];
+        assert.equal(saved.earlyDiscard,minutes>0);
+        assert.equal(saved.remain,4);assert.equal(saved.state,'ended');
+        assert.equal(saved.dishWaste.join(),'1,0,2,1');
+        assert.equal(saved.soldOut,null);
+        const row=db[s.SH.CLOSE].at(-1);
+        assert.equal(row.length,14);assert.equal(row[2],day);
+        assert.equal(row[5],4);assert.equal(row[7],'');assert.equal(row.slice(10).join(),'1,0,2,1');
+      }
+      for(const [name,rows] of snapshot)db[name]=rows;
+    }
+  }
+  at('10:30');
+  console.log('3便 × 期限31分前・30分前・1分前・期限時刻・1分後の15通りで保存と再読込を検証');
   const early=staff(),[a,b,c]=early.staffMeals;
   assert.equal(early.items.filter(i=>i.meal).length,6);
   assert.equal(early.staffMeals.length,3);
@@ -703,7 +728,13 @@ assert.match(view.dailyMenuLink('T1',[today],today,true),/monitor=1/);
   at('18:00');assert.equal(view.itemWarning(fish,staff(),now).due,true);
   assert.throws(()=>act(sold(fish.key)),/消費期限/);
   assert.ok(menu().every(i=>i.state==='active')); // 17時便は販売中
+  const dishOp=(idx,counts)=>view.dailyOperation(staff().staffMeals[idx],'close',counts);
+  assert.equal(view.dishValue('３'),3);assert.equal(view.dishValue('  '),null);
+  assert.ok(Number.isNaN(view.dishValue('1.5')));
+  for(const invalid of [[null,null,null,null],[1,2],[2,0,0,0],[0,-1,0,0],[0,0,0.5,0],[0,0,0,5]])
+    assert.equal(dishOp(0,invalid),null);
   at('18:29');assert.equal(staff().alerts.length,0);
+  assert.throws(()=>act(dishOp(0,[1,0,1,1])),/期限前/);
   const staffActions=i=>view.dailyActions(staff(),staff().staffMeals[i],now);
   const staffLot=i=>view.staffMealLot({st:staff()},staff().staffMeals[i],0,staffActions(i),view.itemWarning(staff().staffMeals[i],staff(),now));
   assert.equal(staffActions(0).join(),'sold');
@@ -713,6 +744,15 @@ assert.match(view.dailyMenuLink('T1',[today],today,true),/monitor=1/);
   assert.equal(staffActions(0).join(),'sold,close');
   assert.match(staffLot(0),/売り切れ（配布終了）を記録[\s\S]*廃棄数を入力[\s\S]*dmCount0[\s\S]*廃棄数を登録して配布終了/);
   assert.match(view.staffMealsHtml({st:staff()}),/mealOpen[\s\S]*dailyPick\(0,true\)/);
+  assert.equal((staffLot(0).match(/class="dishLine"/g)||[]).length,4);
+  assert.match(staffLot(0),/主菜A[\s\S]*主菜B[\s\S]*丼C[\s\S]*丼D/);
+  const malformed=patch=>{const op=dishOp(0,[1,1,null,1]);Object.assign(op.entries[0],patch);return op};
+  assert.throws(()=>act(malformed({dishWaste:[2,0,0,1]})),/廃棄数/);
+  assert.throws(()=>act(malformed({dishWaste:[0,-1,0,4]})),/廃棄数/);
+  assert.throws(()=>act(malformed({dishWaste:[1,1,0.5,0.5]})),/廃棄数/);
+  assert.throws(()=>act(malformed({n:2})),/合計/);
+  assert.throws(()=>act(malformed({dishMenu:[]})),/献立/);
+  assert.throws(()=>act(malformed({dishWaste:[1,2]})),/献立/);
   assert.throws(()=>act(close(a.key,11)),/数量/);
   assert.throws(()=>act(close(a.key,-1)),/数量/);
   assert.throws(()=>act(close(a.key,0.5)),/数量/);
@@ -725,15 +765,19 @@ assert.match(view.dailyMenuLink('T1',[today],today,true),/monitor=1/);
   const done=act(close(a.key,4));
   assert.equal(done.staffMeals[0].remain,4);assert.equal(db[s.SH.CLOSE].length,2);
   assert.throws(()=>act(close(a.key,2)),/別の担当/);
-  assert.equal(act(view.dailyOperation(done.staffMeals[0],'close','2')).staffMeals[0].remain,2);
+  assert.equal(done.staffMeals[0].dishWaste,null);
+  assert.match(staffLot(0),/以前の記録は合計4食のみ/);
+  assert.equal(act(dishOp(0,[1,null,null,1])).staffMeals[0].remain,2);
+  assert.equal(staff().staffMeals[0].dishWaste.join(), '1,0,0,1');
   assert.equal(db[s.SH.CLOSE].find(r=>r[3]===a.original)[5],2);
   at('23:30');checkAlert(staff(),'プレイヤー弁当','00:00');
   at('00:00',next);
   assert.ok(staff().items.filter(i=>i.recv==='17:00').every(i=>i.state==='ended'));
   assert.ok(menu().every(i=>i.state==='active')); // 22時便
-  at('00:29',next);assert.throws(()=>act(close(b.key,1)),/期限前/);
+  at('00:29',next);assert.throws(()=>act(dishOp(1,[1,0,0,0])),/期限前/);
   at('00:30',next);assert.equal(staffActions(1).join(),'sold,close');
-  const staffEarly=()=>app.tokyoRecord('T4',k,day,'担当','early-staff',close(b.key,3));
+  const earlyParts=dishOp(1,[1,null,2,null]);
+  const staffEarly=()=>app.tokyoRecord('T4',k,day,'担当','early-staff',earlyParts);
   const staffCount=db[s.SH.CLOSE].length,staffSold=db[s.SH.LOG].length;
   const resultStaff=staffEarly();staffEarly();
   assert.equal(db[s.SH.CLOSE].length,staffCount+1);
@@ -750,7 +794,22 @@ assert.match(view.dailyMenuLink('T1',[today],today,true),/monitor=1/);
   assert.doesNotMatch(JSON.stringify(pub()),/スタッフ|earlyDiscard|discardMin|廃棄/);
   assert.throws(()=>act(sold(b.key)),/残数/);
   assert.throws(()=>act(close(b.key,1)),/別の担当/);
-  assert.equal(act(close(b.key,0,3)).staffMeals[1].remain,0);
+  assert.equal(resultStaff.staffMeals[1].dishWaste.join(),'1,0,2,0');
+  assert.equal(db[s.SH.CLOSE].at(-1).slice(10,14).join(),'1,0,2,0');
+  assert.match(staffLot(1),/value="2"/);
+  assert.match(view.staffMealsHtml({st:staff()}),/廃棄 2食/);
+  const stale=dishOp(1,[0,0,0,0]);
+  const updated=act(dishOp(1,[null,2,1,null]));
+  assert.equal(updated.staffMeals[1].remain,3);
+  assert.equal(updated.staffMeals[1].dishWaste.join(),'0,2,1,0');
+  assert.equal(view.dailyCheck(updated,resultStaff.staffMeals[1],'close'),false);
+  assert.throws(()=>act(stale),/別の担当/);
+  assert.throws(()=>act(close(b.key,0,3)),/別の担当/);
+  assert.equal(act(dishOp(1,[0,null,null,null])).staffMeals[1].remain,0);
+  assert.equal(staff().staffMeals[1].dishWaste.join(),'0,0,0,0');
+  assert.equal(db[s.SH.CLOSE].length,staffCount+1);
+  assert.equal(db[s.SH.CLOSE].find(r=>r[3]===a.original).slice(10,14).join(),'1,0,0,1');
+  assert.doesNotMatch(JSON.stringify(pub()),/dishWaste|dishMenu|dishes|スタッフ/);
   assert.equal(staff().staffMeals[1].state,'ended');
   at('01:00',next);assert.equal(staff().staffMeals[1].state,'ended');
   at('04:30',next);checkAlert(staff(),'プレイヤー弁当','05:00');
@@ -765,6 +824,7 @@ assert.match(view.dailyMenuLink('T1',[today],today,true),/monitor=1/);
     assert.throws(()=>act(sold(it.key)),/消費期限/);
     act(close(it.key,1));assert.equal(db[s.SH.CLOSE].at(-1)[2],day);
   }
+  at('05:29',next);assert.throws(()=>act(dishOp(2,[0,1,2,0])),/期限前/);
   at('05:30',next);assert.equal(staff().staffMeals[2].key,c.key);
   checkAlert(staff(),'スタッフ弁当','06:00');assert.equal(staffActions(2).join(),'sold,close');
   assert.equal(menu(next).length,0);
@@ -772,7 +832,11 @@ assert.match(view.dailyMenuLink('T1',[today],today,true),/monitor=1/);
   assert.equal(app.tokyoWhen_(db[s.SH.LOG].at(-1)[10]),next+' 05:29');
   act({kind:'undo',key:c.key});
   at('06:00',next);assert.equal(staff().staffMeals[2].state,'ended');
-  act(close(c.key,3));assert.equal(db[s.SH.CLOSE].at(-1)[2],day);
+  act(dishOp(2,[null,null,3,null]));assert.equal(db[s.SH.CLOSE].at(-1)[2],day);
+  assert.equal(db[s.SH.CLOSE].at(-1).slice(10,14).join(),'0,0,3,0');
+  assert.equal(app.tokyoBoard(admin,'T4',day).staffMeals[2].dishWaste.join(),'0,0,3,0');
+  assert.equal(staff().staffMeals[2].earlyDiscard,false);
+  console.log('スタッフ弁当の献立別廃棄、各便の期限31分前・30分前・期限後、旧記録、同数の訂正と再送を確認');
   assert.equal(staff().staffMeals[2].remain,3);
   at('07:59',next);assert.equal(staff().today,day);
   assert.equal(app.getPopState('T4').date,day);
