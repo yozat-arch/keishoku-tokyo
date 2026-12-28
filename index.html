@@ -446,6 +446,15 @@ body:has(.dmDialog[open]){overflow:hidden}
 .dmLot .mealDiscard:disabled{color:#516076;background:#e5ebf2;border-color:#cbd6e2;cursor:default;opacity:1}
 .dmLot .mealWaste{margin-top:12px;border:0;padding:0}
 .mealWaste[hidden]{display:none}
+.mealWaste .dishLine{display:grid;grid-template-columns:minmax(0,1fr) 66px 16px;gap:7px;align-items:center;padding:8px 0;border-bottom:1px solid #dae4ed;margin:0;font-size:14px;color:#132f50;line-height:1.4}
+.dishLine span{overflow-wrap:anywhere;font-weight:700}
+.dishLine small{font-size:12px;margin:3px 0 0}
+.dishLine input{margin:0;padding:8px 5px;width:100%;min-height:44px;text-align:center;font-size:18px;background:#fff}
+.dishLine input::placeholder{color:#8592a4}
+.mealWaste .dishTotal{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:10px 0 0;font-weight:700;color:#134c84;font-size:16px}
+.mealWaste .dishTotal.invalid{color:#b52336;font-size:14px}
+.mealFood .mealSaved{color:#075ca9;font-size:13px;font-weight:700;text-align:right}
+.mealWaste .dishHelp{line-height:1.5;font-size:13px;margin:6px 0 4px}
 .dm h2.hasMealNote{flex-wrap:wrap;row-gap:3px}
 .dm h2 .mealNote{font-size:13px;line-height:1.45;color:#bd1832;font-weight:700;text-wrap:balance}
 @media(max-width:520px){.dm h2 .mealNote{flex-basis:100%;font-size:12px}}
@@ -732,7 +741,7 @@ function openGuides(){
       body.querySelector('.guideTools').append(a);
       const quick=key==='quick';
       const area=document.createElement('div');area.className='guideText';
-      const staffUpdate='<section><h3>スタッフ弁当を期限前に下げるとき</h3><p>対象の便をタップし、配布を止めて「廃棄数を入力」から4種類の合計を登録します。11時便は18:30、17時便は翌0:30、22時便は翌5:30から入力できます。0食でも配布終了です。すべて配った場合は「売り切れ（配布終了）を記録」を押します。</p></section>';
+      const staffUpdate='<section><h3>スタッフ弁当を期限前に下げるとき</h3><p>配布を止め、便をタップして「廃棄数を入力」を選びます。残った献立ごとに食数を入力し、自動計算された合計を確認して登録します。空欄は0食です。すべて0食の場合は1欄に0を入力します。11時便は18:30、17時便は翌0:30、22時便は翌5:30から入力できます。0食でも配布終了です。すべて配った場合は「売り切れ（配布終了）を記録」を押します。</p></section>';
       area.innerHTML=staffUpdate+doc.sections.map(([name,...paras])=>{
         const p=paras.map(t=>'<p>'+esc(t)+'</p>').join('');
         return quick?`<section><h3>${esc(name)}</h3>${p}</section>`:`<details><summary>${esc(name)}</summary>${p}</details>`;
@@ -3128,7 +3137,7 @@ function staffMealsHtml(d){
   if(!list.length)return '<div class="empty">この営業日にスタッフ弁当の予定はありません。</div>';
   const total=list.filter(it=>!it.carry).reduce((n,it)=>n+it.stock,0);
   return `<div class="mealIntro"><h2>スタッフ弁当 <small>当日分 ${total}食</small></h2>
-    業者納品・各便の規定時刻から8時間<br>便をタップし、4種類まとめて配布終了または廃棄数を記録します。</div>`+
+    業者納品・各便の規定時刻から8時間<br>便をタップして、配布終了または献立ごとの廃棄数を記録します。</div>`+
     list.map((it,i)=>{
       const w=itemWarning(it,d.st),state=mealState(it,w);
       const action=it.soldOut?'配布終了を取り消す':it.remain!=null?'廃棄数を修正':w?.due?'廃棄数を入力':it.ready?'売り切れ・廃棄を記録':'';
@@ -3136,10 +3145,40 @@ function staffMealsHtml(d){
       return `<section class="mealBatch ${warnClass(w)} ${it.soldOut||it.remain!=null?'finished':''}">
         <div class="mealTop"><strong>${it.carry?'前日 ':''}${esc(it.recv)}便　${it.stock}食</strong><b>${esc(state)}</b></div>
         <div class="mealDue">消費期限　${esc(fmtExp(it.exp))}${warnTag(w)}</div>
-        ${it.dishes.map(x=>`<div class="mealFood"><span>${esc(x.kind)}</span><div>${esc(x.title)}${x.side?`<small>副菜　${esc(x.side)}</small>`:''}</div><b>${x.n}食</b></div>`).join('')}
+        ${it.dishes.map((x,j)=>`<div class="mealFood"><span>${dishKind(j)}</span><div>${esc(x.title)}${x.side?`<small>副菜　${esc(x.side)}</small>`:''}</div><b>${x.n}食${it.dishWaste?`<small class="mealSaved">廃棄 ${it.dishWaste[j]}食</small>`:''}</b></div>`).join('')}
         ${pending?'<p>送信待ち</p>':action&&!d.problem&&!(d.admin&&!d.t.active)?`<button type="button" class="mealOpen ${it.soldOut||it.remain!=null?'btn-sub':'btn'}" aria-label="${esc(it.recv)}便　${action}" aria-haspopup="dialog" onclick="dailyPick(${i},true)">${action}</button>`:!it.ready?'<p>規定時刻に自動で配布開始</p>':''}
       </section>`;
     }).join('');
+}
+function dishKind(j){return ['肉','魚','丼①','丼②'][j]}
+function hasDishFields(it){
+  return it.meal==='staff'&&Array.isArray(it.dishes)&&it.dishes.length===4&&it.dishWaste!==undefined;
+}
+function mealWasteFields(it,i){
+  const old=it.remain!=null&&!it.dishWaste;
+  // 旧GASが内訳を捨てて合計だけ保存するのを防ぐ。
+  if(!hasDishFields(it))return `<label>廃棄数（0〜${it.stock}食）<input type="number" required min="0" max="${it.stock}" step="1" inputmode="numeric" id="dmCount${i}" value="${it.remain??''}" placeholder="残った食数" oninput="this.removeAttribute('aria-invalid')"></label><small>合計のみの旧画面です。更新後に内訳を入力できます。</small>`;
+  return `${old?`<p>以前の記録は合計${it.remain}食のみです。内訳が分かる場合だけ入力してください。</p>`:''}
+    <small class="dishHelp">残った献立だけ入力します。空欄は0食です。廃棄がない場合はどれか1欄に0を入力してください。</small>
+    ${it.dishes.map((x,j)=>`<label class="dishLine" for="dmCount${i}_${j}"><span>${esc(x.title)}<small>${dishKind(j)}　納品 ${x.n}食</small></span>
+      <input type="text" inputmode="numeric" autocomplete="off" id="dmCount${i}_${j}" data-limit="${x.n}" value="${it.dishWaste?.[j]??''}" placeholder="0" oninput="updateMealTotal(this.closest('.mealWaste'))">食</label>`).join('')}
+    <div class="dishTotal" role="status" aria-live="polite">${it.dishWaste?'廃棄合計　'+it.remain+' 食':'廃棄合計　未入力'}</div>`;
+}
+function dishValue(v){const s=v.normalize('NFKC').trim();return s===''?null:/^\d+$/.test(s)?Number(s):NaN}
+function updateMealTotal(panel){
+  const fields=[...panel.querySelectorAll('.dishLine input')];
+  const vals=fields.map(el=>dishValue(el.value));
+  let first=-1;
+  fields.forEach((el,j)=>{
+    const v=vals[j],bad=v!=null&&(!Number.isInteger(v)||v<0||v>Number(el.dataset.limit));
+    if(bad){el.setAttribute('aria-invalid','true');if(first<0)first=j}
+    else el.removeAttribute('aria-invalid');
+  });
+  const total=panel.querySelector('.dishTotal'),empty=vals.every(v=>v===null);
+  total.classList.toggle('invalid',first!==-1);
+  total.textContent=first!==-1?dishKind(first)+'は0〜'+fields[first].dataset.limit+'食の整数で入力してください。':
+    empty?'廃棄合計　未入力':'廃棄合計　'+vals.reduce((v,n)=>v+(n??0),0)+' 食';
+  return {fields,vals,first,empty};
 }
 function staffMealLot(d,it,i,acts,w){
   const sold=acts.includes('sold'),close=acts.includes('close'),edit=it.remain!=null;
@@ -3153,8 +3192,8 @@ function staffMealLot(d,it,i,acts,w){
       <small>${start?'期限の'+it.discardMin+'分前（'+start+'）から入力できます。':'期限前の入力は未対応です。更新してから確認してください。'}</small>`:''}
     ${close?`${sold?`<button type="button" class="btn-sub mealDiscard" aria-expanded="false" aria-controls="mealWaste${i}" onclick="openMealWaste(this)">廃棄数を入力</button>`:''}
       <div id="mealWaste${i}" class="mealWaste ${sold?'discardNow':'discardForm'}" ${sold?'hidden':''}>
-        <small>${edit?'修正後も配布は終了したままです。':'この便の配布を止め、残った4種類の合計を入力してください。'}</small>
-        <label>廃棄数（0〜${it.stock}食）<input type="number" required min="0" max="${it.stock}" step="1" inputmode="numeric" id="dmCount${i}" value="${it.remain??''}" placeholder="残った食数" oninput="this.removeAttribute('aria-invalid')"></label>
+        <small>${edit?'修正後も配布は終了したままです。':'先にこの便の配布を止めてください。'}</small>
+        ${mealWasteFields(it,i)}
         <button class="btn" onclick="dailySave(${i},'close')">${edit?'廃棄数を修正':sold?'廃棄数を登録して配布終了':'廃棄数を登録'}</button>
       </div>`:''}
     ${acts.length?'':'最新の状態に更新してください。'}
@@ -3370,13 +3409,22 @@ function dailyOperation(it,kind,value){
 
   if(kind==='undo')return {kind,key:it.key};
   if(kind==='sold')return {kind,entries:[{key:it.key}]};
+  if(kind==='close'&&hasDishFields(it)){
+    if(!Array.isArray(value)||value.length!==4||value.every(n=>n===null))return null;
+    const dishWaste=value.map(n=>n===null?0:n);
+    if(dishWaste.some((n,j)=>!Number.isInteger(n)||n<0||n>it.dishes[j].n))return null;
+    const n=dishWaste.reduce((sum,v)=>sum+v,0);
+    if(n>it.stock)return null;
+    return {kind,entries:[{key:it.key,n,was:it.remain??null,dishWaste,wasDishes:it.dishWaste,dishMenu:it.dishes.map(x=>[x.title,x.n])}]};
+  }
   if(kind!=='close'||!/^\d+$/.test(value)||Number(value)>it.stock)return null;
   return {kind,entries:[{key:it.key,n:Number(value),was:it.remain??null}]};
 }
 function dailyCheck(st,it,kind){
   const found=st.items.concat(st.staffMeals||[]).find(x=>x.key===it.key);
   return !!found&&found.remain===it.remain&&found.stock===it.stock&&found.exp===it.exp&&found.recv===it.recv&&found.store===it.store&&
-    dailyActions(st,found).includes(kind);
+    (kind!=='close'||it.meal!=='staff'||(JSON.stringify(it.dishWaste)===JSON.stringify(found.dishWaste)&&
+      JSON.stringify(it.dishes)===JSON.stringify(found.dishes)))&&dailyActions(st,found).includes(kind);
 }
 async function dailySave(i,kind){
   const d=S.daily;
@@ -3384,7 +3432,18 @@ async function dailySave(i,kind){
   const it=d.focusLots[i],win=d.dialog;
   if(!it||!dailyActions(d.st,it).includes(kind))return dailyFeedback(d,'状況が変わりました。閉じて更新してください。');
   const input=win.querySelector('#dmCount'+i);
-  const op=dailyOperation(it,kind,input?.value);
+  let value=input?.value;
+  if(kind==='close'&&hasDishFields(it)){
+    const panel=win.querySelector('#mealWaste'+i);
+    const {fields,vals,first,empty}=updateMealTotal(panel);
+    if(first!==-1||empty){
+      const field=fields[first===-1?0:first],total=panel.querySelector('.dishTotal');
+      if(empty){total.textContent='廃棄なしの場合も1欄に0を入力してください。';total.classList.add('invalid')}
+      field.setAttribute('aria-invalid','true');field.focus({preventScroll:true});field.scrollIntoView({block:'center'});return;
+    }
+    value=vals;
+  }
+  const op=dailyOperation(it,kind,value);
   if(!op){
     input?.setAttribute('aria-invalid','true');input?.focus();
     return dailyFeedback(d,(it.meal==='staff'?'廃棄数':'期限切れ数')+'は0〜'+it.stock+'の整数で入力してください。');
@@ -3394,8 +3453,11 @@ async function dailySave(i,kind){
   const label=it.meal==='staff'?
     (kind==='sold'?'配布終了を記録':kind==='undo'?'配布終了を取り消し':'廃棄数 '+op.entries[0].n+'食を登録'):
     kind==='sold'?'売り切れを記録':kind==='undo'?'売り切れを取り消し':(early||it.earlyDiscard?'廃棄数 ':'期限切れ数 ')+op.entries[0].n+'個を登録';
+  const detail=op.entries?.[0]?.dishWaste;
+  const breakdown=detail?'\n\n'+detail.map((v,j)=>dishKind(j)+' '+it.dishes[j].title+'　'+v+'食').join('\n')+
+    (value.includes(null)?'\n空欄は0食として記録します。':'')+'\n合計 '+op.entries[0].n+'食\n':'';
   const actor=d.admin?'管理者':d.login.staff;
-  if(!confirm((d.st.date<d.st.today?'【過去日】':'')+d.date+'　'+it.base+'\n'+lotText(it)+'\n'+actor+' として'+label+'しますか？'+(early?'\n期限 '+fmtExp(it.exp)+'\n\n'+(it.meal==='staff'?'この便の配布を止めましたか？ 0食でも登録すると配布終了です。全て配った場合は「売り切れ」を選んでください。':discardNotice()):'')))return;
+  if(!confirm((d.st.date<d.st.today?'【過去日】':'')+d.date+'　'+it.base+'\n'+lotText(it)+breakdown+'\n'+actor+' として'+label+'しますか？'+(early?'\n期限 '+fmtExp(it.exp)+'\n\n'+(it.meal==='staff'?'この便の配布を止めましたか？ 0食でも登録すると配布終了です。全て配った場合は「売り切れ」を選んでください。':discardNotice()):'')))return;
   if(!d.admin&&!navigator.onLine){
     dailyDismiss();
     return updateShift(op,it.base+' '+label);
@@ -3463,10 +3525,14 @@ function dailyClock(){
       if(input){
         if(w?.due&&lot.querySelector('.discardNow')){
           // 操作中に期限を迎えた場合も、入力済みの個数とフォーカスを保持する。
-          const oldValue=input.value,focused=document.activeElement===input;
+          const saved=[...lot.querySelectorAll('input')].map(el=>({value:el.value,focused:document.activeElement===el}));
           lot.outerHTML=dailyLot(d,it,i);
-          const field=box.children[i].querySelector('input');
-          if(field){field.value=oldValue;if(focused)field.focus({preventScroll:true})}
+          const next=box.children[i];
+          next.querySelectorAll('input').forEach((field,n)=>{
+            if(!saved[n])return;
+            field.value=saved[n].value;if(saved[n].focused)field.focus({preventScroll:true});
+          });
+          if(next.querySelector('.dishLine'))updateMealTotal(next.querySelector('.mealWaste'));
         }else if(w&&lot.querySelector('.expTag'))lot.querySelector('.expTag').outerHTML=warnTag(w);
         continue;
       }
