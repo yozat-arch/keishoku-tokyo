@@ -2566,7 +2566,7 @@ function tokyoData_(t){
     const origin=ds_(r[2]),day=r[9] instanceof Date?tokyoBiz_(r[9]):origin;
     const key=tokyoKey_(origin,str_(r[3])),early=earlyDiscards.has(key);
     closed[key]={n:Number(r[5]),by:str_(r[8]),at:r[9] instanceof Date?tokyoWhen_(r[9]):'',early};
-    note(day,r[9],r[8],r[3]+(early?'　期限前廃棄 ':'　期限切れ ')+Number(r[5])+'個');
+    note(day,r[9],r[8],r[3]+(early?'　期限前廃棄 ':'　期限切れ ')+Number(r[5])+(privateMeal_({name:r[3]})?'食':'個'));
   });
   if(book_().getSheetByName(SH.RECV))rows_(SH.RECV).forEach(r=>{
     if(str_(r[0])!==id||str_(r[5])!=='受取済み')return;
@@ -2644,7 +2644,7 @@ function tokyoView_(t,date,db){
       (privateMeal_(it)?staffMeals:items).push(Object.assign({},it,{name:carry?it.name+'（繰越 '+origin+'）':it.name,
         original:it.name,origin,key,base,mode,carry,limit,untracked,stock:qty,initial:it.stock,checked:counts[date]!=null,
         state,ready:!!got,preStocked,soldOut:out||null,remain:finish?finish.n:null,
-        discardMin:it.exp&&!privateMeal_(it)?DISCARD_MIN:0,earlyDiscard:!!(finish&&finish.early)}));
+        discardMin:it.exp?DISCARD_MIN:0,earlyDiscard:!!(finish&&finish.early)}));
     }
   }
   const history=m.history.filter(h=>h.day===date).sort((a,b)=>b.ts-a.ts).slice(0,80);
