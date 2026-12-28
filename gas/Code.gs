@@ -18,7 +18,7 @@ const HEAD = {
   [SH.TOURN]: ['イベントID', 'イベント名', 'スタッフPIN', '有効', '更新日時', '注文受付', '受付時間', '注文トークン'],
   [SH.STOCK]: ['イベントID', 'イベント名', '開催日', '表示順', '品目', '在庫数', '店舗', '受取時間', '賞味期限', '受取方法', '住所', '電話', '支払方法', '支払金額'],
   [SH.LOG]: ['記録日時', 'イベントID', 'イベント名', '開催日', '品目', '入力者', '状態', '取消日時', '取消者', 'リクエストID', '在庫切れ時刻', '備考'],
-  [SH.CLOSE]: ['イベントID', 'イベント名', '開催日', '品目', '在庫数', '期限切れ数', '消費数', '在庫切れ時刻', '入力者', '記録日時'],
+  [SH.CLOSE]: ['イベントID', 'イベント名', '開催日', '品目', '在庫数', '期限切れ数', '消費数', '在庫切れ時刻', '入力者', '記録日時', '肉廃棄', '魚廃棄', '丼①廃棄', '丼②廃棄'],
   [SH.POP]: ['品目', '価格', '写真', '更新日時'], // デジタルPOP用。品目名（受取時間などの（ ）を外した名前）ごとに1行。イベントをまたいで使い回す
   [SH.TABLE]: ['イベントID', '卓番号', '席数', 'トークン', '有効', '更新日時', 'フロア'], // 卓上注文のQR。トークンを作り直すと過去のQRが一斉に失効する。フロアはスタッフ画面の担当ボタンのまとまり
   [SH.ORDER]: ['注文ID', '明細番号', 'イベントID', 'イベント名', '開催日', '卓', '席', '品目', '個数', 'ドリチケ', '状態', '取消理由', '照会キー', 'リクエストID', '受付日時', '担当者', '担当端末', '担当日時', '完了日時', '操作履歴'],
@@ -311,18 +311,20 @@ function tokyoCloseWrite_(t, date, entries, staff, clientAt, cfg) {
     if (!items.length) throw new Error('この日の品目が設定されていません');
     const outTime = {};
     state_(t, date, cfg).items.forEach(function (i) { outTime[i.name] = i.soldOut ? i.soldOut.time : ''; });
-    const byName = {};
-    (entries || []).forEach(function (e) { byName[String(e.item)] = e.remain; });
+    const byName = Object.create(null);
+    (entries || []).forEach(function (e) { byName[String(e.item)] = e; });
     const at = when_(clientAt);
     const add = [];
     items.forEach(function (it) {
       if (!Object.prototype.hasOwnProperty.call(byName, it.name)) return;
-      const v = byName[it.name];
+      const entry = byName[it.name], v = entry.remain;
       const n = Number(v);
       if (!it.exp) return;
       if (n>it.stock) throw Error('期限切れ数が在庫数を超えています');
       if (v === '' || v == null || !Number.isInteger(n) || n < 0) throw new Error('「' + it.name + '」の期限切れ数が正しくありません');
-      add.push([t.id, t.name, date, it.name, it.stock, n, it.stock - n, outTime[it.name], str_(staff), at]);
+      // 集計用F列とスタッフ弁当の内訳K:Nを同一行で保存する。過去の合計だけの行は空欄を保つ。
+      const parts=it.meal==='staff'&&Array.isArray(entry.dishWaste)?entry.dishWaste:['','','',''];
+      add.push([t.id,t.name,date,it.name,it.stock,n,it.stock-n,outTime[it.name],str_(staff),at].concat(parts));
     });
     if (!add.length) throw new Error('期限切れ数を1つ以上入力してください');
     const sent = new Set(add.map(function (r) { return r[3]; }));
@@ -2565,7 +2567,9 @@ function tokyoData_(t){
     if(str_(r[0])!==id)return;
     const origin=ds_(r[2]),day=r[9] instanceof Date?tokyoBiz_(r[9]):origin;
     const key=tokyoKey_(origin,str_(r[3])),early=earlyDiscards.has(key);
-    closed[key]={n:Number(r[5]),by:str_(r[8]),at:r[9] instanceof Date?tokyoWhen_(r[9]):'',early};
+    const parts=r.slice(10,14);
+    const dishWaste=parts.length===4&&parts.every(x=>Number.isInteger(x)&&x>=0)?parts:null;
+    closed[key]={dishWaste,n:Number(r[5]),by:str_(r[8]),at:r[9] instanceof Date?tokyoWhen_(r[9]):'',early};
     note(day,r[9],r[8],r[3]+(early?'　期限前廃棄 ':'　期限切れ ')+Number(r[5])+(privateMeal_({name:r[3]})?'食':'個'));
   });
   if(book_().getSheetByName(SH.RECV))rows_(SH.RECV).forEach(r=>{
@@ -2641,7 +2645,8 @@ function tokyoView_(t,date,db){
       let state=ended?'ended':date>today?'upcoming':!got?(actual>now?'upcoming':'waiting'):
         'active';
       if(finish&&(!closed||closed.at<finish.at))closed=finish;
-      (privateMeal_(it)?staffMeals:items).push(Object.assign({},it,{name:carry?it.name+'（繰越 '+origin+'）':it.name,
+      const waste=it.meal==='staff'?{dishWaste:finish?finish.dishWaste:null}:{};
+      (privateMeal_(it)?staffMeals:items).push(Object.assign({},it,waste,{name:carry?it.name+'（繰越 '+origin+'）':it.name,
         original:it.name,origin,key,base,mode,carry,limit,untracked,stock:qty,initial:it.stock,checked:counts[date]!=null,
         state,ready:!!got,preStocked,soldOut:out||null,remain:finish?finish.n:null,
         discardMin:it.exp?DISCARD_MIN:0,earlyDiscard:!!(finish&&finish.early)}));
@@ -2742,6 +2747,25 @@ function setupTokyoReminders(){
     ScriptApp.newTrigger('pushAlerts').timeBased().everyMinutes(1).create();
 }
 
+function checkDishWaste_(it,e){
+  if(it.meal!=='staff'){
+    if(e.dishWaste!=null)throw Error('献立別入力はスタッフ弁当専用です');
+    return;
+  }
+  // 切替前の端末が保留していた合計記録は残す。内訳が入った便を旧画面で上書きさせない。
+  if(e.dishWaste===undefined&&it.dishWaste==null)return;
+  if(JSON.stringify(e.wasDishes??null)!==JSON.stringify(it.dishWaste??null))
+    throw Error('別の担当者が内訳を変更しました。最新の数を確認してください');
+  if(!Array.isArray(e.dishWaste)||e.dishWaste.length!==4||it.dishes.length!==4||
+      JSON.stringify(e.dishMenu)!==JSON.stringify(it.dishes.map(x=>[x.title,x.n])))
+    throw Error('献立が変わりました。更新して確認してください');
+  for(let j=0;j<4;j++){
+    const q=e.dishWaste[j],dish=it.dishes[j];
+    if(!Number.isInteger(q)||q<0||!Number.isInteger(dish.n)||q>dish.n)
+      throw Error(dish.title+' の廃棄数は0〜'+dish.n+'食で入力してください');
+  }
+  if(e.dishWaste.reduce((a,b)=>a+b,0)!==e.n)throw Error('廃棄数の合計が一致しません');
+}
 function tokyoRecord(tid,pin,date,actor,id,op){
   const t=staff_(tid,pin);
   if(!/^[a-zA-Z0-9_-]{8,96}$/.test(id)||!str_(actor)||/^[=+@-]/.test(str_(actor)))throw Error('記録者または操作情報を確認してください');
@@ -2768,7 +2792,13 @@ function tokyoRecord(tid,pin,date,actor,id,op){
         if(kind==='close'){
           if(!it.exp||!Number.isInteger(entry.n)||entry.n<0||entry.n>it.stock||it.soldOut&&entry.n)throw Error('期限管理の対象と数量を確認してください');
           if((entry.was??null)!==it.remain)throw Error(it.base+' は別の担当者が更新しました。最新の数を確認してください');
-          if(it.remain!=null&&entry.n!==it.remain)edits.push(it.base+' '+it.remain+'個 → '+entry.n+'個');
+          checkDishWaste_(it,entry);
+          if(it.meal==='staff'&&entry.dishWaste){
+            if(!row.dishEdits)row.dishEdits=[];
+            row.dishEdits.push({key:it.key,before:it.dishWaste,after:entry.dishWaste});
+            if(it.remain!=null&&JSON.stringify(it.dishWaste)!==JSON.stringify(entry.dishWaste))
+              edits.push(it.base+' '+it.recv+'便 '+it.remain+'食 → '+entry.n+'食（内訳修正）');
+          }else if(it.remain!=null&&entry.n!==it.remain)edits.push(it.base+' '+it.remain+'個 → '+entry.n+'個');
           if(it.exp>st.now&&it.remain==null){
             // 端末時刻や画面の表示状態を信用せず、ロック内の販売状況と日本時間で再判定する。
             const left=expAt_(it.exp)-expAt_(st.now);
@@ -2787,7 +2817,7 @@ function tokyoRecord(tid,pin,date,actor,id,op){
           if((!it.stock&&!it.untracked)||it.remain!=null)throw Error('販売可能な残数を確認してください');
         }
         if(!lots.has(it.origin))lots.set(it.origin,[]);
-        lots.get(it.origin).push(kind==='close'?{item:it.original,remain:entry.n}:it.original);
+        lots.get(it.origin).push(kind==='close'?{item:it.original,remain:entry.n,dishWaste:entry.dishWaste}:it.original);
       }
       for(const [origin,entries] of lots){
         if(kind==='sold')tokyoSoldWrite_(t,origin,entries,by,id+'-'+origin,stamp,op.time,str_(op.note).replace(/^[=+@-]/,''),date,db.cfg);
