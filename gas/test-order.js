@@ -257,7 +257,12 @@ X.adminSetTables(PROPS.ADMIN_PIN, 'T1', '3', 9);   // この節は3番卓を使�
 ok('9:00-23:00 を日またぎと誤判定しない', X.inHours_('00:00-23:59') === true && X.inHours_('9:00-9:01') === false);
 ok('書式が違えば開けない', X.inHours_('11時から23時') === false);
 // 深夜までの会場は 28:00 のように24時を超えて書く
-ok('10:00-28:00 は昼も深夜も受付中', X.inHours_('10:00-28:00') === true);
+// 実行時刻に依存せず、昼と翌未明をそれぞれテストする。
+ok('10:00-28:00 は昼も深夜も受付中', ['12:00','03:59'].every(function (clock) {
+  const real = Utilities.formatDate;
+  Utilities.formatDate = function (d, tz, f) { return f === 'HH:mm' ? clock : real(d, tz, f); };
+  try { return X.inHours_('10:00-28:00') === true; } finally { Utilities.formatDate = real; }
+}));
 ok('10:00-28:00 は朝5時には受付外', (function () {
   const real = Utilities.formatDate; let out;
   Utilities.formatDate = function (d, tz, f) { return f === 'HH:mm' ? '05:00' : real(d, tz, f); };
